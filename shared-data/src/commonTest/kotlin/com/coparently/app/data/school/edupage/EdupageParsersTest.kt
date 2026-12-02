@@ -308,6 +308,29 @@ class EdupageParsersTest {
     }
 
     @Test
+    fun `an event with no period takes its own clock times`() {
+        val fair = """{"name":"Vánoční jarmark","allday":false,"starttime":"15:00","endtime":"17:00",
+            "date":"2026-12-02","cancelled":false}"""
+        val time = EdupageTimelineParser.parse(
+            liveTimeline(liveItem("event", "yd2026@Trieda-3", "2026-12-02 00:00:00", fair)),
+            liveChild
+        ).events.single().times.single()
+        assertTrue(!time.wholeDay)
+        assertEquals(LocalDate(2026, 12, 2).atTime(15, 0), time.start)
+        assertEquals(LocalDate(2026, 12, 2).atTime(17, 0), time.end)
+    }
+
+    @Test
+    fun `an all-day event ignores its clock times`() {
+        val allDay = """{"name":"Ředitelské volno","allday":true,"starttime":"00:00","endtime":"23:59"}"""
+        val time = EdupageTimelineParser.parse(
+            liveTimeline(liveItem("event", "yd2026@Trieda-3", "2026-12-02 00:00:00", allDay)),
+            liveChild
+        ).events.single().times.single()
+        assertTrue(time.wholeDay)
+    }
+
+    @Test
     fun `an event with no period stays whole-day and a cancelled one is dropped`() {
         val result = EdupageTimelineParser.parse(
             liveTimeline(

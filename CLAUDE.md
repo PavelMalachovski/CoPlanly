@@ -4890,7 +4890,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       `ydNNNN@` school-year prefix ignored; names (`user_meno`) only when an answer has no groups. A
       homework's audience is a plan (`CustPlan…`), which a class name never matched.
     - **An event's title is `data.name` and its time the bell times of `data.period` for
-      `data.durationperiods`** (`dbi.periods`); a cancelled one is dropped. A homework is titled by
+      `data.durationperiods`** (`dbi.periods`), **else its own `data.starttime`–`data.endtime`**
+      (2 December 2026, live: a fair, a theatre visit, skating carry clock times and no period, and
+      were imported as whole days); only `"allday": true` or neither makes a whole day. A cancelled
+      one is dropped. A homework is titled by
       `data.nazov` without the one-word mark EduPage adds once it is edited ("Změněné: …").
     - **An event's details are quoted from the school's own messages, on an exact match only**
       (owner decision, 21 November 2026: better a missing detail than somebody else's;
