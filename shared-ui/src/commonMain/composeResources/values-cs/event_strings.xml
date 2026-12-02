@@ -25,6 +25,11 @@
     <string name="event_type_school">Škola</string>
     <string name="event_type_sports">Sport</string>
     <string name="event_type_birthday">Narozeniny</string>
+    <string name="event_type_new">Nový typ</string>
+    <string name="event_type_new_title">Nový typ události</string>
+    <string name="event_type_new_name">Název</string>
+    <string name="event_type_new_icon">Ikona</string>
+    <string name="event_type_icon_none">Bez ikony</string>
     <string name="event_form_cd_selected_icon">Vybráno</string>
     <string name="event_form_cd_event_type">Typ události: %1$s, %2$s</string>
     <string name="event_form_add_description">Přidat popis</string>

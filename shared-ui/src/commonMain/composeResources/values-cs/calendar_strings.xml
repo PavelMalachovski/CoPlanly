@@ -37,9 +37,6 @@
     <string name="calendar_filter_event_types">Typy událostí</string>
     <string name="calendar_filter_hidden_types_hint">Skryté typy se v kalendáři nezobrazují</string>
     <string name="calendar_filter_type_visible">Viditelné</string>
-    <string name="calendar_filter_new_type_label">Nový typ události</string>
-    <string name="calendar_filter_new_type_placeholder">např. Hudební kroužek</string>
-    <string name="calendar_filter_add_button">Přidat</string>
     <string name="calendar_filter_holidays_title">Svátky</string>
     <string name="calendar_filter_holidays_subtitle">Státní svátky a školní prázdniny</string>
 

@@ -237,8 +237,8 @@ class EventViewModelTest {
 
         val firstRange = MutableSharedFlow<List<Event>>()
         val laterEvent = sampleEvent.copy(id = "e2", title = "Dentist")
-        every { getEvents.getByDateRange(firstStart, firstEnd) } returns firstRange
-        every { getEvents.getByDateRange(secondStart, secondEnd) } returns flowOf(listOf(laterEvent))
+        every { getEvents.getCalendarByDateRange(firstStart, firstEnd) } returns firstRange
+        every { getEvents.getCalendarByDateRange(secondStart, secondEnd) } returns flowOf(listOf(laterEvent))
 
         viewModel.loadEventsForDateRange(firstStart, firstEnd)
         advanceUntilIdle()
@@ -263,7 +263,7 @@ class EventViewModelTest {
         val start = LocalDateTime(2026, 8, 1, 0, 0)
         val end = LocalDateTime(2026, 8, 31, 23, 59, 59)
         val range = MutableSharedFlow<List<Event>>()
-        every { getEvents.getByDateRange(start, end) } returns range
+        every { getEvents.getCalendarByDateRange(start, end) } returns range
 
         viewModel.loadEventsForDateRange(start, end)
         advanceUntilIdle()
@@ -282,9 +282,9 @@ class EventViewModelTest {
         val laterEvent = sampleEvent.copy(id = "e2", title = "Dentist")
         val failure = RuntimeException("boom")
 
-        every { getEvents.getByDateRange(start, end) } returns flow { throw failure }
+        every { getEvents.getCalendarByDateRange(start, end) } returns flow { throw failure }
         every { errorHandler.handleError(failure) } returns AppError.UnknownError(originalException = failure)
-        every { getEvents.getByDateRange(secondStart, secondEnd) } returns flowOf(listOf(laterEvent))
+        every { getEvents.getCalendarByDateRange(secondStart, secondEnd) } returns flowOf(listOf(laterEvent))
 
         viewModel.loadEventsForDateRange(start, end)
         advanceUntilIdle()
@@ -309,7 +309,7 @@ class EventViewModelTest {
         val failure = RuntimeException("boom")
         var shouldFail = true
         val recovered = MutableSharedFlow<List<Event>>()
-        every { getEvents.getByDateRange(start, end) } answers {
+        every { getEvents.getCalendarByDateRange(start, end) } answers {
             if (shouldFail) flow { throw failure } else recovered
         }
         every { errorHandler.handleError(failure) } returns AppError.UnknownError(originalException = failure)

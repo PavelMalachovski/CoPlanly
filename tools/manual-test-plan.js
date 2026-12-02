@@ -383,6 +383,16 @@ const RULES = [
       'S/values*/calendar_strings.xml', 'S/values*/home_requests_strings.xml'],
   },
   {
+    sections: ['3.48'],
+    why: 'the month grid\'s bars across days, an event type\'s icon, a waiting event\'s hatch, an important event landing on edit, or Android\'s floating "+"',
+    paths: ['K/presentation/calendar/PillSegment.kt', 'K/presentation/calendar/MonthCellPills.kt',
+      'K/presentation/calendar/WaitingHatch.kt', 'K/presentation/calendar/DayWeekView.kt',
+      'K/presentation/calendar/CalendarScreen.kt', 'K/presentation/common/EventTypeIcons.kt',
+      'K/presentation/common/NewEventTypeDialog.kt', 'K/presentation/event/AddEditEventScreen.kt',
+      'K/domain/events/CalendarVisibility.kt', 'K/domain/events/EventAcceptanceTransition.kt',
+      'S/values*/event_strings.xml'],
+  },
+  {
     sections: ['3.47'],
     why: 'the chat thread\'s newest-first list, its replies (swipe, long-press menu, quote, reply bar, the draft kept beside the text) or the export line that names what a reply answers',
     paths: ['K/presentation/chat/MessagesList.kt', 'K/presentation/chat/BubbleActions.kt',

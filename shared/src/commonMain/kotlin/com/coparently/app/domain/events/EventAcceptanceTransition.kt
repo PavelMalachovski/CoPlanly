@@ -119,6 +119,25 @@ object EventAcceptanceTransition {
     }
 
     /**
+     * An edit that marks a waiting event important lands it at once (tester notes, 2 December
+     * 2026: "the other parent's required presence must not be a request").
+     *
+     * [required] never asks about an important event, but it decides only at create: an event
+     * created on the co-parent's day and marked important afterwards stayed
+     * [EventAcceptance.PENDING], so it sat in the co-parent's Requests waiting for a yes the mark
+     * says it does not need. Any edit of such an event, by either parent, now leaves it
+     * [EventAcceptance.NOT_REQUIRED]; an event that is not both important and waiting is returned
+     * unchanged, so an answer already given is never touched. The rules allow the move (a write
+     * back to NOT_REQUIRED is open, `answerWrittenByItsParent`).
+     */
+    fun landedIfImportant(event: Event): Event =
+        if (event.isImportant && event.acceptance.isPending) {
+            event.copy(acceptance = EventAcceptance.NOT_REQUIRED)
+        } else {
+            event
+        }
+
+    /**
      * This event, if [uid] is entitled to answer it — which its creator never is, and which
      * nobody is once it has been answered or was never in question.
      */

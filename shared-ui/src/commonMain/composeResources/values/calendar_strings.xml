@@ -43,9 +43,6 @@
     <string name="calendar_filter_event_types">Event types</string>
     <string name="calendar_filter_hidden_types_hint">Hidden types are not shown in the calendar</string>
     <string name="calendar_filter_type_visible">Visible</string>
-    <string name="calendar_filter_new_type_label">New event type</string>
-    <string name="calendar_filter_new_type_placeholder">e.g., Music lessons</string>
-    <string name="calendar_filter_add_button">Add</string>
     <string name="calendar_filter_holidays_title">Holidays</string>
     <string name="calendar_filter_holidays_subtitle">Public holidays and school vacations</string>
 

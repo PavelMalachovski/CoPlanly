@@ -34,6 +34,11 @@
     <string name="event_type_school">School</string>
     <string name="event_type_sports">Sports</string>
     <string name="event_type_birthday">Birthday</string>
+    <string name="event_type_new">New type</string>
+    <string name="event_type_new_title">New event type</string>
+    <string name="event_type_new_name">Name</string>
+    <string name="event_type_new_icon">Icon</string>
+    <string name="event_type_icon_none">No icon</string>
     <string name="event_form_cd_selected_icon">Selected</string>
     <string name="event_form_cd_event_type">%1$s event type, %2$s</string>
     <string name="event_form_add_description">Add a description</string>

@@ -20,7 +20,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetState
@@ -44,6 +43,9 @@ import com.coparently.app.presentation.common.AdaptiveSegmented
 import com.coparently.app.presentation.common.AdaptiveSheet
 import com.coparently.app.presentation.common.AdaptiveSwitch
 import com.coparently.app.presentation.common.AppIcon
+import com.coparently.app.presentation.common.EventTypeIcons
+import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
+import com.coparently.app.presentation.common.NewEventTypeDialog
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.SheetHeight
 import com.coparently.app.presentation.common.eventTypeLabel
@@ -56,16 +58,14 @@ import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.presentation.theme.dimensions
 import com.coparently.app.presentation.theme.labelMediumEmphasized
 import com.coparently.app.resources.Res
-import com.coparently.app.resources.calendar_filter_add_button
 import com.coparently.app.resources.calendar_filter_both
 import com.coparently.app.resources.calendar_filter_event_types
 import com.coparently.app.resources.calendar_filter_hidden_types_hint
 import com.coparently.app.resources.calendar_filter_holidays_subtitle
 import com.coparently.app.resources.calendar_filter_holidays_title
-import com.coparently.app.resources.calendar_filter_new_type_label
-import com.coparently.app.resources.calendar_filter_new_type_placeholder
 import com.coparently.app.resources.calendar_filter_show
 import com.coparently.app.resources.calendar_filter_type_visible
+import com.coparently.app.resources.event_type_new
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi as FoundationExperimentalLayoutApi
 
@@ -88,13 +88,14 @@ fun EventTypeFilterSheet(
     friendName: String?,
     onParentFilterChange: (ParentFilter) -> Unit,
     onToggleType: (String) -> Unit,
-    onAddCustomType: (String) -> Unit,
+    onAddCustomType: (name: String, icon: String?) -> Unit,
     onShowHolidaysChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     sheetState: SheetState
 ) {
     val dims = dimensions()
-    var newTypeName by remember { mutableStateOf("") }
+    var addingType by remember { mutableStateOf(false) }
+    val typeIcons = LocalCustomEventTypeIcons.current
 
     val body: @Composable () -> Unit = {
         Column(
@@ -157,7 +158,7 @@ fun EventTypeFilterSheet(
                         selected = isVisible,
                         onClick = { onToggleType(type) },
                         label = {
-                            Text(eventTypeLabel(type))
+                            Text(EventTypeIcons.withIcon(EventTypeIcons.iconFor(type, typeIcons), eventTypeLabel(type)))
                         },
                         leadingIcon = if (isVisible) {
                             {
@@ -174,36 +175,24 @@ fun EventTypeFilterSheet(
                 }
             }
 
-            // Add custom event type
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.S)
-            ) {
-                OutlinedTextField(
-                    value = newTypeName,
-                    onValueChange = { newTypeName = it },
-                    label = { Text(stringResource(Res.string.calendar_filter_new_type_label)) },
-                    placeholder = { Text(stringResource(Res.string.calendar_filter_new_type_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
+            // A type of the parent's own, named and given an icon in the same dialog as the event
+            // form's (`NewEventTypeDialog`), so the two places add a type alike.
+            TextButton(onClick = { addingType = true }) {
+                AppIcon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSizes.Small)
                 )
-                TextButton(
-                    onClick = {
-                        if (newTypeName.isNotBlank()) {
-                            onAddCustomType(newTypeName)
-                            newTypeName = ""
-                        }
-                    },
-                    enabled = newTypeName.isNotBlank()
-                ) {
-                    AppIcon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(IconSizes.Small)
-                    )
-                    Text(stringResource(Res.string.calendar_filter_add_button))
-                }
+                Text(stringResource(Res.string.event_type_new))
+            }
+            if (addingType) {
+                NewEventTypeDialog(
+                    onDismiss = { addingType = false },
+                    onAdd = { name, icon ->
+                        addingType = false
+                        onAddCustomType(name, icon)
+                    }
+                )
             }
 
             // Holidays toggle

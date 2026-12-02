@@ -8,6 +8,8 @@ import kotlinx.datetime.LocalDateTime
  * Repository interface for managing events.
  * Part of the domain layer in Clean Architecture.
  */
+// One query per question the screens ask; the calendar grid's range (December 2026) is the 11th.
+@Suppress("TooManyFunctions")
 interface EventRepository {
     /**
      * Gets all events as a Flow.
@@ -25,6 +27,15 @@ interface EventRepository {
      * Gets events for a specific date range.
      */
     fun getEventsByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>>
+
+    /**
+     * The events the parents' own calendar grid draws in a date range: [getEventsByDateRange]'s,
+     * plus those still waiting for an answer, which the grid hatches
+     * (`CalendarVisibility.drawnForParents`). By default the same as [getEventsByDateRange], so a
+     * test double that knows nothing of waiting events behaves as before.
+     */
+    fun getCalendarEventsByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> =
+        getEventsByDateRange(start, end)
 
     /**
      * Gets events for a specific date.

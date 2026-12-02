@@ -25,6 +25,11 @@
     <string name="event_type_school">Школа</string>
     <string name="event_type_sports">Спорт</string>
     <string name="event_type_birthday">День народження</string>
+    <string name="event_type_new">Новий тип</string>
+    <string name="event_type_new_title">Новий тип події</string>
+    <string name="event_type_new_name">Назва</string>
+    <string name="event_type_new_icon">Значок</string>
+    <string name="event_type_icon_none">Без значка</string>
     <string name="event_form_cd_selected_icon">Вибрано</string>
     <string name="event_form_cd_event_type">Тип події: %1$s, %2$s</string>
     <string name="event_form_add_description">Додати опис</string>

@@ -150,7 +150,7 @@ object EdupageTimelineParser {
         val data = dataOf(item)
         if (data?.text("cancelled") == "true") return null
         val title = data?.text("name")?.trim()?.takeIf(String::isNotBlank) ?: titleOf(item)
-        val time = periodTime(data, stamp, book) ?: if (stamp.time == LocalTime(0, 0)) {
+        val time = timeOf(data, stamp, book) ?: if (stamp.time == LocalTime(0, 0)) {
             val end = stamp.date.atTime(WHOLE_DAY_END_HOUR, WHOLE_DAY_END_MINUTE)
             SchoolEventTime(true, stamp.date.atTime(0, 0), end, stamp.raw)
         } else {
@@ -160,19 +160,24 @@ object EdupageTimelineParser {
     }
 
     /**
-     * The event's time from its lesson periods: `data.period` and `data.durationperiods` (recorded
+     * The event's time: from its lesson periods, `data.period` and `data.durationperiods` (recorded
      * live, November 2026: a photo session "from period 1 for 5 periods"), mapped through the answer's
-     * bell times (`dbi.periods`). Null when the event is all-day or names no period the bells know.
+     * bell times (`dbi.periods`); else from its own clock times, `data.starttime` and `data.endtime`
+     * (recorded live, 2 December 2026: a Christmas fair, `"allday": false`, 15:00 to 17:00 and no
+     * period, was imported as a whole day). Null when the event is all-day or has neither.
      */
-    private fun periodTime(data: JsonObject?, stamp: Stamp, book: Book): SchoolEventTime? {
-        val first = data?.takeIf { it.text("allday") != "true" }?.text("period")?.toIntOrNull()
-        val count = data?.text("durationperiods")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val start = first?.let { book.periods["$it"]?.first }
-        val end = first?.let { book.periods["${it + count - 1}"]?.second }
-        return if (start != null && end != null) {
+    private fun timeOf(data: JsonObject?, stamp: Stamp, book: Book): SchoolEventTime? {
+        val timed = data?.takeIf { it.text("allday") != "true" }
+        val first = timed?.text("period")?.toIntOrNull()
+        val count = timed?.text("durationperiods")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+        val byPeriod = first?.let { book.periods["$it"]?.first }?.let { start ->
+            book.periods["${first + count - 1}"]?.second?.let { end -> start to end }
+        }
+        val byClock = EdupageJson.time(timed?.text("starttime"))?.let { start ->
+            EdupageJson.time(timed?.text("endtime"))?.takeIf { it > start }?.let { end -> start to end }
+        }
+        return (byPeriod ?: byClock)?.let { (start, end) ->
             SchoolEventTime(false, LocalDateTime(stamp.date, start), LocalDateTime(stamp.date, end), stamp.raw)
-        } else {
-            null
         }
     }
 

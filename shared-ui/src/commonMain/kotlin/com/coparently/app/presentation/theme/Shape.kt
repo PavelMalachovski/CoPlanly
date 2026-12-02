@@ -47,6 +47,21 @@ object CoPlanlyCorners {
 
     /** Ends that are half the height, however tall the text makes it: pills and chips. */
     val Pill: Shape = CircleShape
+
+    /**
+     * One day's segment of an event bar across the month grid (December 2026): [Tag]'s corners at
+     * the event's own ends, square where it goes on into the day before ([openStart]) or after
+     * ([openEnd]), so the segments of one event read as one bar.
+     */
+    fun barSegment(openStart: Boolean, openEnd: Boolean): Shape = RoundedCornerShape(
+        topStart = if (openStart) 0.dp else BAR_END,
+        bottomStart = if (openStart) 0.dp else BAR_END,
+        topEnd = if (openEnd) 0.dp else BAR_END,
+        bottomEnd = if (openEnd) 0.dp else BAR_END
+    )
+
+    /** [barSegment]'s corner at an event's own end: [Tag]'s. */
+    private val BAR_END = 4.dp
 }
 
 /**

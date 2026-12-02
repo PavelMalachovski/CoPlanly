@@ -12,6 +12,12 @@ object PreferenceKeys {
     const val CUSTOM_EVENT_TYPES = "calendar_custom_event_types"
 
     /**
+     * The icon each user-defined event type was given, as a pipe-separated list of `type=icon`
+     * (December 2026). This phone's alone, like the types themselves.
+     */
+    const val CUSTOM_EVENT_TYPE_ICONS = "calendar_custom_event_type_icons"
+
+    /**
      * Whether the parent's country's public holidays (and school vacations, where the app has
      * them) are shown in the calendar.
      */

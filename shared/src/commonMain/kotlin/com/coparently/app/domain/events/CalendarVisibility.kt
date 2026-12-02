@@ -28,4 +28,17 @@ object CalendarVisibility {
      */
     fun visible(events: List<Event>): List<Event> =
         events.filterNot { it.acceptance.hidesFromCalendar }
+
+    /**
+     * [events] as the two parents' own calendar draws them: an event waiting for an answer stays,
+     * and the grid hatches it (tester notes, 2 December 2026: "when I add an event I want to see it
+     * in the calendar, hatched"); a declined one is still left out, so a no is never drawn.
+     *
+     * Only the parents' Month, Week and Day views read this (`EventRepository.
+     * getCalendarEventsByDateRange`). Everything else — Home, the widget, reminders, the month
+     * review, a family friend's and a professional's calendar — keeps [visible], so a waiting event
+     * is nowhere treated as agreed. The same rule about recurring masters applies.
+     */
+    fun drawnForParents(events: List<Event>): List<Event> =
+        events.filterNot { it.acceptance == EventAcceptance.DECLINED }
 }

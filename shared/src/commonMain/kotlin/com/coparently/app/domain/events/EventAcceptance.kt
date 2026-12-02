@@ -19,7 +19,7 @@ enum class EventAcceptance {
      */
     NOT_REQUIRED,
 
-    /** Created for the co-parent and waiting on them. Absent from every calendar view. */
+    /** Created for the co-parent and waiting on them. Hatched on the parents' own grid, absent elsewhere. */
     PENDING,
 
     /** Agreed. From here the event behaves like any other. */
@@ -32,7 +32,11 @@ enum class EventAcceptance {
      */
     DECLINED;
 
-    /** True while this event should be kept out of the calendar. */
+    /**
+     * True while this event should be kept out of every view that shows only what is agreed (Home,
+     * the widget, reminders, a friend's or a professional's calendar). The parents' own grid still
+     * draws a [PENDING] one, hatched (`CalendarVisibility.drawnForParents`).
+     */
     val hidesFromCalendar: Boolean get() = this == PENDING || this == DECLINED
 
     /** True while an answer is still outstanding. */

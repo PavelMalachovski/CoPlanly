@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -28,14 +29,18 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.coparently.app.data.family.RecordPlace
 import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.common.EventTypeIcons
+import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
 import com.coparently.app.presentation.common.placeOf
 import com.coparently.app.presentation.theme.CoPlanlyCorners
 import com.coparently.app.presentation.theme.Spacing
+import kotlinx.datetime.LocalDate
 
 /** Width of the parent-coloured mark at a pill's start. */
 internal val EVENT_PILL_MARK_WIDTH = 3.dp
@@ -89,56 +94,153 @@ private fun pillTextStyle(): TextStyle = MaterialTheme.typography.labelSmall.cop
  * No content description: the cell's own names the events.
  */
 @Composable
-internal fun DayCellPills(events: List<Event>, isCurrentMonth: Boolean, modifier: Modifier = Modifier) {
+internal fun DayCellPills(
+    events: List<Event>,
+    date: LocalDate,
+    isCurrentMonth: Boolean,
+    edgeInset: Dp,
+    modifier: Modifier = Modifier
+) {
     if (events.isEmpty()) return
     val style = pillTextStyle()
     val density = LocalDensity.current
     val lineHeight = with(density) { style.lineHeight.toDp() }
     val measurer = rememberTextMeasurer()
+    val ordered = remember(events) { orderedForCell(events) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (isCurrentMonth) 1f else OUTSIDE_MONTH_DOT_ALPHA)
     ) {
         val lines = pillLines(
-            wanted = pillsFor(events).shown.size,
+            wanted = pillsFor(ordered).shown.size,
             height = maxHeight.value,
             lineHeight = lineHeight.value,
             gap = PILL_GAP.value
         )
-        val pills = pillsFor(events, max = lines.size)
+        val pills = pillsFor(ordered, max = lines.size)
         if (pills.shown.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(PILL_GAP)) {
                 pills.shown.forEachIndexed { index, event ->
                     val last = index == pills.shown.lastIndex
+                    val segment = segmentOn(event, date)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.XXS),
                         verticalAlignment = Alignment.Top
                     ) {
-                        EventPill(
-                            event = event,
-                            style = style,
-                            measurer = measurer,
-                            maxLines = lines[index],
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (last && pills.more > 0) {
-                            Text(
-                                text = "+${pills.more}",
+                        if (segment.spans) {
+                            // A day of a bar across the grid: one line, reaching the tile's edge on
+                            // each side the event goes on, so the days read as one event.
+                            BarSegment(
+                                segment = segment,
                                 style = style,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false
+                                // Not into "+n" beside it, which the cell's padding does not hold.
+                                edgeInset = edgeInset,
+                                reachEnd = !(last && pills.more > 0),
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            EventPill(
+                                event = event,
+                                style = style,
+                                measurer = measurer,
+                                maxLines = lines[index],
+                                modifier = Modifier.weight(1f)
                             )
                         }
+                        if (last && pills.more > 0) MoreCount(pills.more, style)
                     }
                 }
             }
         } else {
-            EventBar(pillMarkColor(events.first()))
+            EventBar(pillMarkColor(ordered.first()))
         }
     }
 }
+
+/** "+n" after a cell's last pill: how many of the day's events it does not draw. */
+@Composable
+private fun MoreCount(more: Int, style: TextStyle) {
+    Text(
+        text = "+$more",
+        style = style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        softWrap = false
+    )
+}
+
+/**
+ * One day of an event that lasts several days ([segmentOn]): the pill's surface and mark on one
+ * line, square and reaching into the cell's [edgeInset] on each side the event goes on, so the
+ * segments of one event meet across a week row at the tiles' gap. The title (with its type's icon)
+ * is written on the event's first day and on the first day of each later week; the other days draw
+ * the bar alone. Hatched while the event waits for an answer, as a pill is.
+ */
+@Composable
+private fun BarSegment(
+    segment: PillSegment,
+    style: TextStyle,
+    edgeInset: Dp,
+    reachEnd: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val event = segment.event
+    val mark = pillMarkColor(event)
+    val surface = MaterialTheme.colorScheme.surface
+    val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    val start = if (segment.continuesBefore) edgeInset else 0.dp
+    val end = if (segment.continuesAfter && reachEnd) edgeInset else 0.dp
+    val title = eventPillTitle(event)
+    Box(
+        modifier = modifier
+            .reaching(start = start, end = end)
+            .height(lineHeight)
+            .clip(CoPlanlyCorners.barSegment(openStart = segment.continuesBefore, openEnd = segment.continuesAfter))
+            .background(surface)
+            .drawBehind {
+                if (event.isWaiting()) drawWaitingHatch(mark.copy(alpha = WAITING_HATCH_ALPHA))
+                if (!segment.continuesBefore) {
+                    drawRect(color = mark, size = Size(EVENT_PILL_MARK_WIDTH.toPx(), size.height))
+                }
+            }
+            .padding(
+                start = if (segment.continuesBefore) Spacing.XXS else EVENT_PILL_MARK_WIDTH + Spacing.XXS,
+                end = PILL_END_PADDING
+            ),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (segment.showsTitle) {
+            Text(
+                text = title,
+                style = style,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Lays the content out [start] wider before and [end] wider after its slot, reaching into the
+ * cell's padding there; never past it, since each is at most that padding.
+ */
+private fun Modifier.reaching(start: Dp, end: Dp): Modifier = layout { measurable, constraints ->
+    val before = start.roundToPx()
+    val after = end.roundToPx()
+    val width = constraints.maxWidth + before + after
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-before, 0) }
+}
+
+/** An event's title as a pill writes it: its type's icon first, when the type has one. */
+@Composable
+private fun eventPillTitle(event: Event): String = EventTypeIcons.withIcon(
+    EventTypeIcons.iconFor(event.eventType, LocalCustomEventTypeIcons.current),
+    event.title
+)
 
 /**
  * The bar a cell draws in place of a pill whose title has no room — under the day number, or beside
@@ -188,15 +290,17 @@ private fun EventPill(
 ) {
     val mark = pillMarkColor(event)
     val textStyle = style.copy(hyphens = Hyphens.None, lineBreak = LineBreak.Paragraph)
-    val widestWord = remember(event.title, textStyle, measurer) {
-        titleWords(event.title).maxOfOrNull { word ->
+    val title = eventPillTitle(event)
+    val waiting = event.isWaiting()
+    val widestWord = remember(title, textStyle, measurer) {
+        titleWords(title).maxOfOrNull { word ->
             measurer.measure(text = word, style = textStyle, maxLines = 1, softWrap = false).size.width
         } ?: 0
     }
     // The least a title can show: its first letter and the ellipsis.
-    val leastTitle = remember(event.title, textStyle, measurer) {
+    val leastTitle = remember(title, textStyle, measurer) {
         measurer.measure(
-            text = event.title.trim().take(1) + ELLIPSIS,
+            text = title.trim().take(1) + ELLIPSIS,
             style = textStyle,
             maxLines = 1,
             softWrap = false
@@ -210,7 +314,7 @@ private fun EventPill(
         val lineWidth = (constraints.maxWidth - padding).toFloat()
         if (pillTitleFits(leastTitle.toFloat(), lineWidth)) {
             Text(
-                text = event.title,
+                text = title,
                 style = textStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = pillTitleLines(
@@ -224,6 +328,8 @@ private fun EventPill(
                     .clip(CoPlanlyCorners.Tag)
                     .background(MaterialTheme.colorScheme.surface)
                     .drawBehind {
+                        // Waiting for the co-parent's answer: hatched in its own colour (December 2026).
+                        if (waiting) drawWaitingHatch(mark.copy(alpha = WAITING_HATCH_ALPHA))
                         drawRect(color = mark, size = Size(EVENT_PILL_MARK_WIDTH.toPx(), size.height))
                     }
                     .padding(start = EVENT_PILL_MARK_WIDTH + Spacing.XXS, end = PILL_END_PADDING)
