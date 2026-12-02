@@ -85,6 +85,7 @@ import com.coparently.app.resources.day_swap_cell_goes_to
 import com.coparently.app.resources.day_swap_cell_goes_to_you
 import com.coparently.app.resources.day_swap_cell_waiting_to
 import com.coparently.app.resources.day_swap_cell_waiting_to_you
+import com.coparently.app.resources.event_acceptance_waiting
 import com.coparently.app.utils.ReaderDateText
 import com.kizitonwose.calendar.compose.CalendarState
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -566,6 +567,7 @@ private fun DayCell(
     } else {
         null
     }
+    val waitingLabel = stringResource(Res.string.event_acceptance_waiting)
     val semanticDescription = buildString {
         append(ReaderDateText.date(date, "MMMMEEEEd"))
         if (isToday) {
@@ -606,6 +608,11 @@ private fun DayCell(
             events.firstOrNull()?.let { event ->
                 append(": ")
                 append(event.title)
+                // The hatch says it in the picture; the description says it in words.
+                if (event.isWaiting()) {
+                    append(", ")
+                    append(waitingLabel)
+                }
             }
         }
     }
@@ -809,7 +816,14 @@ private fun DayCell(
             // One event pill and "+n" for the rest (November 2026 redesign). They replaced the
             // dots, which made the count the signal and left the titles to Day view; a pill names
             // the day's first event where the parent is already looking.
-            DayCellPills(events = events, isCurrentMonth = isCurrentMonth, modifier = Modifier.weight(1f))
+            DayCellPills(
+                events = events,
+                date = date,
+                isCurrentMonth = isCurrentMonth,
+                // A bar across several days reaches the tile's edge through this padding.
+                edgeInset = dims.paddingSmall / 2,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

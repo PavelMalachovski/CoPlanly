@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -97,6 +98,7 @@ import com.coparently.app.presentation.common.AnswerByPickSaver
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.BarAction
+import com.coparently.app.presentation.common.EventTypeIcons
 import com.coparently.app.presentation.common.FamilyMemberChips
 import com.coparently.app.presentation.common.FamilyMemberRefListSaver
 import com.coparently.app.presentation.common.FormSave
@@ -106,6 +108,7 @@ import com.coparently.app.presentation.common.LocalAppMessages
 import com.coparently.app.presentation.common.LocalDatePickerDialog
 import com.coparently.app.presentation.common.LocalDateSaver
 import com.coparently.app.presentation.common.LocalTimeSaver
+import com.coparently.app.presentation.common.NewEventTypeDialog
 import com.coparently.app.presentation.common.NullableLocalDateSaver
 import com.coparently.app.presentation.common.SectionGroup
 import com.coparently.app.presentation.common.SectionRow
@@ -207,6 +210,7 @@ import com.coparently.app.resources.event_repeat_daily
 import com.coparently.app.resources.event_repeat_monthly
 import com.coparently.app.resources.event_repeat_none
 import com.coparently.app.resources.event_repeat_weekly
+import com.coparently.app.resources.event_type_new
 import com.coparently.app.resources.friend_event_participates
 import com.coparently.app.resources.image_viewer_open
 import com.coparently.app.resources.parent_label_slot_first
@@ -397,6 +401,8 @@ fun AddEditEventScreen(
     // Custom event types are read from encrypted prefs; load them off the main thread
     // so opening the screen isn't blocked by the (synchronous) decrypt on first composition.
     var customEventTypes by remember { mutableStateOf<List<String>>(emptyList()) }
+    var customEventTypeIcons by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var addingEventType by rememberSaveable { mutableStateOf(false) }
     // As ISO text (`DateTimeSavers.kt`), never by Java serialization, which R8 can break.
     var startDate by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(initialDate ?: systemToday()) }
     var startTime by rememberSaveable(initialHour, initialDate, stateSaver = LocalTimeSaver) {
@@ -533,6 +539,7 @@ fun AddEditEventScreen(
     // Load user-defined event types asynchronously (encrypted-prefs read off Main)
     LaunchedEffect(Unit) {
         customEventTypes = withContext(Dispatchers.IO) { viewModel.customEventTypes() }
+        customEventTypeIcons = withContext(Dispatchers.IO) { viewModel.customEventTypeIcons() }
     }
 
     // Seed the owner from the signed-in user's slot once ParentsSource resolves it, as long as
@@ -1211,7 +1218,12 @@ fun AddEditEventScreen(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.S)
             ) {
                 val allTypes = (CalendarViewModel.DEFAULT_EVENT_TYPES + customEventTypes)
-                    .map { it to eventTypeLabel(it) }
+                    .map { type ->
+                        type to EventTypeIcons.withIcon(
+                            EventTypeIcons.iconFor(type, customEventTypeIcons),
+                            eventTypeLabel(type)
+                        )
+                    }
                 val selectedWord = stringResource(Res.string.event_form_cd_selected)
                 val notSelectedWord = stringResource(Res.string.event_form_cd_not_selected)
 
@@ -1242,6 +1254,35 @@ fun AddEditEventScreen(
                         }
                     )
                 }
+                // A type of the parent's own, with its icon (tester notes, 2 December 2026): the
+                // filter sheet behind the calendar's "?" was the only place to add one.
+                AssistChip(
+                    onClick = { addingEventType = true },
+                    label = { Text(stringResource(Res.string.event_type_new)) },
+                    leadingIcon = {
+                        AppIcon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(IconSizes.Small)
+                        )
+                    }
+                )
+            }
+            if (addingEventType) {
+                NewEventTypeDialog(
+                    onDismiss = { addingEventType = false },
+                    onAdd = { name, icon ->
+                        addingEventType = false
+                        scope.launch {
+                            val added = withContext(Dispatchers.IO) { viewModel.addCustomEventType(name, icon) }
+                            if (added != null) {
+                                customEventTypes = withContext(Dispatchers.IO) { viewModel.customEventTypes() }
+                                customEventTypeIcons = withContext(Dispatchers.IO) { viewModel.customEventTypeIcons() }
+                                eventType = added
+                            }
+                        }
+                    }
+                )
             }
 
             // Date & Time Section: one group — all day, when it starts, when it ends — where four

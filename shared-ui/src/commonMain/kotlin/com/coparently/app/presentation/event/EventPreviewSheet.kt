@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PriorityHigh
@@ -49,6 +50,7 @@ import com.coparently.app.presentation.common.AdaptiveSheet
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.FamilyMember
 import com.coparently.app.presentation.common.FullScreenImageDialog
+import com.coparently.app.presentation.common.LocalPhotoViewerUid
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.RecordPlaceMark
 import com.coparently.app.presentation.common.SheetHeight
@@ -69,6 +71,8 @@ import com.coparently.app.resources.event_preview_important_mine
 import com.coparently.app.resources.event_preview_important_yours
 import com.coparently.app.resources.event_preview_photo
 import com.coparently.app.resources.event_preview_private
+import com.coparently.app.resources.home_waiting_for_coparent
+import com.coparently.app.resources.home_waiting_for_you
 import com.coparently.app.resources.image_viewer_open
 import com.coparently.app.utils.DAY_RANGE_SEPARATOR
 import com.coparently.app.utils.META_SEPARATOR
@@ -255,6 +259,8 @@ fun EventPreviewContent(
             }
         }
 
+        WaitingRow(event = event, earlierFamily = earlierFamily, coParent = parentLabel)
+
         if (event.isPrivate) {
             PreviewRow(icon = Icons.Default.Lock) {
                 Text(
@@ -301,6 +307,27 @@ fun EventPreviewContent(
         Spacer(modifier = Modifier.height(Spacing.XS))
 
         PreviewActions(onEdit = onEdit, onDelete = onDelete)
+    }
+}
+
+/**
+ * Whom an event waiting for an answer waits on (December 2026: the grid draws it hatched), in the
+ * words Home's Requests block uses; nothing for an event that does not wait or an earlier family's.
+ */
+@Composable
+private fun WaitingRow(event: Event, earlierFamily: Boolean, coParent: String) {
+    if (!event.acceptance.isPending || earlierFamily) return
+    val waitingOnReader = event.createdByFirebaseUid != null &&
+        event.createdByFirebaseUid != LocalPhotoViewerUid.current
+    PreviewRow(icon = Icons.Default.HourglassTop) {
+        Text(
+            text = if (waitingOnReader) {
+                stringResource(Res.string.home_waiting_for_you)
+            } else {
+                stringResource(Res.string.home_waiting_for_coparent, coParent)
+            },
+            style = MaterialTheme.typography.bodyMediumEmphasized
+        )
     }
 }
 

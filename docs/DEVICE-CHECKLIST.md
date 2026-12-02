@@ -3193,3 +3193,36 @@ arrives, an older build, and the file a court reads.
   MON-6b's mixed-version note, M-8's acceptance note, "M-4 (shipped, unseen)".
 - Also correct the matching "never run on a device" lines in CLAUDE.md (items 20 and 24, and the
   cross-time-zone known issue), in the same commit.
+
+### 3.48 Bars across days, type icons, waiting events and Android's "+" · 2P, Android and an iPhone
+
+From the tester notes of 2 December 2026. CI renders the month grid's screenshots; what is checked
+here is the real grid, two phones and a real finger.
+
+- [ ] **A trip of several days is one bar** (1P). Create an all-day event from a Thursday to the next
+      Tuesday. In Month view it is one bar from Thursday to Sunday, with the title (and its icon)
+      once, at its start, and a second bar Monday–Tuesday with the title again; the segments meet
+      at the tiles' gap and are square there, rounded only at the trip's own ends. An event that
+      ends at midnight is not drawn on the day it ends. Two overlapping trips keep their order from
+      day to day. At 200 % font a cell too short for a pill still draws its bar.
+- [ ] **Icons** (1P). A school, a doctor's, a sports and a birthday event show 🏫 🩺 ⚽ 🎂 in front
+      of the title in Month, Week and Day view; a general one shows none. In the event form tap
+      **New type**, name it "Práce", pick 💼 and add it: it is selected, saved with the event, and
+      the event shows 💼. The same type appears in the calendar's filter sheet ("?" → Filters), whose
+      **New type** opens the same dialog. On the co-parent's phone the event shows its title
+      without the icon (the type is this phone's).
+- [ ] **Required presence is not a request** (2P). Alice creates an event on Bob's day: it waits
+      for him (his Home shows it under Requests). Alice edits it and turns on "Presence required":
+      it leaves Bob's Requests, is drawn on both calendars unhatched, and Home's badge drops. An
+      event created with the switch already on never appears under Requests.
+- [ ] **A waiting event is hatched on both phones** (2P). Alice creates an event on Bob's day: it
+      is drawn hatched in her calendar at once and in his after the sync, in Month, Week and Day
+      view, and its preview says "Waiting for Bob" on hers and "Waiting for you" on his. Neither can
+      drag or resize it. Bob accepts: the hatch goes on both phones. Bob declines another: it
+      leaves both calendars. Home's week tiles, the Today widget and reminders show the waiting
+      event nowhere. TalkBack reads "Waiting for an answer" on the cell and the block.
+- [ ] **"+" on Android** (1P, Android). In Month view the round "+" sits at the bottom right over
+      the last row's last cells, opens the new-event form on the selected day, gives way to the red
+      delete button while an event is held, and is gone while days are chosen for a swap; the grid
+      card's bar has no "+". **On the iPhone** nothing changed: "+" is in the card's bar and nothing
+      floats.

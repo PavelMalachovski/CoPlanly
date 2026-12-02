@@ -168,4 +168,20 @@ class EventAcceptanceTransitionTest {
 
         assertTrue(EventAcceptanceTransition.cancel(accepted, me).isFailure)
     }
+
+    @Test
+    fun `an edit that marks a waiting event important lands it`() {
+        val waiting = event(acceptance = EventAcceptance.PENDING).copy(isImportant = true)
+
+        assertEquals(EventAcceptance.NOT_REQUIRED, EventAcceptanceTransition.landedIfImportant(waiting).acceptance)
+    }
+
+    @Test
+    fun `landing leaves an answered or unimportant event alone`() {
+        val accepted = event(acceptance = EventAcceptance.ACCEPTED).copy(isImportant = true)
+        val waiting = event(acceptance = EventAcceptance.PENDING)
+
+        assertEquals(accepted, EventAcceptanceTransition.landedIfImportant(accepted))
+        assertEquals(waiting, EventAcceptanceTransition.landedIfImportant(waiting))
+    }
 }

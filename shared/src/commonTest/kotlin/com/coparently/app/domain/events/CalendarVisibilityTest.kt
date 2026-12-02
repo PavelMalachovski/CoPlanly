@@ -63,4 +63,16 @@ class CalendarVisibilityTest {
 
         assertEquals(listOf("a", "c"), CalendarVisibility.visible(events).map { it.id })
     }
+
+    @Test
+    fun `the parents' grid keeps a waiting event and still leaves a declined one out`() {
+        val events = listOf(
+            event("a", EventAcceptance.NOT_REQUIRED),
+            event("b", EventAcceptance.PENDING),
+            event("c", EventAcceptance.ACCEPTED),
+            event("d", EventAcceptance.DECLINED)
+        )
+
+        assertEquals(listOf("a", "b", "c"), CalendarVisibility.drawnForParents(events).map { it.id })
+    }
 }

@@ -48,7 +48,10 @@ import kotlin.time.Clock
  * Private events (isPrivate = true) are never pushed to Firestore, so they
  * stay visible only on the creator's device.
  */
-@Suppress("LongParameterList") // one more sender: the important-event push (21 October 2026)
+// LongParameterList: one more sender, the important-event push (21 October 2026). TooManyFunctions:
+// one override per repository question plus their private steps (the grid's range, December 2026);
+// splitting the class would split the one place the events wire form is written.
+@Suppress("LongParameterList", "TooManyFunctions")
 class EventRepositoryImpl(
     private val eventDao: EventDao,
     private val userDao: UserDao,
@@ -89,16 +92,27 @@ class EventRepositoryImpl(
      * and carry nothing of their own, so a series waiting on the co-parent produces no
      * occurrences at all rather than a set that has to be filtered again afterwards.
      */
-    override fun getEventsByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> {
+    override fun getEventsByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> =
+        eventsInRange(start, end, CalendarVisibility::visible)
+
+    /** The grid's range: waiting events included, which it hatches (`CalendarVisibility.drawnForParents`). */
+    override fun getCalendarEventsByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> =
+        eventsInRange(start, end, CalendarVisibility::drawnForParents)
+
+    private fun eventsInRange(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        drawn: (List<Event>) -> List<Event>
+    ): Flow<List<Event>> {
         // Non-recurring events matched by the query + recurring events expanded
         // into their occurrences within the range.
         return kotlinx.coroutines.flow.combine(
             eventDao.getSingleEventsByDateRange(start, end),
             eventDao.getRecurringEventsStartedBefore(end)
         ) { single, recurring ->
-            val singleEvents = CalendarVisibility.visible(single.map { it.toDomain() })
+            val singleEvents = drawn(single.map { it.toDomain() })
             val occurrences = com.coparently.app.domain.usecase.RecurrenceExpander.expandAll(
-                CalendarVisibility.visible(recurring.map { it.toDomain() }),
+                drawn(recurring.map { it.toDomain() }),
                 start,
                 end
             )
@@ -216,7 +230,11 @@ class EventRepositoryImpl(
         }
     }
 
-    override suspend fun updateEvent(event: Event, announce: Boolean) {
+    override suspend fun updateEvent(event: Event, announce: Boolean) =
+        // An edit that marks a waiting event important lands it (`landedIfImportant`).
+        writeUpdate(EventAcceptanceTransition.landedIfImportant(event), announce)
+
+    private suspend fun writeUpdate(event: Event, announce: Boolean) {
         // A shared edit is not on the server until the write below lands, so it goes into Room
         // queued (`syncedToFirestore = false`) and is marked synced only on success; a refused or
         // offline update is then retried by `SyncService` instead of being lost. A private event

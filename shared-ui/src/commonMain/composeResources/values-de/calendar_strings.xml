@@ -26,9 +26,6 @@
     <string name="calendar_filter_event_types">Terminarten</string>
     <string name="calendar_filter_hidden_types_hint">Ausgeblendete Arten werden im Kalender nicht angezeigt</string>
     <string name="calendar_filter_type_visible">Sichtbar</string>
-    <string name="calendar_filter_new_type_label">Neue Terminart</string>
-    <string name="calendar_filter_new_type_placeholder">z. B. Musikunterricht</string>
-    <string name="calendar_filter_add_button">Hinzufügen</string>
     <string name="calendar_filter_holidays_title">Feiertage</string>
     <string name="calendar_filter_holidays_subtitle">Gesetzliche Feiertage und Schulferien</string>
 

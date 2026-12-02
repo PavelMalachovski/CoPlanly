@@ -255,12 +255,15 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    Month, Week and Day with the current one checked (owner, 24 November 2026; the "M | W | D" letters
    before it read as initials; `ViewModeControl`, named "View: Month" for TalkBack), Today as an
    outlined **text**
-   button — never an icon, which testers did not understand — the swap button and the "+" for a new
-   event. **There are no arrows**: months page by swipe, and so do weeks and days. The bar wraps
-   rather than cuts at a large font, the actions going under the view button. **The "+" is the bar's,
-   not a floating button** (tester feedback, 12 November 2026): once the six rows reached the
-   card's bottom a floating "+" covered the last row's cells. The Scaffold's floating slot holds only
-   the red delete button a long press or a drag brings up. **What K1 took off the calendar stays
+   button — never an icon, which testers did not understand — the swap button and, on the iPhone,
+   the "+" for a new event. **There are no arrows**: months page by swipe, and so do weeks and days.
+   The bar wraps rather than cuts at a large font, the actions going under the view button. **On
+   Android the "+" is a floating button at the bottom right again** (tester notes and owner
+   decision, 2 December 2026, reversing 12 November: "where 9 and 10 January are now"), over the
+   last row's last cells, which the owner accepted; the iPhone keeps it in the bar
+   (`barCarriesAdd`, `shellDrawsBars()`, never a platform check). The red delete button a long press
+   or a drag brings up takes the floating slot while an event is held, and nothing floats while
+   days are chosen for a swap. **What K1 took off the calendar stays
    off it**: the wordmark, the heading lines (Home's `HeadingLines` now),
    the member strip ("Show for"), the legend row, the Today card under the grid, and the request
    banners with the proposer's "waiting" line — what waits on this parent is Home's Requests block
@@ -287,6 +290,28 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    floor, so the last row is never cut short; a cell with room for none draws a 4 dp bar in the
    mark's colour instead — never a title cut in half, which is what the first UI tour of the
    redesign showed. A phone's cell is about 47 dp wide, so a long title still ends in an ellipsis.
+   **An event of several days is one bar across the week row** (tester notes and owner decision, 2
+   December 2026; `PillSegment.kt`, `BarSegment` in `MonthCellPills.kt`): a segment per cell on one
+   line, square and reaching the tile's edge through the cell's padding where the event goes on
+   (`segmentOn`), rounded at its own ends, the title written on its first day and again on each
+   later Monday; bars come first in a cell, by first day, so a bar keeps its place
+   (`orderedForCell`). The tiles' 3 dp gap stays between segments; an event ending at midnight is
+   not on that day (`lastDay`). **An event's title carries its type's icon** (owner: from the type,
+   and a parent picks the icon of a type they add): an emoji in front of the title on month pills
+   and Day and Week blocks (`EventTypeIcons`; "general" has none), the built-in types' in code, a
+   parent's own in this phone's preferences (`CustomEventTypes`, `CUSTOM_EVENT_TYPE_ICONS`, read
+   through `LocalCustomEventTypeIcons`; the co-parent's phone draws a type it does not know without
+   one). A type is added, named and given an icon in one dialog, `NewEventTypeDialog`, from the
+   event form's "New type" chip and the filter sheet alike — the filter sheet behind "?" was the only
+   way in, and testers did not find it. **An event that waits for the co-parent's answer is drawn
+   hatched on the parents' own grid** (tester notes and owner decision, 2 December 2026, reversing
+   "absent from every calendar view"): diagonal stripes in its own colour (`drawWaitingHatch`) on its
+   pill, bar or block, on both phones, "Waiting for an answer" in its description, "Waiting for you"
+   or "Waiting for {name}" in its preview, and neither parent can drag or resize it. Only the grid
+   reads it: `EventRepository.getCalendarEventsByDateRange` (`CalendarVisibility.drawnForParents`),
+   which `EventViewModel`'s range query takes; Home, the widget, reminders, the month review and a
+   friend's or a professional's calendar keep `getEventsByDateRange` (`CalendarVisibility.visible`),
+   so a waiting event is nowhere else treated as agreed. A declined event stays off the grid.
    Tapping a day selects it **and opens Day view** (an owner decision from the Aug 2026 walkthrough
    — a select-only tap left no route to creating an event on a chosen day; an empty hour slot in
    Day view is that route), and the grid fills its screen. **Back from a Day view opened that way
@@ -981,8 +1006,8 @@ When touching the UI, keep these invariants:
    phone.
 3. **Calendar**: month view is a classic grid from the 1st with horizontal month paging
    (kizitonwose `HorizontalCalendar`); day/week use `HorizontalPager` with fling physics.
-   Event chips are single-line (`softWrap = false` + ellipsis), and so is a month cell's event
-   pill (one pill and "+n", design refresh item 5). School vacation is a thin
+   Event chips are single-line (`softWrap = false` + ellipsis); a month cell's pills and its bars
+   across days follow design refresh item 5. School vacation is a thin
    neutral line along the cell's bottom edge (theme `outline`, 2 dp, no height), never a
    full-cell fill (it used to drown custody colors) and never a hue (teal is the calendar friend).
 4. **Custody coloring** must go through the unified lookup in `CalendarScreen`
@@ -3658,7 +3683,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
    survive only as the escape for an account whose own slot never resolves
    (`showParentOwnerSelector`). An event on the co-parent's day waits for their answer unless it is
    **important**, which lands on both calendars at once and pushes `event_important` (`Event.
-   isImportant`, `EventAcceptanceTransition.required`).
+   isImportant`, `EventAcceptanceTransition.required`). **An edit that marks a waiting event important
+   lands it too** (`EventAcceptanceTransition.landedIfImportant`, run by `EventRepositoryImpl.
+   updateEvent`; tester notes, 2 December 2026): the rule decided only at create, so such an event
+   stayed a request on the co-parent's Home.
    An all-day event is saved from the start date's midnight to the end date's 23:59
    (`formStartDateTime`, `formEndDateTime`, `AllDayEvent.LAST_MINUTE`): the shape the Google and
    school imports write and `AllDayEvent` reads. The schema has no all-day flag and needs none, so

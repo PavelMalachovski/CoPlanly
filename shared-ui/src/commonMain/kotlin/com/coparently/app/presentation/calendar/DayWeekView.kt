@@ -99,7 +99,9 @@ import com.coparently.app.domain.time.minus
 import com.coparently.app.domain.time.plus
 import com.coparently.app.domain.time.wallClockNow
 import com.coparently.app.presentation.common.AppIcon
+import com.coparently.app.presentation.common.EventTypeIcons
 import com.coparently.app.presentation.common.FamilyMember
+import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.displayName
 import com.coparently.app.presentation.common.placeDescription
@@ -133,6 +135,7 @@ import com.coparently.app.resources.calendar_resize_start_handle
 import com.coparently.app.resources.calendar_time_slot_description
 import com.coparently.app.resources.calendar_week_number
 import com.coparently.app.resources.day_swap_sheet_title
+import com.coparently.app.resources.event_acceptance_waiting
 import com.coparently.app.resources.event_all_day
 import com.coparently.app.resources.event_preview_delete
 import com.coparently.app.utils.ClockFormat
@@ -771,8 +774,10 @@ private fun DayWeekPage(
                                         // A recurring event is drawn once per occurrence
                                         // but stored once: a move or resize would write
                                         // this occurrence's times onto the whole series.
-                                        resizable = !seg.clamped && !seg.event.isRecurring,
-                                        draggable = !seg.clamped && !seg.event.isRecurring,
+                                        // A waiting event is moved by neither parent until it is
+                                        // answered: it is a question, not yet a plan.
+                                        resizable = !seg.clamped && !seg.event.isRecurring && !seg.event.isWaiting(),
+                                        draggable = !seg.clamped && !seg.event.isRecurring && !seg.event.isWaiting(),
                                         showTime = daysCount == 1,
                                         // FAM-5: who it is about, at two members and not at one.
                                         memberMark = remember(seg.event.forMembers, familyMembers) {
@@ -941,6 +946,7 @@ private fun EventChip(
 ) {
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
+    val waiting = event.isWaiting()
     // Read through the latest value rather than keyed: the lambda must not restart the drag
     // gesture, which a new key would do mid-drag.
     val currentDeleteTarget by rememberUpdatedState(LocalDeleteTargetBounds.current)
@@ -1053,6 +1059,8 @@ private fun EventChip(
             ReaderDateText.time(tempEndTime)
         )
         isLongPressing -> stringResource(Res.string.calendar_event_long_pressed)
+        // The hatch says it in the picture; the description says it in words.
+        waiting -> stringResource(Res.string.event_acceptance_waiting)
         else -> stringResource(Res.string.calendar_event_chip_hint)
     }
     val deleteActionLabel = stringResource(Res.string.event_preview_delete)
@@ -1105,6 +1113,8 @@ private fun EventChip(
                 }
             )
             .drawBehind {
+                // Waiting for the co-parent's answer: hatched in its own colour (December 2026).
+                if (waiting) drawWaitingHatch(accentColor.copy(alpha = WAITING_HATCH_ALPHA))
                 drawRect(
                     color = accentColor,
                     size = Size(EVENT_ACCENT_BAR_WIDTH.toPx(), size.height)
@@ -1357,7 +1367,11 @@ private fun EventChip(
                     )
                 }
                 Text(
-                    text = event.title,
+                    // The type's icon first, as on a month pill (December 2026).
+                    text = EventTypeIcons.withIcon(
+                        EventTypeIcons.iconFor(event.eventType, LocalCustomEventTypeIcons.current),
+                        event.title
+                    ),
                     // Hyphenated in the reader's language rather than cut ("Pla-/vá-/ní", not
                     // "Plaván" over "í"), on as many lines as the block is tall (UX audit H2).
                     // A week column fits about seven characters a line; the one-line fallback this

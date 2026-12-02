@@ -2,7 +2,6 @@ package com.coparently.app.presentation.event
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.coparently.app.data.local.preferences.PreferenceKeys
 import com.coparently.app.data.platform.SecurePreferences
 import com.coparently.app.domain.changerequests.AnswerByPick
 import com.coparently.app.domain.error.AppError
@@ -13,6 +12,8 @@ import com.coparently.app.domain.repository.RecordPhotoStorage
 import com.coparently.app.domain.serialization.StoredJson
 import com.coparently.app.domain.time.durationUntil
 import com.coparently.app.domain.time.plus
+import com.coparently.app.presentation.calendar.CalendarViewModel
+import com.coparently.app.presentation.common.CustomEventTypes
 import com.coparently.app.presentation.common.FamilyMember
 import com.coparently.app.presentation.common.FamilyMembersSource
 import com.coparently.app.presentation.common.Parents
@@ -213,7 +214,7 @@ class EventViewModel(
             // a value) so any failure surfaces inside the flow below, where .catch can see it.
             val source = when (current) {
                 is EventQuery.All -> eventUseCases.getEvents()
-                is EventQuery.Range -> eventUseCases.getEvents.getByDateRange(current.start, current.end)
+                is EventQuery.Range -> eventUseCases.getEvents.getCalendarByDateRange(current.start, current.end)
             }
             source
                 .onStart { _uiState.value = EventUiState.Loading }
@@ -603,15 +604,20 @@ class EventViewModel(
     }
 
     /**
-     * User-defined event types created via the calendar filter sheet.
+     * User-defined event types, added in the calendar's filter sheet or the event form
+     * ([CustomEventTypes]).
      */
-    fun customEventTypes(): List<String> {
-        return encryptedPreferences
-            .getString(PreferenceKeys.CUSTOM_EVENT_TYPES)
-            ?.split(PreferenceKeys.LIST_SEPARATOR)
-            ?.filter { it.isNotBlank() }
-            ?: emptyList()
-    }
+    fun customEventTypes(): List<String> = CustomEventTypes.read(encryptedPreferences)
+
+    /** The icon each of [customEventTypes] was given. */
+    fun customEventTypeIcons(): Map<String, String> = CustomEventTypes.icons(encryptedPreferences)
+
+    /**
+     * Adds a type of this parent's own from the event form, with [icon] or none, and answers the
+     * stored type (to select it), or null for a blank or built-in name.
+     */
+    fun addCustomEventType(name: String, icon: String?): String? =
+        CustomEventTypes.add(encryptedPreferences, name, icon, CalendarViewModel.DEFAULT_EVENT_TYPES)
 }
 
 /**

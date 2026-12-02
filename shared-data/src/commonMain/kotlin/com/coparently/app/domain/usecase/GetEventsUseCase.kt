@@ -33,6 +33,14 @@ class GetEventsUseCase(
     }
 
     /**
+     * The events the parents' calendar grid draws in a date range, waiting ones included
+     * (`EventRepository.getCalendarEventsByDateRange`).
+     */
+    fun getCalendarByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> {
+        return eventRepository.getCalendarEventsByDateRange(start, end)
+    }
+
+    /**
      * Gets a single event by ID.
      */
     suspend fun getById(eventId: String): Event? {
