@@ -11,7 +11,7 @@ otherwise.
 CoPlanly starts to earn. A family uses everything free for 14 days from the moment the second
 parent joins. After that, a family keeps reading, talking and answering for free. What organises the
 family needs a subscription: creating or changing events, the schedule, expenses, exports and the
-rest. One subscription covers the family, and either parent may pay for it.
+rest. Either parent may pay, and one parent's subscription covers every family that parent is in.
 
 Why this shape, in the owner's earlier words and the market's:
 
@@ -28,8 +28,11 @@ Why this shape, in the owner's earlier words and the market's:
 
 | Question | Decision |
 | --- | --- |
-| Price | **149 CZK a month or 1,490 CZK a year** (the year costs ten months), one subscription per family |
-| Who pays | Either parent; both get the paid features. A parent in two families pays for each family separately (MON-1) |
+| Price | **149 CZK a month or 1,490 CZK a year** (the year costs ten months) |
+| Who pays | Either parent; both parents of the family get the paid features |
+| A parent in two families | **One subscription covers every family its payer is in.** This reverses MON-1's "per relationship" rule (owner, 3 December): Google Play lets one account hold only one purchase of a product, and a payer who unpairs and re-partners keeps the subscription with no transfer. The other parent of the payer's second family benefits too; such families are rare |
+| An ended family | **Exporting an ended family's record (Family → Earlier families) or a departed co-parent's kept thread is always free.** Such a family can no longer subscribe, and a court record never depends on money |
+| Launch | **With the first public release.** Until then only testers exist, and every tester — the 14 of the internal-testing list and any closed-test tester the owner adds — is on the comp list, so nobody under the current free terms needs 30 days' notice. The new terms ship in the same release |
 | Trial | **14 days from the moment the second parent joins** (the family is created). Not restarted by unpairing and pairing again |
 | A parent alone | **Free, with nothing counted**, until a co-parent joins |
 | After the trial, without a subscription | **Reading and communicating are free**: both parents see everything, use the whole chat, and answer whatever the other parent sent. Creating and changing need the subscription (§5) |
@@ -63,8 +66,7 @@ Why this shape, in the owner's earlier words and the market's:
 - a parent cannot read the calendar, write in the chat or answer a request because nobody paid;
 - data disappears or becomes unreadable when a subscription lapses (an export already made, the
   history, the revisions all stay);
-- both parents are charged for one family, or one parent's payment silently unlocks a different
-  family;
+- both parents are charged for one family, or a payment unlocks a family its payer is not in;
 - the comp list, a purchase token or a tester's address appears in the repository, in a log or in a
   document the co-parent can read;
 - the phone decides it is entitled on the strength of anything but the server's document;
@@ -105,7 +107,7 @@ trial, only for a family that is subscribed or comped. Everything not paid is fr
 | | **Events**: create, edit, delete, drag or resize, change a reminder |
 | | **The schedule**: change the pattern, contact windows, seasonal layers, a child's own schedule |
 | | **Money**: add, edit or delete an expense, scan a receipt |
-| | **Records and integrations**: the court export (PDF/CSV with verification), the calendar link (ICS), Google Calendar import (the button and the automatic one), the school import (connect, update, the daily run), uploading to the document vault, writing in the private journal, writing one's own parenting-plan answers, the AI assist when it is switched on |
+| **An ended family's record**: its export from Family → Earlier families, and the export of a departed co-parent's kept thread | **Records and integrations**: the court export (PDF/CSV with verification) of a live family, the calendar link (ICS), Google Calendar import (the button and the automatic one), the school import (connect, update, the daily run), uploading to the document vault, writing in the private journal, writing one's own parenting-plan answers, the AI assist when it is switched on |
 
 Rules behind the table, for the cases it does not list:
 
@@ -133,7 +135,7 @@ state that applies wins:
 | `Solo` | the family on screen has no co-parent | open | nothing about money |
 | `Unknown` | paired, and the family's billing document is missing, loading or unreadable | open | nothing (fail open: a missing document is our failure, and the daily sweep creates it) |
 | `Comped` | the server marked the family comped | open | "Free for CoPlanly testers" in Settings |
-| `Subscribed` | a subscription is entitled (§7.4) and its `expiresAt` is ahead | open | "Paid by {name} · renews on {date}" or "ends on {date}" |
+| `Subscribed` | a member of the family holds an entitled subscription (§7.4) whose `expiresAt` is ahead | open | "Paid by {name} · renews on {date}" or "ends on {date}" |
 | `Trial` | `now < trialEndsAt` | open | "Free until {date}" in Settings; a Home banner in the last three days |
 | `Locked` | otherwise | closed: the action opens the paywall | Settings offers the plans |
 
@@ -151,7 +153,8 @@ as for the request clocks, and the Firestore SDK's cache serves it offline.
 ```
 members:            [uidA, uidB]            # sorted; the read rule keys on it (the family doc is
                                              # deleted at unpair, this one is not)
-familyHash:         sha256hex(familyId)     # binds a store purchase back to the family (§7.3)
+memberHashes:       [sha256hex(uidA), sha256hex(uidB)]
+                                             # binds a store purchase to its payer (§7.3)
 trialStartedAt:     Timestamp
 trialEndsAt:        Timestamp               # trialStartedAt + 14 × 24 h
 comped:             bool                    # never which address made it so
@@ -168,15 +171,17 @@ updatedAt:          Timestamp (server)
 ```
 
 Rule: `allow get: if isAuthenticated() && request.auth.uid in resource.data.members;` and nothing
-else — no `list`, no client write. The `subscription` summary is the best entitled purchase of the
-family's purchases (§7.4).
+else — no `list`, no client write. The `subscription` summary is the best entitled purchase held by
+either member (§7.4); the server writes it into every live family of a payer whenever that payer's
+purchases change.
 
-**`billing_purchases/{sha256hex(purchaseToken)}`** — one per store purchase. Closed to every client.
+**`billing_purchases/{sha256hex(purchaseToken)}`** — one per store purchase, owned by its payer, not
+by a family. Closed to every client.
 
 ```
 store, purchaseToken, packageName, productId, basePlanId
-familyId, purchaserUid
-accountHash, profileHash                     # the obfuscated ids the store returned
+purchaserUid
+accountHash                                  # the obfuscated account id the store returned
 state, expiresAt, autoRenewing, acknowledged, latestOrderId
 linkedPurchaseToken, supersededBy            # monthly → yearly replaces a token
 createdAt, updatedAt
@@ -192,7 +197,9 @@ passed on the command line; the script is committed, the file never is).
 
 - **Created with the family.** `onFamilyCreated` (which already runs when `acceptPairingInvitation`
   writes `families/{id}`) creates `family_billing/{familyId}` if none exists:
-  `trialStartedAt = now`, `trialEndsAt = now + 14 days`, `members`, `familyHash`, `comped` (§6.4).
+  `trialStartedAt = now`, `trialEndsAt = now + 14 days`, `members`, `memberHashes`, `comped` (§6.4),
+  and `subscription` from a member who already pays — a payer who pairs with someone new is
+  `Subscribed` from the first minute.
 - **Never reset by re-pairing.** Unpair deletes `families/{id}` and keeps `family_billing/{id}`; the
   id is the same two uids, so pairing again finds the document and starts nothing. A new co-parent is a
   new family and a new trial, which is the product working as intended.
@@ -205,7 +212,8 @@ passed on the command line; the script is committed, the file never is).
   notification (§7.3).
 - **Account deletion** deletes every `family_billing` document naming the uid and every
   `billing_purchases` document with `purchaserUid` equal to it. The deletion screen says that a Google
-  Play subscription is billed to the Google account and links to Play's page (DESIGN-stickers §2.3).
+  Play subscription is billed to the Google account, keeps running until it is cancelled there, and
+  links to Play's page (DESIGN-stickers §2.3).
 
 ### 6.4 The comp list
 
@@ -221,16 +229,18 @@ passed on the command line; the script is committed, the file never is).
 - Removing an address turns `comped` off at the next recomputation; the family then falls to whatever
   else applies (its trial is long over, so usually `Locked`).
 
-### 6.5 Several families, unpair, re-binding
+### 6.5 Several families and unpairing
 
-- A subscription is bought **for the family on screen**, and the paywall names it when the parent has
-  more than one ("For you and Bob").
-- Unpair does not cancel a Play subscription (Play bills the Google account). Both the unpair and the
-  deletion screens say so and link to Play's subscription page.
-- **Re-binding**: if the family a purchase is bound to is no longer live (no `families/{id}`), its
-  purchaser may move it to a live family of theirs from Settings → Subscription. The verify callable
-  accepts a new `familyId` for an already-bound token only in that case and only from the purchaser.
-  This keeps a paying parent who re-partnered out of the refund queue.
+- **A subscription belongs to its payer and covers every live family the payer is in.** The server
+  writes the payer's subscription into each of those families' `family_billing` when a purchase is
+  verified or changes, when a family is created, and in the daily sweep. A parent with two families
+  is told on the paywall that one subscription covers both.
+- Unpairing changes nothing for the payer: their remaining and future families are covered. The
+  ended family needs nothing (its record exports free, §5). Unpair never cancels a Play
+  subscription (Play bills the Google account); the unpair and deletion screens say so and link to
+  Play's subscription page.
+- The other parent of a covered family is covered only while the payer is in that family; once the
+  pair ends, that family no longer exists.
 
 ## 7. Buying on Android
 
@@ -244,17 +254,17 @@ on, at Play's defaults.
 ### 7.2 On the phone
 
 - A new platform capability `StoreBilling` in `presentation/platform/` (one interface,
-  `available`, the plans with Play's formatted prices, `purchase(plan, accountHash, profileHash)`,
-  owned purchases, the manage-subscription link), provided like `CredentialSignIn` because Play's
-  flow needs the Activity. The Android half lives in the app over the Play Billing Library (the
-  newest major Google requires for updates in 2026; the builder confirms which); the iPhone half is a
-  stand-in with `available = false`. `ShellBoundaryTest`, `PlatformServicesTest` and
-  `AndroidPlatformTest` grow accordingly.
-- `launchBillingFlow` carries `obfuscatedAccountId = sha256hex(uid)` and
-  `obfuscatedProfileId = sha256hex(familyId)`: no uid or family id in Google's systems, and enough
-  for the server to bind a purchase whose app died before it reported it.
-- After a successful purchase the phone calls `verifyPlaySubscription({purchaseToken, familyId})` and
-  then simply waits for `family_billing` to change. It never acknowledges a purchase itself.
+  `available`, the plans with Play's formatted prices, `purchase(plan, accountHash)`, owned
+  purchases, the manage-subscription link), provided like `CredentialSignIn` because Play's flow needs
+  the Activity. The Android half lives in the app over the Play Billing Library (the newest major
+  Google requires for updates in 2026; the builder confirms which); the iPhone half is a stand-in
+  with `available = false`. `ShellBoundaryTest`, `PlatformServicesTest` and `AndroidPlatformTest` grow
+  accordingly.
+- `launchBillingFlow` carries `obfuscatedAccountId = sha256hex(uid)`: no uid in Google's systems, and
+  enough for the server to find the payer of a purchase whose app died before it reported it. No
+  profile id: the purchase is the payer's, not a family's.
+- After a successful purchase the phone calls `verifyPlaySubscription({purchaseToken})` and then
+  simply waits for `family_billing` to change. It never acknowledges a purchase itself.
 - **Restore**: at start and from Settings → "Restore purchases", the phone reads its owned
   subscriptions from Play and verifies each one the server has not confirmed (the call is idempotent).
 
@@ -262,34 +272,35 @@ on, at Play's defaults.
 
 **`verifyPlaySubscription`** (callable):
 
-1. The caller is signed in and a member of a **live** `families/{familyId}`.
+1. The caller is signed in. (A parent alone never sees the paywall, but may restore a purchase.)
 2. Reads `purchases.subscriptionsv2.get` for `app.coplanly` with the functions' service account
    (`google-auth-library`, scope `androidpublisher`; no new npm dependency).
-3. Refuses a product other than `family`, an `obfuscatedExternalAccountId` other than
-   `sha256hex(caller)`, and an `obfuscatedExternalProfileId` other than `sha256hex(familyId)`
-   (except for the re-binding of §6.5).
-4. Refuses a token already bound to another live family.
-5. Records `billing_purchases/{hash}`; marks a `linkedPurchaseToken`'s purchase superseded.
+3. Refuses a product other than `family` and an `obfuscatedExternalAccountId` other than
+   `sha256hex(caller)`.
+4. Refuses a token already recorded for another payer.
+5. Records `billing_purchases/{hash}` under the caller; marks a `linkedPurchaseToken`'s purchase
+   superseded.
 6. Acknowledges the purchase if Play says it is not acknowledged (Play refunds an unacknowledged
    purchase after three days).
-7. Recomputes the family's summary (§7.4) in a transaction with the purchase write.
+7. Recomputes the summary (§7.4) of every live family the caller is in.
 
-Errors carry a `reason` the phone words (`not-in-family`, `wrong-account`, `already-bound`,
-`store-unavailable`), as the pairing callables do.
+Errors carry a `reason` the phone words (`wrong-account`, `already-bound`, `store-unavailable`), as
+the pairing callables do.
 
 **`onPlayBillingNotification`** (Pub/Sub topic `play-billing`, the RTDN topic the owner connects in
 Play Console): the message is only a wake-up. The function re-reads the purchase from the API and
-updates it, whatever the notification type says, then recomputes the family. A token it has never
-seen is bound through `familyHash` (the purchase's profile hash) and the members' account hashes; one
-it cannot bind is stored unbound and bound later by the phone's verify. A `testNotification` is logged
-and ignored.
+updates it, whatever the notification type says, then recomputes the payer's live families. A token
+it has never seen is bound to its payer by the purchase's account hash: a `family_billing` query on
+`memberHashes array-contains` finds a family of the payer, and the matching member is the payer
+(every parent who can see the paywall is in a family). One it cannot bind is stored unbound and bound
+later by the phone's verify or restore. A `testNotification` is logged and ignored.
 
 ### 7.4 Which purchase counts
 
 A purchase entitles while its state is `ACTIVE`, `IN_GRACE_PERIOD` or `CANCELED` and its
-`expiryTime` is ahead. `PENDING`, `ON_HOLD`, `PAUSED`, `EXPIRED` and a superseded token do not. The
-family's `subscription` is the entitled purchase with the latest `expiresAt`, else the most recent
-one for display ("Expired on…").
+`expiryTime` is ahead. `PENDING`, `ON_HOLD`, `PAUSED`, `EXPIRED` and a superseded token do not. A
+family's `subscription` is the entitled purchase, held by either member, with the latest
+`expiresAt`; else the most recent one for display ("Expired on…").
 
 ### 7.5 Both parents bought
 
@@ -318,24 +329,28 @@ iPhone's bar), an empty hour slot in Day and Week view, a drag or resize start, 
 in the preview, the swap button and the long press, the change-request entry in the chat composer's
 menu and on an event, the custody screen's parts and the parenting plan's "Propose as the schedule",
 Expenses' "+" and receipt scan, Settle up's ask, child support's propose, the export's "Make the
-record", the calendar link's "Create", Google Calendar's import (Settings) and its automatic import,
-the school screens' connect and update, the vault's add, the journal's new entry, the plan's own
-answer, the friend/professional/guest invitation sheets, and the AI assist.
+record" (for a live family only: the export of an ended family or a departed co-parent's thread is
+never gated), the calendar link's "Create", Google Calendar's import (Settings) and its automatic
+import, the school screens' connect and update, the vault's add, the journal's new entry, the plan's
+own answer, the friend/professional/guest invitation sheets, and the AI assist.
 
 ### 8.3 Background work
 
-The automatic Google Calendar import (`GoogleCalendarAutoImport.importIfDue`) and the daily school
-import (`DailySchoolImport`, `SchoolImportWorker`) skip a family whose state is `Locked`, log it and
-leave the day unused; Settings and the school screen say "Imports are paused until the family
-subscribes".
+The daily school import (`DailySchoolImport`, `SchoolImportWorker`) skips a connection whose
+family is `Locked`, logs it and leaves the day unused. The automatic Google Calendar import
+(`GoogleCalendarAutoImport.importIfDue`) writes private events that belong to no family, so it pauses
+only when **every** family of the parent is `Locked` (the builder's call, recorded here). Settings and
+the school screen say "Imports are paused until the family subscribes".
 
 ### 8.4 On the server
 
 The callables a paid action already goes through check the same evaluation with the server's clock,
 through one helper (`assertFamilyEntitled`), only while `BILLING_ENABLED` is true, and refuse with
-`failed-precondition` / `reason: 'subscription-required'`: `reserveExportRecordId`,
-`createCalendarFeed`, `aiAssist`, and the three redeem callables for a family friend, a professional
-and a guest (the family being joined must be entitled). **Firestore rules are deliberately not used
+`failed-precondition` / `reason: 'subscription-required'`: `reserveExportRecordId` (only when it
+names a **live** family: it deliberately accepts ended families and departed threads, and those stay
+free), `createCalendarFeed`, `aiAssist` (its month-summary request gains the family id it is about),
+and the three redeem callables for a family friend, a professional and a guest (the family being
+joined must be entitled). **Firestore rules are deliberately not used
 to gate writes**: the app is offline-first, and an event saved offline on the trial's last day would
 reach the server after it ended and be refused for ever. Existing calendar links keep serving and
 existing exports stay valid (reading is free).
@@ -349,13 +364,14 @@ Play (`formattedPrice`), never from a literal.
 - **The paywall sheet** (`PaywallSheet`): what the action needs ("Adding events is part of CoPlanly
   for families"), the three things that stay free (reading, the chat, answering), the two plans with
   the yearly one marked as about two months free when Play's prices make that true, "One subscription
-  for both of you", the legal line (renews automatically, cancel any time in Google Play, the price
-  includes VAT), and "Restore purchases". On a phone without a store: "Subscribing is not available
-  in this app yet." with no link elsewhere.
+  for both of you" (and, for a parent with two families, "it covers all your families"), the legal
+  line (renews automatically, cancel any time in Google Play, the price includes VAT), during the
+  trial a line saying that subscribing now starts the paid period at once, and "Restore purchases".
+  On a phone without a store: "Subscribing is not available in this app yet." with no link elsewhere.
 - **Settings → Account → Subscription** (`SubscriptionScreen`, a `pane()` destination): the state in
   words (trial until, paid by and renews or ends on, free for testers, not subscribed), the plans when
   locked or in the trial, **Manage or cancel** for the purchaser only (Play's page for the product
-  and package), the re-binding row of §6.5, the double-purchase notice of §7.5, and Restore purchases.
+  and package), the double-purchase notice of §7.5, and Restore purchases.
 - **Home**: one `InlineBanner` (INFO) in the last three days of the trial ("Your free period ends on
   {date}. Reading, the chat and answering stay free."), and while `Locked` a quiet line under the
   heading that opens Subscription. No pop-up and no push: Home asks one thing per visit (item 21),
@@ -367,9 +383,11 @@ Play (`formattedPrice`), never from a literal.
 ## 10. Legal and store
 
 - `docs/legal/TERMS-OF-SERVICE.md`: the subscription clause — price including VAT, the trial counted
-  from pairing, automatic renewal, cancelling in Google Play, refunds by Google Play's policy, what
-  stays free, that nothing is deleted when a subscription ends, and that the testers' free access is a
-  gift that can end.
+  from pairing, one subscription covering every family of its payer, automatic renewal, cancelling in
+  Google Play, refunds by Google Play's policy, what stays free, that nothing is deleted when a
+  subscription ends, and that the testers' free access is a gift that can end. The current terms say
+  the app is free and promise notice before a change; the new terms ship in the first public release,
+  when only (comped) testers exist (§2).
 - `PRIVACY-POLICY.md`, `RECORDS-OF-PROCESSING.md`: a new processing — purchase records (token,
   order id, plan, state, dates, the purchaser's uid) for performing the contract (Art. 6(1)(b));
   retention while the family's billing exists and until account deletion; Google as an independent
@@ -396,9 +414,10 @@ outcomes only (no address, no token).
 4. Play Console → API access: link the project and give the functions' service account "View
    financial data" and "Manage orders and subscriptions".
 5. Deploy functions and rules with `BILLING_ENABLED=false`; seed the comp list
-   (`tools/billing/seed-comps.js`); check each tester's family reads `comped: true`.
-6. On launch day: `BILLING_ENABLED=true`, run `backfillFamilyBilling`, release the app built with
-   `-PCOPLANLY_BILLING=true`.
+   (`tools/billing/seed-comps.js`) with the 14 internal testers and every closed-test tester.
+6. On launch day (the first public release): `BILLING_ENABLED=true`, run `backfillFamilyBilling`,
+   check that each tester's family reads `comped: true`, then release the app built with
+   `-PCOPLANLY_BILLING=true` together with the new terms.
 7. A device session (`DEVICE-CHECKLIST.md`, new section): buy monthly with a license tester, see the
    co-parent's phone unlock, switch to yearly, cancel, restore after a reinstall, the trial's end (an
    operator callable moves a test family's `trialEndsAt` into the past).
@@ -416,10 +435,11 @@ gates the same actions and sells nothing.
 
 - `functions/test/billing.test.js`: the shared fixture; trial creation and re-pairing; the backfill's
   launch rule; comp matching (verified only, relay addresses, removal); the verify callable against a
-  mocked Play API (valid, wrong account, wrong profile, wrong product, replay into another family,
-  re-binding after unpair, acknowledgement, upgrade with `linkedPurchaseToken`); the RTDN handler
-  (every state, an unknown token bound by hash, a test notification); the sweep; account deletion;
-  each server-side gate.
+  mocked Play API (valid, wrong account, wrong product, a token replayed by another payer,
+  acknowledgement, upgrade with `linkedPurchaseToken`); a payer's subscription reaching both of their
+  families, and a new family they pair into; the RTDN handler (every state, an unknown token bound by
+  hash, a test notification); the sweep; account deletion; each server-side gate, including an ended
+  family's export passing.
 - `firestore-tests`: `family_billing` readable by its members only, never listed, never written by a
   client; `billing_purchases` and `billing_comps` closed.
 - `:shared` commonTest: `evaluate` over the same fixture.
@@ -433,7 +453,19 @@ gates the same actions and sells nothing.
   callable and the Pub/Sub handler are exempt with their reason (they need Google Play).
 - `docs/DEVICE-CHECKLIST.md`: §12 step 7.
 
-## 15. Left to the builder
+## 15. Calls made in writing this, for the owner to check
+
+- Pets' cards are free to edit like children's (§5).
+- A form already open can always be saved; the gate sits where an action starts (§5).
+- A missing or unreadable billing document opens everything (§6.1): it is our failure, and the sweep
+  repairs it.
+- Firestore rules do not gate writes; the app and the callables do (§8.4).
+- The Google Calendar import pauses only when every family of the parent is locked (§8.3).
+- Subscribing during the trial starts the paid period at once, and the paywall says so (§9).
+- No push about the trial or money; a Home banner in the trial's last three days (§9).
+- The AI assist's month summary gains the family id it is about, so the server can check it (§8.4).
+
+## 16. Left to the builder
 
 - Class and file names beyond those fixed above, the order of the work, and how the plan splits it
   into pull requests.
@@ -443,7 +475,7 @@ gates the same actions and sells nothing.
 - Whether an unverified e-mail/password tester gets a "verify your address" row on the Subscription
   screen (the main path is Google sign-in).
 
-## 16. After this
+## 17. After this
 
 - App Store purchases (§13), before the iPhone app is submitted.
 - Whether the co-parent is told when the payer cancels (DESIGN-stickers §2.4).
