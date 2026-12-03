@@ -70,6 +70,15 @@
     "google_oauth": {
       "exempt": "Server-only (closed to every client) and needs a real Google OAuth exchange; functions/test covers the hash check, firestore-tests the closed rule."
     },
+    "billing_comps": {
+      "exempt": "Closed to every client; the operator writes the comp list (setBillingComp, tools/billing/seed-comps.js), and functions/test/billing-family.test.js covers what a comp changes."
+    },
+    "billing_purchases": {
+      "exempt": "Closed to every client; written by verifyPlaySubscription and onPlayBillingNotification, which need a real Play purchase (functions/test/billing-play.test.js)."
+    },
+    "family_billing": {
+      "exempt": "Written by Cloud Functions alone and read by id by each member; functions/test/billing-family.test.js and firestore-tests/rules/family-billing.test.js cover it until FamilyBillingTest (plan Task 11) names it."
+    },
     "calendar_feeds": {
       "exempt": "Closed to every client; the callables that write it are listed under functions."
     },
