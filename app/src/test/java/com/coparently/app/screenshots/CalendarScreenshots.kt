@@ -44,6 +44,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.toKotlinLocalDateTime
 import kotlinx.datetime.toKotlinYearMonth
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -237,13 +238,29 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
 private val MONTH_GRID_HEIGHT = 560.dp
 private const val PENDING_SWAP_DAY = 27
 
+/** The grid's events plus a summer camp from Tuesday 26 to Friday 29 May, on each of its days. */
+private fun monthEventsWithCamp(): Map<LocalDate, List<Event>> {
+    val start = ScreenshotFixtures.MONTH.atDay(CAMP_FIRST_DAY)
+    val camp = ScreenshotFixtures.event("m6", "Summer camp", start.atStartOfDay(), "dad")
+        .copy(endDateTime = start.plusDays(CAMP_DAYS - 1L).atTime(23, 59).toKotlinLocalDateTime())
+    val days = ScreenshotFixtures.monthEvents.mapKeys { (day, _) -> day.toKotlinLocalDate() }.toMutableMap()
+    repeat(CAMP_DAYS) { offset ->
+        val day = start.plusDays(offset.toLong()).toKotlinLocalDate()
+        days[day] = listOf(camp) + days[day].orEmpty()
+    }
+    return days
+}
+
+private const val CAMP_FIRST_DAY = 26
+private const val CAMP_DAYS = 4
+
 /** The day the fixture shows being chosen for a swap. */
 private const val CHOSEN_SWAP_DAY = 20
 
 /**
  * May 2026's grid with every `DayCellFills` layer: custody with contact windows, a holiday,
- * school vacation, a swap waiting for an answer, a day being chosen for one, and events. Shared
- * with [ContrastScreenshots].
+ * school vacation, a swap waiting for an answer, a day being chosen for one, and events, one of them
+ * a bar across four days whose title runs along it. Shared with [ContrastScreenshots].
  */
 @Composable
 internal fun MonthGridFixture() {
@@ -252,7 +269,7 @@ internal fun MonthGridFixture() {
         // `:shared-ui` (MON-24 phase 2, slice 11c), so they are converted here, at the call.
         MonthView(
             selectedMonth = ScreenshotFixtures.MONTH.toKotlinYearMonth(),
-            eventsByDay = ScreenshotFixtures.monthEvents.mapKeys { (day, _) -> day.toKotlinLocalDate() },
+            eventsByDay = monthEventsWithCamp(),
             getCustody = ScreenshotFixtures::custodyOn,
             getContactWindows = { day -> ScreenshotFixtures.contactWindowsFor(day.toJavaLocalDate()) },
             parentNames = ScreenshotFixtures.parentNames,
