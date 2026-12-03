@@ -22,6 +22,7 @@ const aiAssist = require('./ai-assist');
 const redeemGuard = require('./redeem-guard');
 const appleAuth = require('./apple-auth');
 const billing = require('./billing');
+const playApi = require('./play-api');
 
 /**
  * Where every function here runs. The European Union, because the payloads are a family's own —
@@ -3961,8 +3962,10 @@ exports.sweepFamilyBilling = regional.runWith({timeoutSeconds: 540}).pubsub
     .schedule('0 4 * * *').timeZone('UTC')
     .onRun(async () => {
       if (!billingEnabled()) return null;
-      const out = await ensureAllFamilyBillingImpl(admin.firestore(), billingDeps());
-      console.log(`sweepFamilyBilling: ${JSON.stringify(out)}`);
+      const deps = Object.assign(billingDeps(), {play: livePlayApi()});
+      const lapsed = await refreshLapsedPurchasesImpl(admin.firestore(), deps);
+      const out = await ensureAllFamilyBillingImpl(admin.firestore(), deps);
+      console.log(`sweepFamilyBilling: ${JSON.stringify(Object.assign({lapsed}, out))}`);
       return null;
     });
 
@@ -3976,6 +3979,289 @@ exports.onBillingCompWritten = regional.firestore
         console.log(`onBillingCompWritten: ${updated} families`);
       } catch (err) {
         console.error('onBillingCompWritten failed', err);
+      }
+      return null;
+    });
+
+/** The app whose purchases count, and its one subscription product. */
+const PLAY_PACKAGE = 'app.coplanly';
+const PLAY_PRODUCT = 'family';
+
+/** The stored states in which a purchase may still entitle, the sweep's candidates. */
+const PURCHASE_ENTITLING_STATES = ['active', 'grace', 'canceled'];
+
+let playApiInstance = null;
+
+/**
+ * The live Play API, made once per instance.
+ *
+ * @return {!Object} `{getSubscription, acknowledge}`.
+ */
+function livePlayApi() {
+  playApiInstance = playApiInstance || playApi.createPlayApi({packageName: PLAY_PACKAGE});
+  return playApiInstance;
+}
+
+/**
+ * An HttpsError with the reason the phone words.
+ *
+ * @param {string} code The HttpsError code.
+ * @param {string} reason `details.reason`.
+ * @return {!functions.https.HttpsError} The error.
+ */
+function billingError(code, reason) {
+  return new functions.https.HttpsError(code, reason, {reason});
+}
+
+/**
+ * What a `subscriptionsv2` resource says, in the words `billing_purchases` stores.
+ *
+ * @param {!Object} resource The Play resource.
+ * @return {!Object} `{productId, basePlanId, state, expiresAtMillis, autoRenewing, acknowledged,
+ *     latestOrderId, linkedPurchaseToken, accountHash}`.
+ */
+function purchaseFromPlay(resource) {
+  const r = resource || {};
+  const items = Array.isArray(r.lineItems) ? r.lineItems : [];
+  // The line item that runs longest is the one the purchase is paid up to.
+  const item = items.slice().sort((a, b) =>
+    (Date.parse(b.expiryTime) || 0) - (Date.parse(a.expiryTime) || 0))[0] || {};
+  const expires = Date.parse(item.expiryTime);
+  return {
+    productId: typeof item.productId === 'string' ? item.productId : '',
+    basePlanId: (item.offerDetails && item.offerDetails.basePlanId) || '',
+    state: billing.stateFromPlay(r.subscriptionState),
+    expiresAtMillis: Number.isFinite(expires) ? expires : 0,
+    autoRenewing: Boolean(item.autoRenewingPlan && item.autoRenewingPlan.autoRenewEnabled),
+    acknowledged: r.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
+    latestOrderId: typeof r.latestOrderId === 'string' ? r.latestOrderId : '',
+    linkedPurchaseToken: typeof r.linkedPurchaseToken === 'string' ? r.linkedPurchaseToken : '',
+    accountHash: (r.externalAccountIdentifiers &&
+        r.externalAccountIdentifiers.obfuscatedExternalAccountId) || '',
+  };
+}
+
+/**
+ * Reads a purchase from Play; an unknown token is `invalid-argument`, anything else that fails is
+ * `store-unavailable`.
+ *
+ * @param {!Object} play The Play API.
+ * @param {string} token The purchase token.
+ * @return {!Promise<!Object>} The resource.
+ */
+async function readPlayPurchase(play, token) {
+  try {
+    return await play.getSubscription(token);
+  } catch (err) {
+    const status = err && (err.status || (err.response && err.response.status) || err.code);
+    if (status === 400 || status === 404 || status === 410) {
+      throw billingError('invalid-argument', 'invalid-argument');
+    }
+    throw billingError('unavailable', 'store-unavailable');
+  }
+}
+
+/**
+ * Writes `billing_purchases/{sha256hex(token)}` from Play's answer, keeping what was there
+ * (`createdAt`, `supersededBy`), and marks the purchase it replaced superseded.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} token The purchase token.
+ * @param {!Object} fromPlay [purchaseFromPlay]'s answer.
+ * @param {string} purchaserUid The payer, or '' while unknown.
+ * @param {!Object} deps `{nowMillis}`.
+ * @return {!Promise<string>} The document id.
+ */
+async function recordPurchase(db, token, fromPlay, purchaserUid, deps) {
+  const id = billing.sha256hex(token);
+  const ref = db.collection('billing_purchases').doc(id);
+  const before = await ref.get();
+  const old = before.exists ? before.data() || {} : {};
+  const now = Timestamp.fromMillis(deps.nowMillis);
+  await ref.set({
+    store: 'play',
+    purchaseToken: token,
+    packageName: PLAY_PACKAGE,
+    productId: fromPlay.productId,
+    basePlanId: fromPlay.basePlanId,
+    purchaserUid,
+    accountHash: fromPlay.accountHash,
+    state: fromPlay.state,
+    expiresAt: Timestamp.fromMillis(fromPlay.expiresAtMillis),
+    autoRenewing: fromPlay.autoRenewing,
+    acknowledged: fromPlay.acknowledged,
+    latestOrderId: fromPlay.latestOrderId,
+    linkedPurchaseToken: fromPlay.linkedPurchaseToken,
+    supersededBy: old.supersededBy || null,
+    createdAt: old.createdAt || now,
+    updatedAt: now,
+  });
+  if (fromPlay.linkedPurchaseToken) {
+    const linked = db.collection('billing_purchases').doc(billing.sha256hex(fromPlay.linkedPurchaseToken));
+    if ((await linked.get()).exists) await linked.update({supersededBy: id, updatedAt: now});
+  }
+  return id;
+}
+
+/**
+ * Acknowledges a purchase Play has not seen acknowledged (Play refunds one after three days).
+ *
+ * @param {!Object} play The Play API.
+ * @param {!Object} db Firestore.
+ * @param {string} id The purchase document.
+ * @param {string} token The purchase token.
+ * @param {!Object} fromPlay [purchaseFromPlay]'s answer.
+ */
+async function acknowledgeIfNeeded(play, db, id, token, fromPlay) {
+  if (fromPlay.acknowledged || fromPlay.state === 'pending' || fromPlay.state === 'expired') return;
+  try {
+    await play.acknowledge(fromPlay.productId, token);
+    await db.collection('billing_purchases').doc(id).update({acknowledged: true});
+  } catch (err) {
+    // A later verify, notification or sweep acknowledges it: Play allows three days.
+    console.error('acknowledging a Play purchase failed', err && err.message);
+  }
+}
+
+/**
+ * The phone's report of a purchase (or a restore): reads it from Play, refuses another account's or
+ * another product's, records it under the caller, acknowledges it, and works out every live family
+ * of the caller again (spec §7.3).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The caller.
+ * @param {{purchaseToken: string}} data The call's data.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<{state: string}>} The purchase's state.
+ */
+async function verifyPlaySubscriptionImpl(db, uid, data, deps) {
+  const token = data && typeof data.purchaseToken === 'string' ? data.purchaseToken : '';
+  if (!token || token.length > 4096) throw billingError('invalid-argument', 'invalid-argument');
+  const resource = await readPlayPurchase(deps.play, token);
+  const fromPlay = purchaseFromPlay(resource);
+  if (fromPlay.productId !== PLAY_PRODUCT) throw billingError('invalid-argument', 'invalid-argument');
+  if (fromPlay.accountHash !== billing.sha256hex(uid)) {
+    throw billingError('permission-denied', 'wrong-account');
+  }
+  const existing = await db.collection('billing_purchases').doc(billing.sha256hex(token)).get();
+  const holder = existing.exists ? (existing.data() || {}).purchaserUid : '';
+  if (holder && holder !== uid) throw billingError('already-exists', 'already-bound');
+
+  const id = await recordPurchase(db, token, fromPlay, uid, deps);
+  await acknowledgeIfNeeded(deps.play, db, id, token, fromPlay);
+  await recomputePayerFamiliesImpl(db, uid, deps);
+  return {state: fromPlay.state};
+}
+
+exports.verifyPlaySubscriptionImpl = verifyPlaySubscriptionImpl;
+
+/**
+ * The payer a purchase's account hash names: a member of a family billing document whose hash
+ * matches. Every parent who can see the paywall is in a family.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} accountHash `sha256hex(uid)` as Play holds it.
+ * @return {!Promise<string>} The uid, or ''.
+ */
+async function payerByAccountHash(db, accountHash) {
+  if (!accountHash) return '';
+  const found = await db.collection('family_billing')
+      .where('memberHashes', 'array-contains', accountHash).limit(1).get();
+  for (const doc of found.docs) {
+    const d = doc.data() || {};
+    const i = (d.memberHashes || []).indexOf(accountHash);
+    if (i >= 0 && Array.isArray(d.members) && typeof d.members[i] === 'string') return d.members[i];
+  }
+  return '';
+}
+
+/**
+ * Re-reads one purchase from Play and records it, binding it by its account hash while nobody
+ * holds it, then works out its payer's families again.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} token The purchase token.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<string>} 'updated', 'unbound' or 'ignored' (another product).
+ */
+async function refreshPurchase(db, token, deps) {
+  const fromPlay = purchaseFromPlay(await readPlayPurchase(deps.play, token));
+  if (fromPlay.productId !== PLAY_PRODUCT) return 'ignored';
+  const existing = await db.collection('billing_purchases').doc(billing.sha256hex(token)).get();
+  let payer = existing.exists ? (existing.data() || {}).purchaserUid || '' : '';
+  if (!payer) payer = await payerByAccountHash(db, fromPlay.accountHash);
+  const id = await recordPurchase(db, token, fromPlay, payer, deps);
+  await acknowledgeIfNeeded(deps.play, db, id, token, fromPlay);
+  if (!payer) return 'unbound';
+  await recomputePayerFamiliesImpl(db, payer, deps);
+  return 'updated';
+}
+
+/**
+ * A Real-time developer notification: only a wake-up. The purchase is re-read whatever the
+ * notification's type says (spec §7.3).
+ *
+ * @param {!Object} db Firestore.
+ * @param {!Object} message The decoded notification.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<string>} 'test', 'ignored', 'updated' or 'unbound'.
+ */
+async function onPlayBillingNotificationImpl(db, message, deps) {
+  const m = message || {};
+  if (m.testNotification) return 'test';
+  const sub = m.subscriptionNotification;
+  if (!sub || typeof sub.purchaseToken !== 'string' || !sub.purchaseToken) return 'ignored';
+  if (m.packageName && m.packageName !== PLAY_PACKAGE) return 'ignored';
+  return refreshPurchase(db, sub.purchaseToken, deps);
+}
+
+exports.onPlayBillingNotificationImpl = onPlayBillingNotificationImpl;
+
+/**
+ * The sweep's half for missed notifications: every recorded purchase whose stored state entitles
+ * but whose paid period has passed is read again from Play.
+ *
+ * @param {!Object} db Firestore.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<{refreshed: number, failed: number}>} Counts.
+ */
+async function refreshLapsedPurchasesImpl(db, deps) {
+  const out = {refreshed: 0, failed: 0};
+  for (const state of PURCHASE_ENTITLING_STATES) {
+    const found = await db.collection('billing_purchases').where('state', '==', state).get();
+    for (const doc of found.docs) {
+      const d = doc.data() || {};
+      const expires = billing.millisOf(d.expiresAt);
+      if (d.supersededBy || expires === null || expires > deps.nowMillis || !d.purchaseToken) continue;
+      try {
+        await refreshPurchase(db, d.purchaseToken, deps);
+        out.refreshed += 1;
+      } catch (err) {
+        out.failed += 1;
+      }
+    }
+  }
+  return out;
+}
+
+exports.refreshLapsedPurchasesImpl = refreshLapsedPurchasesImpl;
+
+/** The phone reports a purchase, or restores one. */
+exports.verifyPlaySubscription = regional.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  return verifyPlaySubscriptionImpl(admin.firestore(), context.auth.uid, data,
+      Object.assign(billingDeps(), {play: livePlayApi()}));
+});
+
+/** Google Play's Real-time developer notifications, through the `play-billing` topic. */
+exports.onPlayBillingNotification = regional.pubsub.topic('play-billing')
+    .onPublish(async (message) => {
+      try {
+        const outcome = await onPlayBillingNotificationImpl(admin.firestore(), message.json,
+            Object.assign(billingDeps(), {play: livePlayApi()}));
+        console.log(`onPlayBillingNotification: ${outcome}`);
+      } catch (err) {
+        console.error('onPlayBillingNotification failed', err && err.message);
       }
       return null;
     });

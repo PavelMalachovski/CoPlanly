@@ -490,6 +490,9 @@
     "aiAssist": {
       "exempt": "Calls a paid external model (Claude on Vertex AI) that no Firebase emulator provides, and is off until the owner configures it; one parent asks for a draft only they see, so no second phone is involved. functions/test/ai-assist.test.js covers the consent gate, the thread and pairing checks, the 20-message cap, the numbers-only summary, the quota and the no-text logging."
     },
+    "verifyPlaySubscription": {
+      "exempt": "Needs a real Google Play purchase token and the Play Developer API, which no emulator provides; functions/test/billing-play.test.js covers it against a fake Play API, and device check covers a real purchase."
+    },
     "setBillingComp": {
       "exempt": "Operator-only: puts an address on the family subscription's comp list; functions/test/billing-family.test.js covers what a comp changes."
     },
