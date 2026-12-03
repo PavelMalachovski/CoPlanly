@@ -7,11 +7,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import com.coparently.app.data.remote.firebase.SignedInUser
+import com.coparently.app.presentation.billing.BillingRestoreEffect
+import com.coparently.app.presentation.billing.BillingViewModel
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
+import com.coparently.app.presentation.billing.PaywallModel
+import com.coparently.app.presentation.billing.PaywallSheet
 import com.coparently.app.presentation.common.FamilyViewViewModel
 import com.coparently.app.presentation.common.LocalAppMessages
 import com.coparently.app.presentation.common.LocalFamilyView
@@ -19,6 +28,8 @@ import com.coparently.app.presentation.common.LocalPhotoViewerUid
 import com.coparently.app.presentation.common.ParentPaletteViewModel
 import com.coparently.app.presentation.common.rememberAppMessages
 import com.coparently.app.presentation.navigation.NavGraph
+import com.coparently.app.presentation.platform.LocalAppBuildValues
+import com.coparently.app.presentation.platform.LocalStoreBilling
 import com.coparently.app.presentation.sync.SyncViewModel
 import com.coparently.app.presentation.theme.CoPlanlyTheme
 import com.coparently.app.presentation.theme.LocalParentPalette
@@ -53,14 +64,58 @@ fun CoPlanlyApp(launch: AppLaunch, darkTheme: Boolean?) {
     val syncViewModel: SyncViewModel = koinViewModel()
 
     AppProviders(darkTheme = darkTheme) {
-        val navController = rememberNavController()
-        NavGraph(
-            navController = navController,
-            syncViewModel = syncViewModel,
-            pendingInviteCodes = launch.inviteCodes,
-            pendingChatOpen = launch.chatOpen,
-            pendingDestinationOpen = launch.destinationOpen
+        FamilySubscription {
+            val navController = rememberNavController()
+            NavGraph(
+                navController = navController,
+                syncViewModel = syncViewModel,
+                pendingInviteCodes = launch.inviteCodes,
+                pendingChatOpen = launch.chatOpen,
+                pendingDestinationOpen = launch.destinationOpen
+            )
+        }
+    }
+}
+
+/**
+ * The family subscription around the app (spec §8–§9): the one [PaidActionGate] every paid action
+ * passes through ([LocalPaidActionGate]), the paywall it opens, and the quiet report of what the
+ * store already holds at start. With billing off in this build the gate is always open.
+ *
+ * @param content The app.
+ */
+@Composable
+private fun FamilySubscription(content: @Composable () -> Unit) {
+    val billing: BillingViewModel = koinViewModel()
+    val store = LocalStoreBilling.current
+    val billingLive = LocalAppBuildValues.current.billing
+    val entitlement = billing.entitlement.collectAsStateWithLifecycle()
+    var paywallFor by remember { mutableStateOf<PaidFeature?>(null) }
+    val gate = remember(billing) {
+        PaidActionGate(
+            entitlement = { entitlement.value },
+            onLocked = { feature ->
+                billing.paywallShown(feature)
+                billing.loadPlans(store)
+                paywallFor = feature
+            }
         )
+    }
+    BillingRestoreEffect(billing, store, billingLive)
+
+    CompositionLocalProvider(LocalPaidActionGate provides gate) {
+        content()
+        paywallFor?.let { feature ->
+            val plans by billing.plans.collectAsStateWithLifecycle()
+            val severalFamilies by billing.severalFamilies.collectAsStateWithLifecycle()
+            val state by billing.purchaseState.collectAsStateWithLifecycle()
+            PaywallSheet(
+                model = PaywallModel(feature, entitlement.value, plans, store.available, severalFamilies, state),
+                onPurchase = { plan -> billing.purchase(store, plan) },
+                onRestore = { billing.restore(store) },
+                onDismiss = { paywallFor = null }
+            )
+        }
     }
 }
 

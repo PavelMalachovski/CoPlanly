@@ -1,6 +1,7 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.presentation.ai.AiConsentViewModel
+import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.auth.AuthErrors
 import com.coparently.app.presentation.auth.AuthViewModel
 import com.coparently.app.presentation.calendar.CalendarViewModel
@@ -437,6 +438,14 @@ val widgetUiModule: Module = module {
 }
 
 /**
+ * The family subscription (spec 2026-12-03): the entitlement the app's paid-action gate reads, and
+ * the purchase and restore flows; the store is the shell's (`LocalStoreBilling`).
+ */
+val billingUiModule: Module = module {
+    viewModelOf(::BillingViewModel)
+}
+
+/**
  * Every module of the UI both apps run, grouped by feature as [dataModules] is. The app's
  * `appModules` includes them, with [platformUiModule]; the iPhone app's will (phase 3). The
  * ViewModels move here group by group (Task 10's slices); a screen still in the app resolves a moved
@@ -475,7 +484,8 @@ val uiModules: List<Module> = listOf(
     parentingPlanUiModule,
     exportUiModule,
     schoolUiModule,
-    widgetUiModule
+    widgetUiModule,
+    billingUiModule
 )
 
 /**
