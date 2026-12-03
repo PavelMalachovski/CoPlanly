@@ -43,31 +43,42 @@ internal data class PillSegment(
 
 /**
  * Where a bar segment draws its slice of the title, which runs along all of the bar's days in the
- * week row as one line, passing under the tiles' [gap]s as the bar does: a letter over a gap loses a
+ * week row as one line, passing under the tiles' gaps as the bar does: a letter over a gap loses a
  * sliver rather than the word coming apart ("Summe r camp", the first screenshot of it).
  *
- * Every cell of a week row has the same [slot] (the width a cell's content takes), and a segment
- * reaches [edge] further on each side its event goes on, so the n-th segment's width is known in
- * each cell without measuring another. The title starts [startPadding] into the first segment (the
- * mark and its space) and ends [endPadding] before the last segment's end.
+ * Every cell of a week row has the same width, so the n-th segment's width is known in each cell
+ * without measuring another ([BarRowGeometry]).
  *
  * @return The title's x in this segment (zero or negative) and the width the whole title has.
  */
-internal fun barTitleSlice(
-    segment: PillSegment,
-    slot: Float,
-    edge: Float,
-    gap: Float,
-    startPadding: Float,
-    endPadding: Float
-): BarTitleSlice {
+internal fun barTitleSlice(segment: PillSegment, row: BarRowGeometry): BarTitleSlice {
     fun widthOf(index: Int): Float =
-        slot + (if (index > 0) edge else 0f) + (if (index < segment.daysInRow - 1) edge else 0f)
-    val before = (0 until segment.dayInRow).sumOf { widthOf(it).toDouble() }.toFloat() + gap * segment.dayInRow
+        row.slot + (if (index > 0) row.edge else 0f) + (if (index < segment.daysInRow - 1) row.edge else 0f)
+    val before = (0 until segment.dayInRow).sumOf { widthOf(it).toDouble() }.toFloat() + row.gap * segment.dayInRow
     val all = (0 until segment.daysInRow).sumOf { widthOf(it).toDouble() }.toFloat() +
-        gap * (segment.daysInRow - 1)
-    return BarTitleSlice(x = startPadding - before, width = (all - startPadding - endPadding).coerceAtLeast(0f))
+        row.gap * (segment.daysInRow - 1)
+    return BarTitleSlice(
+        x = row.startPadding - before,
+        width = (all - row.startPadding - row.endPadding).coerceAtLeast(0f)
+    )
 }
+
+/**
+ * A week row's measures for [barTitleSlice], in pixels.
+ *
+ * @property slot The width a cell's content takes
+ * @property edge How much further a segment reaches on each side its event goes on (the cell's padding)
+ * @property gap The gap between two tiles, which the title passes under
+ * @property startPadding Where the title starts in the first segment (the mark and its space)
+ * @property endPadding How far before the last segment's end the title stops
+ */
+internal data class BarRowGeometry(
+    val slot: Float,
+    val edge: Float,
+    val gap: Float,
+    val startPadding: Float,
+    val endPadding: Float
+)
 
 /** A segment's slice of a bar's title: where it is drawn ([x]) and how wide the whole title is. */
 internal data class BarTitleSlice(val x: Float, val width: Float)

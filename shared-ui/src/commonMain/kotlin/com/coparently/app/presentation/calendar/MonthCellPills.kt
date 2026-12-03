@@ -201,11 +201,13 @@ private fun BarSegment(
         val slice = with(density) {
             barTitleSlice(
                 segment = segment,
-                slot = constraints.maxWidth.toFloat(),
-                edge = edgeInset.toPx(),
-                gap = CELL_GAP.toPx(),
-                startPadding = (EVENT_PILL_MARK_WIDTH + Spacing.XXS).toPx(),
-                endPadding = PILL_END_PADDING.toPx()
+                row = BarRowGeometry(
+                    slot = constraints.maxWidth.toFloat(),
+                    edge = edgeInset.toPx(),
+                    gap = CELL_GAP.toPx(),
+                    startPadding = (EVENT_PILL_MARK_WIDTH + Spacing.XXS).toPx(),
+                    endPadding = PILL_END_PADDING.toPx()
+                )
             )
         }
         Box(

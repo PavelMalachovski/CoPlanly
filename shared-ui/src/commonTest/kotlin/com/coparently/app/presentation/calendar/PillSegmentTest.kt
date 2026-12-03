@@ -88,10 +88,8 @@ class PillSegmentTest {
     fun `the title runs along the bar's days - each segment drawing its slice`() {
         // Cells of 40 with 2 of padding a side, 3 between tiles: the segments are 42, 44, 44 and 42
         // wide, and the title passes under the three gaps between them.
-        val slot = 40f
-        val edge = 2f
-        fun slice(date: LocalDate) =
-            barTitleSlice(segmentOn(trip, date), slot, edge, gap = 3f, startPadding = 5f, endPadding = 4f)
+        val row = BarRowGeometry(slot = 40f, edge = 2f, gap = 3f, startPadding = 5f, endPadding = 4f)
+        fun slice(date: LocalDate) = barTitleSlice(segmentOn(trip, date), row)
 
         val first = slice(LocalDate(2026, 12, 3))
         assertEquals(5f, first.x)
