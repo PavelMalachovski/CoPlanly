@@ -200,7 +200,11 @@ android {
         // answered, and carries the fixes from the 25 November meeting (a child's photo from Home, the
         // colour clash notice, the request history in each author's colour, the EduPage wording and
         // required address, the swap's deadline line and the swap phrased by the children's names).
-        versionName = "1.6.3"
+        // 1.6.4 (119) draws an event of several days as one bar across the month row with its title
+        // along it, gives each event its type's icon (and a new type its own), draws an event waiting
+        // for an answer hatched, puts Android's "+" in a floating button and the filters beside the
+        // view's button, and keeps an EduPage event's clock times (2 and 3 December 2026 meetings).
+        versionName = "1.6.4"
 
         testInstrumentationRunner = "com.coparently.app.KoinTestRunner"
 
