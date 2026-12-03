@@ -3232,3 +3232,29 @@ here is the real grid, two phones and a real finger.
       delete button while an event is held, and is gone while days are chosen for a swap; the grid
       card's bar has no "+". **On the iPhone** nothing changed: "+" is in the card's bar and nothing
       floats.
+
+### 3.49 Security hardening of December 2026 · 1P on Android and an iPhone, the pairing check 2P
+
+From the security audit of December 2026 (`docs/SECURITY-AUDIT-2026-12.md`). CI builds both apps
+and runs the rules on the emulators; what is checked here is how the hardened apps behave on a
+phone.
+
+- [ ] **One task on Android** (1P, Android). The activity now names no task affinity. Open the app
+      from the launcher, leave it with Home, open it again: the same screen returns, no second
+      CoPlanly in Recents. Open a `coplanly://` pairing link and a push's tap while the app runs:
+      each lands in the running app, Back leaves to where it came from, and the splash shows once.
+      Scan an invitation's QR code: the scanner returns to the pairing screen, not to a second task.
+- [ ] **The iPhone's widget hides its lines while the phone is locked** (1P, iPhone). Add the Today
+      widget to the home screen and to the lock screen's Today view (and StandBy, where the phone
+      has it). Locked, the lines are redacted (grey bars); unlocked, they read as before.
+- [ ] **The app switcher shows a cover** (1P, iPhone). Open a child's medical details, then swipe
+      up to the app switcher: CoPlanly's card is a plain background, not the screen. Come back:
+      the screen is as it was. An alert or Control Center pulled over the running app hides
+      nothing.
+- [ ] **A Release iPhone build talks to the real project** (1P, iPhone, a Release build with
+      `GoogleService-Info.plist`). Sign in works against production; there is no emulator
+      fallback in Release, and a Release build without the file does not build.
+- [ ] **Invitations carry no e-mail address** (2P). Alice creates a co-parent invitation and shares
+      the code; Bob redeems it as before (typed, scanned, by link). The pairing screen shows no
+      list of e-mailed invitations on either phone, and a guest, a family friend's or a
+      professional's invitation still redeems.
