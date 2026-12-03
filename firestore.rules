@@ -856,6 +856,30 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ---- Family subscription --------------------------------------------
+    // `family_billing/{familyId}`: whether a family may create and change (the trial, the comp
+    // list's answer, the subscription that pays). Written by Cloud Functions alone
+    // (`ensureFamilyBillingImpl`, `recomputeFamilyBillingImpl`); each of its two members reads it
+    // by id, which is how the phone decides what to offer. Never listed.
+    match /family_billing/{familyId} {
+      allow get: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow list, create, update, delete: if false;
+    }
+
+    // `billing_purchases/{sha256(token)}`: a parent's store purchases, tokens included, written by
+    // `verifyPlaySubscription` and `onPlayBillingNotification`. Closed to every client, the
+    // purchaser too: the phone reads the family's summary, never a token.
+    match /billing_purchases/{purchaseHash} {
+      allow read, write: if false;
+    }
+
+    // `billing_comps/{lowercased address}`: the comp list (testers' families are free), written by
+    // the operator alone (`setBillingComp`, `tools/billing/seed-comps.js`). Closed to every client:
+    // a readable list leaks addresses, a writable one makes a family free.
+    match /billing_comps/{email} {
+      allow read, write: if false;
+    }
+
     // ---- Friend profiles ------------------------------------------------
     // A trusted third person (guardian, friend, grandparent — item 16) authors their own
     // profile; the two parents read it but never write it, so nobody puts words in a
