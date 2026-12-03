@@ -21,6 +21,7 @@ const recordPhotos = require('./record-photos');
 const aiAssist = require('./ai-assist');
 const redeemGuard = require('./redeem-guard');
 const appleAuth = require('./apple-auth');
+const billing = require('./billing');
 
 /**
  * Where every function here runs. The European Union, because the payloads are a family's own —
@@ -3766,8 +3767,239 @@ exports.onFamilyCreated = regional.runWith({timeoutSeconds: 540}).firestore
       } catch (err) {
         console.error(`onFamilyCreated failed for ${context.params.familyId}`, err);
       }
+      // The family subscription's trial starts when the pair forms. Apart from the stamping, so a
+      // failure of either never costs the other.
+      try {
+        const outcome = await billingOnFamilyCreatedImpl(
+            admin.firestore(), context.params.familyId, billingDeps());
+        console.log(`Family ${context.params.familyId} billing: ${outcome}`);
+      } catch (err) {
+        console.error(`billing on family created failed for ${context.params.familyId}`, err);
+      }
       return null;
     });
+
+// ---------------------------------------------------------------------------------------------
+// The family subscription (docs/superpowers/specs/2026-12-03-family-subscription-design.md).
+// `family_billing/{familyId}` is written here alone: the trial, the comp list's answer and the
+// subscription that pays. Nothing is charged or gated until BILLING_ENABLED is 'true'.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Whether billing is live: the trial starts, the sweep runs and the server gates paid actions.
+ * Off until the first public release (owner decision, 3 December 2026).
+ *
+ * @return {boolean}
+ */
+function billingEnabled() {
+  return process.env.BILLING_ENABLED === 'true';
+}
+
+exports.billingEnabled = billingEnabled;
+
+/**
+ * What the billing functions ask of Firebase Auth, behind a seam the tests replace.
+ *
+ * @param {number=} nowMillis the clock, now by default.
+ * @return {!Object} `{nowMillis, getUser(uid), getUserByEmail(email)}`, each user
+ *   `{email, emailVerified}` or `{uid, emailVerified}`, or null when there is none.
+ */
+function billingDeps(nowMillis) {
+  const notFound = (err) => err && err.code === 'auth/user-not-found';
+  return {
+    nowMillis: typeof nowMillis === 'number' ? nowMillis : Date.now(),
+    getUser: async (uid) => {
+      try {
+        const user = await admin.auth().getUser(uid);
+        return {email: user.email || '', emailVerified: user.emailVerified === true};
+      } catch (err) {
+        if (notFound(err)) return null;
+        throw err;
+      }
+    },
+    getUserByEmail: async (email) => {
+      try {
+        const user = await admin.auth().getUserByEmail(email);
+        return {uid: user.uid, emailVerified: user.emailVerified === true};
+      } catch (err) {
+        if (notFound(err)) return null;
+        throw err;
+      }
+    },
+  };
+}
+
+/**
+ * The two parents a family id names, or null when it does not name exactly two.
+ *
+ * @param {string} familyId
+ * @return {?Array<string>}
+ */
+function familyMembersOf(familyId) {
+  const parts = String(familyId || '').split('__');
+  return parts.length === 2 && parts[0] && parts[1] && parts[0] !== parts[1] ? parts : null;
+}
+
+/**
+ * A new family's billing document, while billing is live.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} familyId The new family.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<string>} 'disabled', 'skipped' (the id is not a pair), 'created' or 'existed'.
+ */
+async function billingOnFamilyCreatedImpl(db, familyId, deps) {
+  if (!billingEnabled()) return 'disabled';
+  const members = familyMembersOf(familyId);
+  if (!members) return 'skipped';
+  return billing.ensureFamilyBillingImpl(db, familyId, members, deps);
+}
+
+exports.billingOnFamilyCreatedImpl = billingOnFamilyCreatedImpl;
+
+/**
+ * Every live family gets its billing document, and every existing one is worked out again. The
+ * launch backfill (a family that formed before billing went live starts its trial at the backfill)
+ * and the daily sweep share it.
+ *
+ * @param {!Object} db Firestore.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<{created: number, existed: number, skipped: number}>}
+ */
+async function ensureAllFamilyBillingImpl(db, deps) {
+  const out = {created: 0, existed: 0, skipped: 0};
+  const families = await db.collection('families').get();
+  for (const doc of families.docs) {
+    const members = familyMembersOf(doc.id);
+    if (!members) {
+      out.skipped += 1;
+      continue;
+    }
+    const outcome = await billing.ensureFamilyBillingImpl(db, doc.id, members, deps);
+    out[outcome] += 1;
+  }
+  return out;
+}
+
+exports.ensureAllFamilyBillingImpl = ensureAllFamilyBillingImpl;
+
+/**
+ * The families [uid] pays for or could be comped through: every co-parent their profile names whose
+ * `families/{id}` still exists (one subscription covers all of the payer's families).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The payer.
+ * @return {!Promise<!Array<string>>} family ids, sorted.
+ */
+async function livePayerFamiliesImpl(db, uid) {
+  const profile = await db.collection('users').doc(uid).get();
+  const ids = [];
+  for (const partner of partnersOf(profile.exists ? profile.data() : null)) {
+    const id = custodyModelKey(uid, partner);
+    const family = await db.collection('families').doc(id).get();
+    if (family.exists) ids.push(id);
+  }
+  return ids.sort();
+}
+
+exports.livePayerFamiliesImpl = livePayerFamiliesImpl;
+
+/**
+ * Works out again every live family of [uid], after their purchase or comp changed.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The payer.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<number>} how many families were updated.
+ */
+async function recomputePayerFamiliesImpl(db, uid, deps) {
+  let updated = 0;
+  for (const familyId of await livePayerFamiliesImpl(db, uid)) {
+    if (await billing.recomputeFamilyBillingImpl(db, familyId, deps) === 'updated') updated += 1;
+  }
+  return updated;
+}
+
+exports.recomputePayerFamiliesImpl = recomputePayerFamiliesImpl;
+
+/**
+ * A comp-list entry was added or removed: the families of the account with that address change.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} email the comp document's id, a lower-cased address.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<number>} families updated.
+ */
+async function billingCompChangedImpl(db, email, deps) {
+  const user = await deps.getUserByEmail(String(email || '').trim().toLowerCase());
+  if (!user) return 0;
+  return recomputePayerFamiliesImpl(db, user.uid, deps);
+}
+
+exports.billingCompChangedImpl = billingCompChangedImpl;
+
+/**
+ * Launch backfill (operator only): every family formed before billing went live starts its
+ * fourteen-day trial now. Idempotent: a family with a billing document keeps it.
+ */
+exports.backfillFamilyBilling = regional.runWith({timeoutSeconds: 540}).https
+    .onCall(async (data, context) => {
+      if (!isBackfillOperator(context)) {
+        throw new functions.https.HttpsError('permission-denied', 'Not allowed.');
+      }
+      if (!billingEnabled()) {
+        throw new functions.https.HttpsError('failed-precondition', 'Billing is not enabled.');
+      }
+      return ensureAllFamilyBillingImpl(admin.firestore(), billingDeps());
+    });
+
+/**
+ * Daily: every live family has a billing document, and each is worked out again (a lapsed
+ * subscription, a comp the trigger missed). Does nothing while billing is off.
+ */
+exports.sweepFamilyBilling = regional.runWith({timeoutSeconds: 540}).pubsub
+    .schedule('0 4 * * *').timeZone('UTC')
+    .onRun(async () => {
+      if (!billingEnabled()) return null;
+      const out = await ensureAllFamilyBillingImpl(admin.firestore(), billingDeps());
+      console.log(`sweepFamilyBilling: ${JSON.stringify(out)}`);
+      return null;
+    });
+
+/** A comp-list entry changed: the families of that address are worked out again. */
+exports.onBillingCompWritten = regional.firestore
+    .document('billing_comps/{email}')
+    .onWrite(async (change, context) => {
+      try {
+        const updated = await billingCompChangedImpl(
+            admin.firestore(), context.params.email, billingDeps());
+        console.log(`onBillingCompWritten: ${updated} families`);
+      } catch (err) {
+        console.error('onBillingCompWritten failed', err);
+      }
+      return null;
+    });
+
+/**
+ * Operator only: puts an address on the comp list or takes it off. The address never appears in a
+ * log line, a response or the repository.
+ */
+exports.setBillingComp = regional.https.onCall(async (data, context) => {
+  if (!isBackfillOperator(context)) {
+    throw new functions.https.HttpsError('permission-denied', 'Not allowed.');
+  }
+  const email = typeof (data || {}).email === 'string' ? data.email.trim().toLowerCase() : '';
+  if (!email || !email.includes('@') || email.includes('/') || email.length > 254) {
+    throw new functions.https.HttpsError('invalid-argument', 'An address is required.');
+  }
+  const ref = admin.firestore().collection('billing_comps').doc(email);
+  if (data.comped === true) {
+    await ref.set({addedAt: FieldValue.serverTimestamp()});
+  } else {
+    await ref.delete();
+  }
+  return {ok: true};
+});
 
 /**
  * Moves every calendar-friend grant from before L-5 to its per-family id, stamping `familyId` on
@@ -5183,6 +5415,13 @@ async function deleteAccountDataImpl(db, uid, bucket, nowMillis, apple) {
   // whatever device still holds its FCM token.
   removed.notification_queue = await deleteQueryInBatches(
       db, db.collection('notification_queue').where('targetUserId', '==', uid));
+
+  // The family subscription: every family billing document naming this parent, and their own store
+  // purchases (the purchase token is a payment record of theirs; Google keeps the order).
+  removed.family_billing = await deleteQueryInBatches(
+      db, db.collection('family_billing').where('members', 'array-contains', uid));
+  removed.billing_purchases = await deleteQueryInBatches(
+      db, db.collection('billing_purchases').where('purchaserUid', '==', uid));
 
   // The profile last: while it exists, `isPartnerOf` and the rules keyed on it still resolve,
   // which keeps the deletions above evaluable if any of them are ever moved behind rules.
