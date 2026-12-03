@@ -29,6 +29,13 @@ sealed interface SchoolSyncResult {
      * calendar with the other family's adult. The parent connects the school again and chooses.
      */
     data object NeedsFamily : SchoolSyncResult
+
+    /**
+     * The connection's family is locked (the family subscription: the trial is over and nothing
+     * pays), so nothing was imported. Not a failure: the day counts as done, and the import resumes
+     * once the family may create again.
+     */
+    data object Paused : SchoolSyncResult
 }
 
 /** Why a school update failed, as far as the parent can act on it. */

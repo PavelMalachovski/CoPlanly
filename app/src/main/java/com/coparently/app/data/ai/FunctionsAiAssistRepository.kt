@@ -1,5 +1,6 @@
 package com.coparently.app.data.ai
 
+import com.coparently.app.data.family.FamilyViewSource
 import com.coparently.app.data.platform.logger
 import com.coparently.app.domain.ai.AiAssistRepository
 import com.coparently.app.domain.ai.AiAssistResult
@@ -7,6 +8,7 @@ import com.coparently.app.domain.time.IsoText
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.YearMonth
@@ -21,7 +23,8 @@ import kotlinx.datetime.YearMonth
  * [AiAssistResult.Unavailable]. Nothing here logs a request's or an answer's text.
  */
 class FunctionsAiAssistRepository(
-    private val functions: FirebaseFunctions
+    private val functions: FirebaseFunctions,
+    private val familyViewSource: FamilyViewSource
 ) : AiAssistRepository {
 
     override suspend fun suggestReply(
@@ -38,16 +41,21 @@ class FunctionsAiAssistRepository(
         return call(payload)
     }
 
-    override suspend fun summarizeMonth(month: YearMonth, locale: String, stats: Map<String, Any>): AiAssistResult =
-        call(
-            mapOf(
-                KEY_TASK to TASK_MONTH_SUMMARY,
-                KEY_LOCALE to locale,
+    override suspend fun summarizeMonth(month: YearMonth, locale: String, stats: Map<String, Any>): AiAssistResult {
+        // The family the summary is about (the family on screen): the server checks its
+        // subscription and that this parent is one of its two; a parent with no family sends none.
+        val familyId = familyViewSource.observe().first().onScreen
+        return call(
+            buildMap<String, Any> {
+                put(KEY_TASK, TASK_MONTH_SUMMARY)
+                put(KEY_LOCALE, locale)
                 // `java.time.YearMonth.toString()`'s text, which this sent until MON-24.
-                KEY_MONTH to IsoText.yearMonth(month),
-                KEY_STATS to stats
-            )
+                put(KEY_MONTH, IsoText.yearMonth(month))
+                put(KEY_STATS, stats)
+                familyId?.let { put(KEY_FAMILY, it) }
+            }
         )
+    }
 
     /** One answer from the callable, wrapped so a timeout (null) is not mistaken for an empty one. */
     private class Answer(val data: Any?)
@@ -87,6 +95,7 @@ class FunctionsAiAssistRepository(
         const val KEY_DRAFT_HINT = "draftHint"
         const val KEY_MONTH = "month"
         const val KEY_STATS = "stats"
+        const val KEY_FAMILY = "familyId"
         const val KEY_TEXT = "text"
 
         const val TASK_REPLY = "reply"

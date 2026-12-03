@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.professionals.ProfessionalGrant
 import com.coparently.app.domain.professionals.ProfessionalGrantPolicy
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AccountAvatar
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
@@ -61,9 +63,9 @@ import com.coparently.app.resources.professional_redeem_title
 import com.coparently.app.resources.professional_row_supporting
 import com.coparently.app.resources.professional_section_supporting
 import com.coparently.app.resources.professional_section_title
+import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
 /**
  * Who outside the family can read it as a professional, and the controls that change that
@@ -118,7 +120,10 @@ fun ProfessionalsScreen(
                 .padding(Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.L)
         ) {
-            FamilyGrantsSection(familyGrants, viewerUid, viewModel::openGrant, viewModel::openInvite)
+            val gate = LocalPaidActionGate.current
+            FamilyGrantsSection(familyGrants, viewerUid, viewModel::openGrant) {
+                gate.guard(PaidFeature.INVITES, viewModel::openInvite)
+            }
             if (myGrants.isNotEmpty()) {
                 MyAccessSection(myGrants, viewerUid, onOpenCalendar, onOpenPlan)
             }

@@ -26,6 +26,8 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.savedstate.read
 import com.coparently.app.presentation.auth.AuthScreen
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.calendar.CalendarScreen
 import com.coparently.app.presentation.changerequests.AgreementScreen
 import com.coparently.app.presentation.childinfo.ChildInfoScreen
@@ -431,12 +433,13 @@ internal fun appDestinations(
         route = Screen.Calendar.route,
         transitions = DestinationTransitions.TAB
     ) {
+        val gate = LocalPaidActionGate.current
         CalendarScreen(
             onEventClick = { eventId ->
-                navController.navigate(Screen.EditEvent.createRoute(eventId))
+                gate.guard(PaidFeature.EVENTS) { navController.navigate(Screen.EditEvent.createRoute(eventId)) }
             },
             onAddEventClick = { date, hour ->
-                navController.navigate(Screen.AddEvent.createRoute(date, hour))
+                gate.guard(PaidFeature.EVENTS) { navController.navigate(Screen.AddEvent.createRoute(date, hour)) }
             },
             onSettingsClick = {
                 navController.navigate(Screen.Settings.route)
@@ -486,6 +489,7 @@ internal fun appDestinations(
     ) { backStackEntry ->
         val eventId = backStackEntry.stringArgument(Screen.EditEvent.ARG_EVENT_ID)
             ?: return@destination
+        val gate = LocalPaidActionGate.current
         AddEditEventScreen(
             eventId = eventId,
             onSave = {
@@ -495,7 +499,7 @@ internal fun appDestinations(
                 navController.popBackStack()
             },
             onRequestChange = { id ->
-                navController.navigate(Screen.RequestChange.createRoute(id))
+                gate.guard(PaidFeature.REQUESTS) { navController.navigate(Screen.RequestChange.createRoute(id)) }
             }
         )
     },
@@ -577,10 +581,11 @@ internal fun appDestinations(
         route = Screen.ParentingPlan.route,
         transitions = DestinationTransitions.PUSH
     ) {
+        val gate = LocalPaidActionGate.current
         ParentingPlanScreen(
             onNavigateBack = { navController.popBackStack() },
             onProposeSchedule = { questionId ->
-                navController.navigate(Screen.CustodySetup.routeFor(questionId))
+                gate.guard(PaidFeature.SCHEDULE) { navController.navigate(Screen.CustodySetup.routeFor(questionId)) }
             }
         )
     },
@@ -682,11 +687,14 @@ internal fun appDestinations(
         route = Screen.Journal.route,
         transitions = DestinationTransitions.PUSH
     ) {
+        val gate = LocalPaidActionGate.current
         JournalListScreen(
             onNavigateUp = { navController.popBackStack() },
             onOpenEntry = { id -> navController.navigate(Screen.JournalEditor.createRoute(id)) },
             onNewEntry = {
-                navController.navigate(Screen.JournalEditor.createRoute(JournalEditorViewModel.NEW_ENTRY))
+                gate.guard(PaidFeature.JOURNAL) {
+                    navController.navigate(Screen.JournalEditor.createRoute(JournalEditorViewModel.NEW_ENTRY))
+                }
             }
         )
     },
@@ -1074,6 +1082,7 @@ internal fun appDestinations(
         transitions = DestinationTransitions.TAB
     ) { backStackEntry ->
         val draft = backStackEntry.stringArgument(Screen.Conversations.ARG_DRAFT).orEmpty()
+        val gate = LocalPaidActionGate.current
         com.coparently.app.presentation.chat.ConversationsScreen(
             onConversationClick = { conversationId ->
                 navController.navigate(
@@ -1091,7 +1100,7 @@ internal fun appDestinations(
             // reach it here too, not only via the Chat detail route below.
             draft = draft,
             onRequestChangeForEvent = { eventId ->
-                navController.navigate(Screen.RequestChange.createRoute(eventId))
+                gate.guard(PaidFeature.REQUESTS) { navController.navigate(Screen.RequestChange.createRoute(eventId)) }
             },
             onOpenChangeRequest = { eventId ->
                 navController.navigate(Screen.ChangeRequests.createRoute(eventId))
@@ -1105,7 +1114,7 @@ internal fun appDestinations(
             // A card about an event opens its preview over the thread; the preview's
             // Edit opens the editor, as Home's and the calendar's previews do.
             onEditEvent = { eventId ->
-                navController.navigate(Screen.EditEvent.createRoute(eventId))
+                gate.guard(PaidFeature.EVENTS) { navController.navigate(Screen.EditEvent.createRoute(eventId)) }
             },
             // The banner over a thread kept after the co-parent deleted their account:
             // the same export screen Settings → Family opens, naming that thread.
@@ -1136,6 +1145,7 @@ internal fun appDestinations(
     ) { backStackEntry ->
         val conversationId = backStackEntry.stringArgument(Screen.Chat.ARG_CONVERSATION_ID)
             ?: return@destination
+        val gate = LocalPaidActionGate.current
         com.coparently.app.presentation.chat.ChatScreen(
             conversationId = conversationId,
             draft = backStackEntry.stringArgument(Screen.Chat.ARG_DRAFT).orEmpty(),
@@ -1143,9 +1153,7 @@ internal fun appDestinations(
                 navController.popBackStack()
             },
             onRequestChangeForEvent = { eventId ->
-                navController.navigate(
-                    Screen.RequestChange.createRoute(eventId)
-                )
+                gate.guard(PaidFeature.REQUESTS) { navController.navigate(Screen.RequestChange.createRoute(eventId)) }
             },
             onOpenChangeRequest = { eventId ->
                 navController.navigate(Screen.ChangeRequests.createRoute(eventId))
@@ -1159,7 +1167,7 @@ internal fun appDestinations(
             // A card about an event opens its preview over the thread; the preview's
             // Edit opens the editor, as Home's and the calendar's previews do.
             onEditEvent = { eventId ->
-                navController.navigate(Screen.EditEvent.createRoute(eventId))
+                gate.guard(PaidFeature.EVENTS) { navController.navigate(Screen.EditEvent.createRoute(eventId)) }
             },
             // The banner over a thread kept after the co-parent deleted their account:
             // the same export screen Settings → Family opens, naming that thread.
@@ -1181,13 +1189,16 @@ internal fun appDestinations(
         route = Screen.Family.route,
         transitions = DestinationTransitions.TAB
     ) {
+        val gate = LocalPaidActionGate.current
         com.coparently.app.presentation.family.FamilyScreen(
             destinations = com.coparently.app.presentation.family.FamilyDestinations(
                 expenses = { navController.navigate(Screen.Expenses.route) },
                 support = { navController.navigate(Screen.Support.route) },
-                custody = { navController.navigate(Screen.CustodySetup.routeFor()) },
+                custody = {
+                    gate.guard(PaidFeature.SCHEDULE) { navController.navigate(Screen.CustodySetup.routeFor()) }
+                },
                 parentingPlan = { navController.navigate(Screen.ParentingPlan.route) },
-                export = { navController.navigate(Screen.Export.createRoute()) },
+                export = { gate.guard(PaidFeature.EXPORT) { navController.navigate(Screen.Export.createRoute()) } },
                 monthReview = { navController.navigate(Screen.MonthReview.route) },
                 childInfo = { navController.navigate(Screen.ChildInfo.route) },
                 pets = { navController.navigate(Screen.Pets.route) },
@@ -1211,10 +1222,11 @@ internal fun appDestinations(
     // (design item 19's one exception): from 840 dp it lays the month out in two panes,
     // which a 640 dp column would squeeze.
     destination(route = Screen.Expenses.route) {
+        val gate = LocalPaidActionGate.current
         com.coparently.app.presentation.expenses.ExpenseScreen(
             onNavigateUp = { navController.popBackStack() },
             onAddExpense = {
-                navController.navigate(Screen.AddExpense.route)
+                gate.guard(PaidFeature.EXPENSES) { navController.navigate(Screen.AddExpense.route) }
             },
             onEditExpense = { expenseId ->
                 navController.navigate(Screen.EditExpense.createRoute(expenseId))
@@ -1352,15 +1364,16 @@ private fun SettingsDestination(
     // Android keeps the entry's own and its navigation, for both, as it always had.
     val shellDecides = shellDrawsBars()
     val sessionState: AuthStateViewModel = if (shellDecides) authStateViewModel else koinViewModel()
+    val gate = LocalPaidActionGate.current
     SettingsScreen(
         // Reached via the gear action in the top-level top bars — it opens as
         // a detail screen, so it gets a back arrow.
         onNavigateUp = { navController.popBackStack() },
         onNavigateToCalendarFeed = {
-            navController.navigate(Screen.CalendarFeed.route)
+            gate.guard(PaidFeature.CALENDAR_LINK) { navController.navigate(Screen.CalendarFeed.route) }
         },
         onNavigateToSchoolImport = {
-            navController.navigate(Screen.SchoolImport.route)
+            gate.guard(PaidFeature.SCHOOL_IMPORT) { navController.navigate(Screen.SchoolImport.route) }
         },
         onNavigateToDataSources = {
             navController.navigate(Screen.DataSources.route)

@@ -1,6 +1,7 @@
 package com.coparently.app.data.sync
 
 import com.coparently.app.data.local.preferences.PreferenceKeys
+import com.coparently.app.data.billing.FamilyEntitlementSource
 import com.coparently.app.data.platform.SecurePreferences
 import com.coparently.app.data.remote.google.GoogleCalendarConnection
 import com.coparently.app.data.remote.google.GoogleCalendarConnectionSource
@@ -51,7 +52,7 @@ class GoogleCalendarAutoImportTest {
         coEvery { repository.syncFromGoogle(any(), any()) } returns
             flowOf(SyncResult.Progress(SyncStage.STARTING), success)
         val preferences = preferences(enabled = true, lastRun = null)
-        val import = GoogleCalendarAutoImport(repository, connected(), preferences)
+        val import = GoogleCalendarAutoImport(repository, connected(), preferences, entitlements(locked = false))
 
         assertEquals(success, import.importIfDue(now))
         verify { preferences.putString(PreferenceKeys.GOOGLE_CALENDAR_LAST_AUTO_IMPORT, now.toString()) }
@@ -61,7 +62,7 @@ class GoogleCalendarAutoImportTest {
     fun `an import that is not due asks Google nothing`() = runTest {
         val repository: CalendarSyncRepository = mockk()
         val preferences = preferences(enabled = true, lastRun = now - 1)
-        val import = GoogleCalendarAutoImport(repository, connected(), preferences)
+        val import = GoogleCalendarAutoImport(repository, connected(), preferences, entitlements(locked = false))
 
         assertNull(import.importIfDue(now))
         coVerify(exactly = 0) { repository.syncFromGoogle(any(), any()) }
@@ -81,5 +82,20 @@ class GoogleCalendarAutoImportTest {
     private fun preferences(enabled: Boolean, lastRun: Long?): SecurePreferences = mockk(relaxed = true) {
         every { getBoolean(PreferenceKeys.GOOGLE_CALENDAR_SYNC_ENABLED, false) } returns enabled
         every { getString(PreferenceKeys.GOOGLE_CALENDAR_LAST_AUTO_IMPORT, any()) } returns lastRun?.toString()
+    }
+
+    private fun entitlements(locked: Boolean): FamilyEntitlementSource = mockk {
+        coEvery { everyFamilyLocked() } returns locked
+    }
+
+    @Test
+    fun `pauses only when every family is locked`() = runTest {
+        val repository: CalendarSyncRepository = mockk()
+        val preferences = preferences(enabled = true, lastRun = null)
+        val import = GoogleCalendarAutoImport(repository, connected(), preferences, entitlements(locked = true))
+
+        assertNull(import.importIfDue(now))
+        coVerify(exactly = 0) { repository.syncFromGoogle(any(), any()) }
+        verify(exactly = 0) { preferences.putString(any(), any()) }
     }
 }

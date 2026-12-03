@@ -49,6 +49,8 @@ import com.coparently.app.domain.payments.PaymentState
 import com.coparently.app.domain.support.SupportAgreement
 import com.coparently.app.domain.support.SupportReminderRule
 import com.coparently.app.domain.support.SupportTerms
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AdaptiveSegmented
 import com.coparently.app.presentation.common.AdaptiveSwitch
 import com.coparently.app.presentation.common.AppSnackbarHost
@@ -103,6 +105,7 @@ import com.coparently.app.resources.support_unavailable
 import com.coparently.app.resources.support_waiting_title
 import com.coparently.app.resources.support_withdraw
 import com.coparently.app.utils.ReaderDateText
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.todayIn
@@ -110,7 +113,6 @@ import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
 /**
  * Family → Money → Child support (25 October 2026, owner decisions): the agreement, its waiting
@@ -124,6 +126,7 @@ import kotlin.time.Clock
 fun SupportScreen(onNavigateUp: () -> Unit, viewModel: SupportViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
     val busy by viewModel.busy.collectAsState()
+    val gate = LocalPaidActionGate.current
     val error by viewModel.error.collectAsState()
     val names = rememberParentNames(viewModel.parents.collectAsState().value)
     val defaultCurrency by viewModel.defaultCurrency.collectAsState()
@@ -171,7 +174,7 @@ fun SupportScreen(onNavigateUp: () -> Unit, viewModel: SupportViewModel = koinVi
                 names = names,
                 enabled = !busy,
                 actions = SupportActions(
-                    propose = { proposing = true },
+                    propose = { gate.guard(PaidFeature.SUPPORT) { proposing = true } },
                     accept = viewModel::accept,
                     clear = viewModel::clearProposal,
                     markPaid = { terms, month -> viewModel.markPaid(shown, terms, month) },

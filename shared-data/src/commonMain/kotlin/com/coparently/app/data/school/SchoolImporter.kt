@@ -59,12 +59,15 @@ class SchoolImporter internal constructor(
      *   connection that names none ([familyOf]).
      * @property familySlots The importer's slot in the connection's family, which may differ from
      *   the profile's (per-family slots, 25 October 2026).
+     * @property familyLocked Whether a family is locked by the family subscription: its connections
+     *   import nothing until it may create again ([SchoolSyncResult.Paused]).
      */
     class Collaborators(
         val writer: SchoolEventWriter,
         val wording: SchoolImportWordings,
         val children: ChildInfoRepository,
-        val familySlots: FamilySlotsSource = FamilySlotsSource.None
+        val familySlots: FamilySlotsSource = FamilySlotsSource.None,
+        val familyLocked: suspend (String) -> Boolean = { false }
     )
 
     /**
@@ -140,6 +143,13 @@ class SchoolImporter internal constructor(
         if (family !is ConnectionFamily.Known) {
             logger.i(TAG, "A connection that names no family imports nothing while the parent has two")
             return SchoolSyncResult.NeedsFamily
+        }
+        // The family subscription: a locked family's school import pauses (a parent alone, whose
+        // connection names no family, imports freely).
+        val familyId = family.familyId
+        if (familyId != null && collaborators.familyLocked(familyId)) {
+            logger.i(TAG, "A locked family's school connection imports nothing")
+            return SchoolSyncResult.Paused
         }
 
         val today = clock.todayIn(zone)

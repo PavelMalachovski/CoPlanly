@@ -99,6 +99,7 @@ import com.coparently.app.data.sync.FamilyIdBackfill
 import com.coparently.app.data.sync.GoogleCalendarAutoImport
 import com.coparently.app.data.sync.SyncService
 import com.coparently.app.data.versions.EventVersionRecorder
+import com.coparently.app.domain.billing.Entitlement
 import com.coparently.app.domain.activity.ActivityAnnouncer
 import com.coparently.app.domain.chat.AttachmentUploadGate
 import com.coparently.app.domain.error.ErrorHandler
@@ -402,7 +403,12 @@ val schoolDataModule: Module = module {
     singleOf(::SchoolEventWriter)
     single { BakalariAuthorizer(get<BakalariClient>(), get<SchoolConnectionStore>()) }
     single { EdupageSource(get<EdupageClient>(), get<SchoolConnectionStore>()) }
-    factory { SchoolImporter.Collaborators(get(), get(), get(), get()) }
+    factory {
+        val entitlements = get<FamilyEntitlementSource>()
+        SchoolImporter.Collaborators(get(), get(), get(), get()) { familyId ->
+            entitlements.of(familyId) is Entitlement.Locked
+        }
+    }
     single {
         SchoolImporter(
             get<BakalariAuthorizer>(),

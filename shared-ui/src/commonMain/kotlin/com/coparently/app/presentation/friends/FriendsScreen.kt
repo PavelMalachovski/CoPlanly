@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.friends.CalendarFriendGrant
 import com.coparently.app.domain.friends.FriendAccessDuration
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AccountAvatar
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.EmptyState
@@ -129,12 +131,13 @@ fun FriendsScreen(
                     onRedeem = viewModel::redeemCode
                 )
             } else {
+                val gate = LocalPaidActionGate.current
                 ParentView(
                     friends = friends,
                     redeem = redeem,
                     actions = ParentViewActions(
                         onOpenFriend = onOpenFriend,
-                        onInvite = viewModel::openInvite,
+                        onInvite = { gate.guard(PaidFeature.INVITES, viewModel::openInvite) },
                         onExpandRedeem = viewModel::expandRedeem,
                         onCodeChange = viewModel::updateCode,
                         onRedeem = viewModel::redeemCode
