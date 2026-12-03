@@ -75,11 +75,17 @@
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="33">
+        <!-- An empty task affinity (security audit, December 2026): an exported singleTask
+             activity with the package's default affinity is the one another installed app can
+             name to slip its own screen into CoPlanly's task on Android 8-10 (StrandHogg). The
+             launcher, the deep links and the splash find the task by its root activity instead
+             (docs/DEVICE-CHECKLIST.md 3.49). -->
         <activity
             android:name=".presentation.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.CoPlanly.Starting"
             android:launchMode="singleTask"
+            android:taskAffinity=""
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -151,6 +157,7 @@
         <activity
             android:name=".presentation.pairing.QRScannerActivity"
             android:exported="false"
+            android:taskAffinity=""
             android:theme="@style/Theme.CoPlanly" />
 
         <!--
