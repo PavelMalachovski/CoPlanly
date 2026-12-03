@@ -22,12 +22,13 @@ import com.coparently.app.presentation.calendar.components.CalendarHeaderState
 import com.coparently.app.presentation.calendar.components.CalendarLegendContent
 import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
-import com.coparently.app.presentation.calendar.components.MonthBarFilters
 import com.coparently.app.presentation.calendar.components.ChangeRequestBanner
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.CustodyLegend
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
 import com.coparently.app.presentation.calendar.components.DaySwapSheetContent
+import com.coparently.app.presentation.calendar.components.MonthBarFilters
+import com.coparently.app.presentation.calendar.components.MonthBarView
 import com.coparently.app.presentation.calendar.components.SwapSheetActions
 import com.coparently.app.presentation.calendar.components.SwapSheetOffer
 import com.coparently.app.presentation.calendar.components.TodayCard
@@ -95,8 +96,7 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
     fun gridCard() = snap("calendar_grid_card") {
         CalendarGridCard {
             CalendarMonthBar(
-                viewMode = CalendarViewMode.MONTH,
-                onViewModeChange = {},
+                view = MonthBarView(CalendarViewMode.MONTH) {},
                 onToday = {},
                 filters = MonthBarFilters(active = true, onOpen = {}),
                 onSwapDays = {},

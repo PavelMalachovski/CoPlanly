@@ -61,7 +61,6 @@ import com.coparently.app.presentation.calendar.components.CalendarHeaderState
 import com.coparently.app.presentation.calendar.components.CalendarLegendSheet
 import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
-import com.coparently.app.presentation.calendar.components.MonthBarFilters
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
@@ -71,6 +70,8 @@ import com.coparently.app.presentation.calendar.components.DaySwapStrip
 import com.coparently.app.presentation.calendar.components.DaySwapStripActions
 import com.coparently.app.presentation.calendar.components.DaySwapStripState
 import com.coparently.app.presentation.calendar.components.EventTypeFilterSheet
+import com.coparently.app.presentation.calendar.components.MonthBarFilters
+import com.coparently.app.presentation.calendar.components.MonthBarView
 import com.coparently.app.presentation.calendar.components.SwapSelectionBarActions
 import com.coparently.app.presentation.calendar.components.SwapSheetActions
 import com.coparently.app.presentation.calendar.components.SwapSheetOffer
@@ -910,9 +911,8 @@ fun CalendarScreen(
                             .padding(horizontal = dims.paddingMedium, vertical = dims.paddingSmall / 2)
                     ) {
                         CalendarMonthBar(
-                            viewMode = viewMode,
                             // While days are chosen the grid stays in Month, the one view that shows them.
-                            onViewModeChange = { mode: CalendarViewMode -> calendarViewModel.setViewMode(mode) }
+                            view = MonthBarView(viewMode) { mode -> calendarViewModel.setViewMode(mode) }
                                 .takeUnless { swapHeaderShown },
                             onToday = showToday,
                             // Beside the view's button (tester notes, 3 December 2026); not while days

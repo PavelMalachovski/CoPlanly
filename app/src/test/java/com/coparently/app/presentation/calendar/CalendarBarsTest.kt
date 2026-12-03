@@ -21,9 +21,10 @@ import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.presentation.calendar.components.CalendarHeaderActions
 import com.coparently.app.presentation.calendar.components.CalendarHeaderState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
-import com.coparently.app.presentation.calendar.components.MonthBarFilters
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
+import com.coparently.app.presentation.calendar.components.MonthBarFilters
+import com.coparently.app.presentation.calendar.components.MonthBarView
 import com.coparently.app.presentation.calendar.components.SwapSelectionBarActions
 import com.coparently.app.presentation.common.BarLeading
 import com.coparently.app.presentation.common.FamilyMember
@@ -253,8 +254,7 @@ class CalendarBarsTest : PushedBarsHarness() {
     private fun monthBar(filtersActive: Boolean = false) {
         CompositionLocalProvider(LocalFixedToday provides DAY) {
             CalendarMonthBar(
-                viewMode = CalendarViewMode.MONTH,
-                onViewModeChange = { clicks += "view $it" },
+                view = MonthBarView(CalendarViewMode.MONTH) { clicks += "view $it" },
                 onToday = {},
                 filters = MonthBarFilters(active = filtersActive, onOpen = { clicks += "filters" }),
                 onSwapDays = {},

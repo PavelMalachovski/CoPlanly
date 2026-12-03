@@ -70,9 +70,8 @@ import org.jetbrains.compose.resources.stringResource
  * and the arrows went with it: months page by swipe, and Week and Day view page by swipe too. Today
  * is a word, never an icon, because an icon for it was not understood.
  *
- * @param viewMode The view the grid shows
- * @param onViewModeChange Called with the view picked, or null to draw no control (while days are
- *   chosen for a swap, which only Month view shows)
+ * @param view The view the grid shows and the call for a new one, or null to draw no control (while
+ *   days are chosen for a swap, which only Month view shows)
  * @param onToday Brings the calendar back to today
  * @param filters The filters' button beside the view's, or null to draw none (while days are chosen
  *   for a swap). There since 3 December 2026 (tester notes: "put the filter by the Month button");
@@ -91,8 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarMonthBar(
-    viewMode: CalendarViewMode,
-    onViewModeChange: ((CalendarViewMode) -> Unit)?,
+    view: MonthBarView?,
     onToday: () -> Unit,
     filters: MonthBarFilters? = null,
     onSwapDays: (() -> Unit)? = null,
@@ -104,7 +102,7 @@ fun CalendarMonthBar(
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        if (onViewModeChange != null || filters != null) {
+        if (view != null || filters != null) {
             // At least Spacing.S before the actions: the gap counts in the row's measure, so they go
             // under the control rather than touching it when both only just fit (German at 200 %).
             Row(
@@ -112,7 +110,7 @@ fun CalendarMonthBar(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.XXS),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                onViewModeChange?.let { ViewModeControl(viewMode = viewMode, onViewModeChange = it) }
+                view?.let { ViewModeControl(viewMode = it.mode, onViewModeChange = it.onChange) }
                 filters?.let { FiltersButton(active = it.active, onClick = it.onOpen) }
             }
         }
@@ -124,6 +122,14 @@ fun CalendarMonthBar(
         }
     }
 }
+
+/**
+ * The view control in [CalendarMonthBar].
+ *
+ * @property mode The view the grid shows
+ * @property onChange Called with the view picked
+ */
+data class MonthBarView(val mode: CalendarViewMode, val onChange: (CalendarViewMode) -> Unit)
 
 /**
  * The filters' button in [CalendarMonthBar].
