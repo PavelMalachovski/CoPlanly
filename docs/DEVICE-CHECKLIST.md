@@ -3202,15 +3202,21 @@ here is the real grid, two phones and a real finger.
 - [ ] **A trip of several days is one bar** (1P). Create an all-day event from a Thursday to the next
       Tuesday. In Month view it is one bar from Thursday to Sunday, with the title (and its icon)
       once, at its start, and a second bar Monday–Tuesday with the title again; the segments meet
-      at the tiles' gap and are square there, rounded only at the trip's own ends. An event that
-      ends at midnight is not drawn on the day it ends. Two overlapping trips keep their order from
-      day to day. At 200 % font a cell too short for a pill still draws its bar.
+      at the tiles' gap and are square there, rounded only at the trip's own ends. The title runs
+      along the bar's days in the row (3 December 2026), passing under the tiles' gaps without the
+      word coming apart, and ends in "…" only where the row's days are too short for it. An event
+      that ends at midnight is not drawn on the day it ends. Two overlapping trips keep their order
+      from day to day. At 200 % font a cell too short for a pill still draws its bar.
 - [ ] **Icons** (1P). A school, a doctor's, a sports and a birthday event show 🏫 🩺 ⚽ 🎂 in front
       of the title in Month, Week and Day view; a general one shows none. In the event form tap
       **New type**, name it "Práce", pick 💼 and add it: it is selected, saved with the event, and
-      the event shows 💼. The same type appears in the calendar's filter sheet ("?" → Filters), whose
-      **New type** opens the same dialog. On the co-parent's phone the event shows its title
+      the event shows 💼. The same type appears in the calendar's filter sheet (the funnel beside
+      "Month ▾"), whose **New type** opens the same dialog. On the co-parent's phone the event shows its title
       without the icon (the type is this phone's).
+- [ ] **Filters sit beside the view's button** (1P, 3 December 2026). The funnel right of
+      "Month ▾" opens the filter sheet; hiding a type puts a dot on the funnel (TalkBack: "Some
+      events are hidden"), and showing it again takes the dot away. "?" opens the colour legend
+      alone. While days are chosen for a swap, neither the view button nor the funnel is shown.
 - [ ] **Required presence is not a request** (2P). Alice creates an event on Bob's day: it waits
       for him (his Home shows it under Requests). Alice edits it and turns on "Presence required":
       it leaves Bob's Requests, is drawn on both calendars unhatched, and Home's badge drops. An
