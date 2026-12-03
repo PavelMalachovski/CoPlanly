@@ -85,6 +85,7 @@ fun androidBuildValues(): AppBuildValues = AppBuildValues(
     pairingWebLink = BuildConfig.PAIRING_WEB_LINK,
     edupageImport = BuildConfig.EDUPAGE_IMPORT,
     appleSignIn = BuildConfig.APPLE_SIGN_IN,
+    billing = BuildConfig.BILLING,
 )
 
 /** `ACTION_SEND` in `Intent.createChooser`, as the invitation, feed and export screens built it. */

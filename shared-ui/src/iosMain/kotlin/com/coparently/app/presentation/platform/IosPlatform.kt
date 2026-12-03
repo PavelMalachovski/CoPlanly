@@ -80,6 +80,8 @@ fun ProvideIosShell(
         CompositionLocalProvider(
             LocalCredentialSignIn provides credentialSignIn,
             LocalGoogleCalendarSignIn provides googleCalendarSignIn,
+            // The family subscription is sold on Android first; StoreKit comes before the App Store.
+            LocalStoreBilling provides NoStoreBilling,
             content = content
         )
     }

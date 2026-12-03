@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,8 +37,10 @@ import com.coparently.app.presentation.navigation.PendingDestinationOpen
 import com.coparently.app.presentation.navigation.PendingInviteCodes
 import com.coparently.app.presentation.navigation.Screen
 import com.coparently.app.presentation.navigation.startDestinationFor
+import com.coparently.app.presentation.platform.AndroidStoreBilling
 import com.coparently.app.presentation.platform.LocalCredentialSignIn
 import com.coparently.app.presentation.platform.LocalGoogleCalendarSignIn
+import com.coparently.app.presentation.platform.LocalStoreBilling
 import com.coparently.app.presentation.platform.ProvideAndroidPlatform
 import com.coparently.app.presentation.sync.AndroidGoogleCalendarSignIn
 import com.coparently.app.presentation.sync.AuthStateViewModel
@@ -366,13 +369,19 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
+            // The family subscription's store (Google Play Billing), on this activity, which Play's
+            // purchase sheet is launched on; its connection ends with the activity's content.
+            val storeBilling = remember { AndroidStoreBilling(this@MainActivity) }
+            DisposableEffect(storeBilling) { onDispose { storeBilling.close() } }
+
             // Every platform capability the shared screens read (`presentation/platform/`, MON-24
             // phase 2, Task 11), from this activity, and the two sign-ins only an activity can
             // host; then the app itself, from `:shared-ui` (Task 12).
             ProvideAndroidPlatform {
                 CompositionLocalProvider(
                     LocalGoogleCalendarSignIn provides googleCalendarSignIn,
-                    LocalCredentialSignIn provides credentialSignIn
+                    LocalCredentialSignIn provides credentialSignIn,
+                    LocalStoreBilling provides storeBilling
                 ) {
                     CoPlanlyApp(launch = appLaunch, darkTheme = darkTheme)
                 }
