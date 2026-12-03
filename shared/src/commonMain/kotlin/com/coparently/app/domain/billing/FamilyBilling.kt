@@ -62,8 +62,14 @@ sealed interface Entitlement {
         override val open: Boolean get() = true
     }
 
-    /** Paid for by [subscription]. */
-    data class Subscribed(val subscription: FamilySubscription) : Entitlement {
+    /**
+     * Paid for by [subscription]; [otherActiveSubscriptions] counts the members' other entitled
+     * purchases, so the screen can say one subscription is enough.
+     */
+    data class Subscribed(
+        val subscription: FamilySubscription,
+        val otherActiveSubscriptions: Int = 0
+    ) : Entitlement {
         override val open: Boolean get() = true
     }
 

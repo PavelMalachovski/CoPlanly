@@ -44,4 +44,19 @@
     <string name="billing_error_store">Google Play could not complete the purchase. Try again later.</string>
     <string name="billing_error_nothing_to_restore">No subscription was found for this Google account.</string>
     <string name="billing_close">Close</string>
+    <string name="billing_subscription_title">Subscription</string>
+    <string name="billing_state_trial">Your free period runs until %1$s.</string>
+    <string name="billing_state_mine_renews">You pay for your families. The subscription renews on %1$s.</string>
+    <string name="billing_state_mine_ends">You pay for your families. The subscription ends on %1$s.</string>
+    <string name="billing_state_other">Your co-parent pays for this family. Paid until %1$s.</string>
+    <string name="billing_state_comped">Free for testers. Thank you for helping us build CoPlanly.</string>
+    <string name="billing_state_locked">Not subscribed. Reading, the chat and answering stay free.</string>
+    <string name="billing_state_unknown">Checking your family\u0027s subscription…</string>
+    <string name="billing_state_solo">Free while you are on your own. The free period starts when your co-parent joins.</string>
+    <string name="billing_manage">Manage or cancel in Google Play</string>
+    <string name="billing_double_notice">Both of you are subscribed. One subscription is enough: cancel the other one in Google Play.</string>
+    <string name="billing_choose_plan">Choose a plan</string>
+    <string name="billing_banner_trial_ending">Your free period ends on %1$s. Reading, the chat and answering stay free.</string>
+    <string name="billing_home_locked">Your family is not subscribed. Reading, the chat and answering stay free.</string>
+    <string name="billing_subscription_row">Subscription</string>
 </resources>

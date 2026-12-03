@@ -153,6 +153,9 @@ sealed class Screen(val route: String) {
     /** Read-only calendar links for an iPhone or any other calendar app (MON-17). */
     data object CalendarFeed : Screen("calendar_feed")
 
+    /** The family's subscription: its state, the plans, Manage and Restore (billing). */
+    data object Subscription : Screen("subscription")
+
     /** The school import's connections (MON-8). */
     data object SchoolImport : Screen("school_import")
 

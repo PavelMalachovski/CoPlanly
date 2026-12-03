@@ -78,6 +78,11 @@ class BillingViewModelTest {
     }
 
     @Test
+    fun myUidIsTheSignedInParentSoTheScreenTellsThePurchaserApart() {
+        assertEquals("alice", viewModel().myUid)
+    }
+
+    @Test
     fun guardRunsTheActionWhileOpen() {
         var ran = false
         var paywall: PaidFeature? = null

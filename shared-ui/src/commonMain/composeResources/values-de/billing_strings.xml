@@ -44,4 +44,19 @@
     <string name="billing_error_store">Google Play konnte den Kauf nicht abschließen. Versuchen Sie es später erneut.</string>
     <string name="billing_error_nothing_to_restore">Für dieses Google-Konto wurde kein Abo gefunden.</string>
     <string name="billing_close">Schließen</string>
+    <string name="billing_subscription_title">Abo</string>
+    <string name="billing_state_trial">Ihr kostenloser Zeitraum läuft bis %1$s.</string>
+    <string name="billing_state_mine_renews">Sie zahlen für Ihre Familien. Das Abo verlängert sich am %1$s.</string>
+    <string name="billing_state_mine_ends">Sie zahlen für Ihre Familien. Das Abo endet am %1$s.</string>
+    <string name="billing_state_other">Der andere Elternteil zahlt für diese Familie. Bezahlt bis %1$s.</string>
+    <string name="billing_state_comped">Kostenlos für Tester. Danke, dass Sie CoPlanly mit aufbauen.</string>
+    <string name="billing_state_locked">Kein Abo. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="billing_state_unknown">Das Abo Ihrer Familie wird geprüft…</string>
+    <string name="billing_state_solo">Kostenlos, solange Sie allein sind. Der kostenlose Zeitraum beginnt, wenn der andere Elternteil dazukommt.</string>
+    <string name="billing_manage">In Google Play verwalten oder kündigen</string>
+    <string name="billing_double_notice">Sie haben beide ein Abo. Eines genügt: Kündigen Sie das andere in Google Play.</string>
+    <string name="billing_choose_plan">Tarif wählen</string>
+    <string name="billing_banner_trial_ending">Ihr kostenloser Zeitraum endet am %1$s. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="billing_home_locked">Ihre Familie hat kein Abo. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="billing_subscription_row">Abo</string>
 </resources>

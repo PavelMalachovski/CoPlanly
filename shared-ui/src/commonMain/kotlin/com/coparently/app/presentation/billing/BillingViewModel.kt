@@ -66,6 +66,9 @@ class BillingViewModel(
     val entitlement: StateFlow<Entitlement> = entitlements.onScreen()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), Entitlement.Unknown)
 
+    /** The signed-in parent, to tell the purchaser from the co-parent. */
+    val myUid: String? get() = signedInUser.getCurrentUid()
+
     /** Whether the parent has more than one family: the paywall says one subscription covers all. */
     val severalFamilies: StateFlow<Boolean> = familyViewSource.observe()
         .map { (setOfNotNull(it.onScreen) + it.others).size > 1 }

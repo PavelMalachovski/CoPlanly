@@ -51,6 +51,7 @@ import com.coparently.app.presentation.parentingplan.ParentingPlanScreen
 import com.coparently.app.presentation.pets.AddEditPetScreen
 import com.coparently.app.presentation.pets.PetDetailScreen
 import com.coparently.app.presentation.pets.PetsScreen
+import com.coparently.app.presentation.platform.LocalAppBuildValues
 import com.coparently.app.presentation.review.MonthReviewScreen
 import com.coparently.app.presentation.settings.SettingsScreen
 import com.coparently.app.presentation.stickers.MyStickersScreen
@@ -201,6 +202,7 @@ object AppDestinationCatalog {
         Screen.CustodySetup.route to DestinationKind.PUSH,
         Screen.MyProfile.route to DestinationKind.PUSH,
         Screen.SignInMethods.route to DestinationKind.PUSH,
+        Screen.Subscription.route to DestinationKind.PUSH,
         Screen.CoParentProfile.route to DestinationKind.PUSH,
         Screen.Conversations.route to DestinationKind.TAB_ROOT,
         Screen.Chat.route to DestinationKind.PUSH,
@@ -390,6 +392,7 @@ internal fun appDestinations(
     ) {
         val tabSwitcher = LocalTabSwitcher.current
         com.coparently.app.presentation.home.HomeScreen(
+            onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
             onOpenEvent = { eventId ->
                 navController.navigate(Screen.EditEvent.createRoute(eventId))
             },
@@ -1050,6 +1053,16 @@ internal fun appDestinations(
         )
     },
 
+    // The family's subscription (billing). A Settings detail route.
+    destination(
+        route = Screen.Subscription.route,
+        transitions = DestinationTransitions.PUSH
+    ) {
+        com.coparently.app.presentation.billing.SubscriptionScreen(
+            onNavigateUp = { navController.popBackStack() }
+        )
+    },
+
     // The account's sign-in methods (MON-24 phase 4, part A). A Settings detail route.
     destination(
         route = Screen.SignInMethods.route,
@@ -1383,6 +1396,11 @@ private fun SettingsDestination(
         },
         onNavigateToSignInMethods = {
             navController.navigate(Screen.SignInMethods.route)
+        },
+        onNavigateToSubscription = if (LocalAppBuildValues.current.billing) {
+            { navController.navigate(Screen.Subscription.route) }
+        } else {
+            null
         },
         onSignOut = {
             if (!shellDecides) {

@@ -24,7 +24,9 @@ object EntitlementRule {
         if (billing == null) return Entitlement.Unknown
         if (billing.comped) return Entitlement.Comped
         val sub = billing.subscription
-        if (sub != null && entitles(sub, nowMillis)) return Entitlement.Subscribed(sub)
+        if (sub != null && entitles(sub, nowMillis)) {
+            return Entitlement.Subscribed(sub, billing.otherActiveSubscriptions)
+        }
         if (nowMillis < billing.trialEndsAtMillis) return Entitlement.Trial(billing.trialEndsAtMillis)
         return Entitlement.Locked(sub)
     }

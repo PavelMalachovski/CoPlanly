@@ -204,6 +204,7 @@ import com.coparently.app.resources.settings_theme_light
 import com.coparently.app.resources.settings_theme_system
 import com.coparently.app.resources.settings_title
 import com.coparently.app.resources.settings_unknown
+import com.coparently.app.resources.billing_subscription_row
 import com.coparently.app.resources.sign_in_methods_title
 import com.coparently.app.resources.sync_google_reconnect
 import com.coparently.app.resources.sync_sign_in_google
@@ -250,6 +251,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * @param onNavigateToSignInMethods Opens the account's sign-in methods (MON-24 phase 4, part A);
  *   its row in Account names the methods linked
  * @param signInMethodsViewModel The account's sign-in methods, which that row names
+ * @param onNavigateToSubscription Opens the family's subscription; null while billing is off
  */
 // The complexity is the optional-callback fan-out: each group is only rendered when the route
 // behind it was wired, and every one of those checks is a separate branch.
@@ -263,6 +265,7 @@ fun SettingsScreen(
     onNavigateToDataSources: (() -> Unit)? = null,
     onNavigateToMyProfile: (() -> Unit)? = null,
     onNavigateToSignInMethods: (() -> Unit)? = null,
+    onNavigateToSubscription: (() -> Unit)? = null,
     onSignOut: (() -> Unit)? = null,
     onAccountDeleted: (() -> Unit)? = null,
     syncViewModel: SyncViewModel = koinViewModel(),
@@ -915,6 +918,16 @@ fun SettingsScreen(
                                 // Each language's list reads "a, b" alike.
                                 .joinToString(", ")
                                 .ifEmpty { null },
+                            onClick = navigate,
+                            trailing = { Chevron() }
+                        )
+                        Divider()
+                    }
+                    // The family's subscription (billing), only while billing is on.
+                    onNavigateToSubscription?.let { navigate ->
+                        SectionRow(
+                            icon = Icons.Default.Payments,
+                            title = stringResource(Res.string.billing_subscription_row),
                             onClick = navigate,
                             trailing = { Chevron() }
                         )

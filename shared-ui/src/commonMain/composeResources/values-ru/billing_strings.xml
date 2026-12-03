@@ -44,4 +44,19 @@
     <string name="billing_error_store">Google Play не завершил покупку. Попробуйте позже.</string>
     <string name="billing_error_nothing_to_restore">Для этого аккаунта Google подписка не найдена.</string>
     <string name="billing_close">Закрыть</string>
+    <string name="billing_subscription_title">Подписка</string>
+    <string name="billing_state_trial">Бесплатный период действует до %1$s.</string>
+    <string name="billing_state_mine_renews">Вы платите за свои семьи. Подписка продлится %1$s.</string>
+    <string name="billing_state_mine_ends">Вы платите за свои семьи. Подписка закончится %1$s.</string>
+    <string name="billing_state_other">За эту семью платит второй родитель. Оплачено до %1$s.</string>
+    <string name="billing_state_comped">Бесплатно для тестировщиков. Спасибо, что помогаете создавать CoPlanly.</string>
+    <string name="billing_state_locked">Подписки нет. Просмотр, чат и ответы остаются бесплатными.</string>
+    <string name="billing_state_unknown">Проверяем подписку вашей семьи…</string>
+    <string name="billing_state_solo">Бесплатно, пока вы одни. Бесплатный период начнётся, когда присоединится второй родитель.</string>
+    <string name="billing_manage">Управлять или отменить в Google Play</string>
+    <string name="billing_double_notice">У вас обоих есть подписка. Достаточно одной: отмените вторую в Google Play.</string>
+    <string name="billing_choose_plan">Выбрать тариф</string>
+    <string name="billing_banner_trial_ending">Бесплатный период закончится %1$s. Просмотр, чат и ответы остаются бесплатными.</string>
+    <string name="billing_home_locked">У вашей семьи нет подписки. Просмотр, чат и ответы остаются бесплатными.</string>
+    <string name="billing_subscription_row">Подписка</string>
 </resources>

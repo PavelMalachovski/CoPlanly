@@ -44,4 +44,19 @@
     <string name="billing_error_store">Google Play nákup nedokončil. Zkuste to později.</string>
     <string name="billing_error_nothing_to_restore">Pro tento účet Google jsme žádné předplatné nenašli.</string>
     <string name="billing_close">Zavřít</string>
+    <string name="billing_subscription_title">Předplatné</string>
+    <string name="billing_state_trial">Bezplatné období máte do %1$s.</string>
+    <string name="billing_state_mine_renews">Platíte za své rodiny. Předplatné se obnoví %1$s.</string>
+    <string name="billing_state_mine_ends">Platíte za své rodiny. Předplatné skončí %1$s.</string>
+    <string name="billing_state_other">Za tuto rodinu platí druhý rodič. Zaplaceno do %1$s.</string>
+    <string name="billing_state_comped">Zdarma pro testery. Děkujeme, že nám pomáháte CoPlanly vytvářet.</string>
+    <string name="billing_state_locked">Bez předplatného. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="billing_state_unknown">Ověřujeme předplatné vaší rodiny…</string>
+    <string name="billing_state_solo">Zdarma, dokud jste sami. Bezplatné období začne, až se připojí druhý rodič.</string>
+    <string name="billing_manage">Spravovat nebo zrušit v Google Play</string>
+    <string name="billing_double_notice">Předplatné máte oba. Stačí jedno: to druhé zrušte v Google Play.</string>
+    <string name="billing_choose_plan">Vybrat tarif</string>
+    <string name="billing_banner_trial_ending">Bezplatné období skončí %1$s. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="billing_home_locked">Vaše rodina nemá předplatné. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="billing_subscription_row">Předplatné</string>
 </resources>

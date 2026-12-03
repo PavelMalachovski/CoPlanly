@@ -170,8 +170,9 @@ private val FREE_LINES = listOf(
     Res.string.billing_free_answering
 )
 
+/** The store's plans as buttons, the yearly first; shared with the Subscription screen. */
 @Composable
-private fun Plans(model: PaywallModel, onPurchase: (StorePlanId) -> Unit) {
+internal fun Plans(model: PaywallModel, onPurchase: (StorePlanId) -> Unit) {
     val plans = model.plans
     val body = MaterialTheme.typography.bodyMedium
     when {
