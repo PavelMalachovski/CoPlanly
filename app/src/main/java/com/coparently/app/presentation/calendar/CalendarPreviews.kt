@@ -3,7 +3,6 @@ package com.coparently.app.presentation.calendar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import com.coparently.app.domain.custody.ContactWindow
 import com.coparently.app.presentation.calendar.components.CalendarHeader
 import com.coparently.app.presentation.calendar.components.CalendarHeaderActions
@@ -33,24 +32,7 @@ private fun CalendarHeaderTodayPreview() {
             state = CalendarHeaderState(
                 month = Clock.System.todayIn(TimeZone.currentSystemDefault()),
                 members = emptyList(),
-                selectedMembers = emptyList(),
-                filtersActive = false
-            ),
-            actions = CalendarHeaderActions(onJumpToDate = {}, onLegend = {}, onToggleMember = {}, onSettings = {})
-        )
-    }
-}
-
-@Preview(name = "Filters active", showBackground = true)
-@Composable
-private fun CalendarHeaderFiltersPreview() {
-    PreviewWrapper {
-        CalendarHeader(
-            state = CalendarHeaderState(
-                month = Clock.System.todayIn(TimeZone.currentSystemDefault()),
-                members = emptyList(),
-                selectedMembers = emptyList(),
-                filtersActive = true
+                selectedMembers = emptyList()
             ),
             actions = CalendarHeaderActions(onJumpToDate = {}, onLegend = {}, onToggleMember = {}, onSettings = {})
         )

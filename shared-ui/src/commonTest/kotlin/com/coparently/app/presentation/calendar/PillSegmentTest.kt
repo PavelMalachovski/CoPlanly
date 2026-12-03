@@ -71,4 +71,31 @@ class PillSegmentTest {
 
         assertEquals(listOf("trip", "camp", "lesson"), orderedForCell(listOf(lesson, camp, trip)).map { it.id })
     }
+
+    @Test
+    fun `a segment knows its place among the bar's days in the week row`() {
+        // Thursday 3 to Sunday 6 is one row of four days; Monday 7 and Tuesday 8 the next of two.
+        val thursday = segmentOn(trip, LocalDate(2026, 12, 3))
+        val saturday = segmentOn(trip, LocalDate(2026, 12, 5))
+        val tuesday = segmentOn(trip, LocalDate(2026, 12, 8))
+
+        assertEquals(0 to 4, thursday.dayInRow to thursday.daysInRow)
+        assertEquals(2 to 4, saturday.dayInRow to saturday.daysInRow)
+        assertEquals(1 to 2, tuesday.dayInRow to tuesday.daysInRow)
+    }
+
+    @Test
+    fun `the title runs along the bar's days - each segment drawing its slice`() {
+        // Cells of 40 with 2 of padding a side, 3 between tiles: the segments are 42, 44, 44 and 42
+        // wide, and the title passes under the three gaps between them.
+        val row = BarRowGeometry(slot = 40f, edge = 2f, gap = 3f, startPadding = 5f, endPadding = 4f)
+        fun slice(date: LocalDate) = barTitleSlice(segmentOn(trip, date), row)
+
+        val first = slice(LocalDate(2026, 12, 3))
+        assertEquals(5f, first.x)
+        assertEquals(42f + 44f + 44f + 42f + 3 * 3f - 5f - 4f, first.width)
+        assertEquals(5f - 42f - 3f, slice(LocalDate(2026, 12, 4)).x)
+        assertEquals(5f - 42f - 44f - 44f - 3 * 3f, slice(LocalDate(2026, 12, 6)).x)
+        assertEquals(first.width, slice(LocalDate(2026, 12, 6)).width)
+    }
 }

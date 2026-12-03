@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +43,7 @@ import com.coparently.app.presentation.common.placeOf
 import com.coparently.app.presentation.theme.CoPlanlyCorners
 import com.coparently.app.presentation.theme.Spacing
 import kotlinx.datetime.LocalDate
+import kotlin.math.roundToInt
 
 /** Width of the parent-coloured mark at a pill's start. */
 internal val EVENT_PILL_MARK_WIDTH = 3.dp
@@ -174,8 +177,9 @@ private fun MoreCount(more: Int, style: TextStyle) {
  * One day of an event that lasts several days ([segmentOn]): the pill's surface and mark on one
  * line, square and reaching into the cell's [edgeInset] on each side the event goes on, so the
  * segments of one event meet across a week row at the tiles' gap. The title (with its type's icon)
- * is written on the event's first day and on the first day of each later week; the other days draw
- * the bar alone. Hatched while the event waits for an answer, as a pill is.
+ * runs along the bar's days in the week row as one line, each segment drawing its slice of it
+ * ([barTitleSlice]), and ends in "…" only where the whole bar is too short for it. Hatched while
+ * the event waits for an answer, as a pill is.
  */
 @Composable
 private fun BarSegment(
@@ -188,36 +192,57 @@ private fun BarSegment(
     val event = segment.event
     val mark = pillMarkColor(event)
     val surface = MaterialTheme.colorScheme.surface
-    val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    val density = LocalDensity.current
+    val lineHeight = with(density) { style.lineHeight.toDp() }
     val start = if (segment.continuesBefore) edgeInset else 0.dp
     val end = if (segment.continuesAfter && reachEnd) edgeInset else 0.dp
     val title = eventPillTitle(event)
-    Box(
-        modifier = modifier
-            .reaching(start = start, end = end)
-            .height(lineHeight)
-            .clip(CoPlanlyCorners.barSegment(openStart = segment.continuesBefore, openEnd = segment.continuesAfter))
-            .background(surface)
-            .drawBehind {
-                if (event.isWaiting()) drawWaitingHatch(mark.copy(alpha = WAITING_HATCH_ALPHA))
-                if (!segment.continuesBefore) {
-                    drawRect(color = mark, size = Size(EVENT_PILL_MARK_WIDTH.toPx(), size.height))
-                }
-            }
-            .padding(
-                start = if (segment.continuesBefore) Spacing.XXS else EVENT_PILL_MARK_WIDTH + Spacing.XXS,
-                end = PILL_END_PADDING
-            ),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        if (segment.showsTitle) {
+    BoxWithConstraints(modifier = modifier) {
+        val slice = with(density) {
+            barTitleSlice(
+                segment = segment,
+                row = BarRowGeometry(
+                    slot = constraints.maxWidth.toFloat(),
+                    edge = edgeInset.toPx(),
+                    gap = CELL_GAP.toPx(),
+                    startPadding = (EVENT_PILL_MARK_WIDTH + Spacing.XXS).toPx(),
+                    endPadding = PILL_END_PADDING.toPx()
+                )
+            )
+        }
+        Box(
+            modifier = Modifier
+                .reaching(start = start, end = end)
+                .height(lineHeight)
+                .clip(CoPlanlyCorners.barSegment(openStart = segment.continuesBefore, openEnd = segment.continuesAfter))
+                .background(surface)
+                .drawBehind {
+                    if (event.isWaiting()) drawWaitingHatch(mark.copy(alpha = WAITING_HATCH_ALPHA))
+                    if (!segment.continuesBefore) {
+                        drawRect(color = mark, size = Size(EVENT_PILL_MARK_WIDTH.toPx(), size.height))
+                    }
+                },
+            contentAlignment = Alignment.CenterStart
+        ) {
             Text(
                 text = title,
                 style = style,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                // The whole title's width, shifted to this segment's slice of it; the clip above
+                // keeps it to the segment. A later day's slice says nothing to a screen reader:
+                // the title is the first day's, and every cell's description names its events.
+                modifier = Modifier.then(
+                    if (segment.showsTitle) Modifier else Modifier.clearAndSetSemantics { }
+                ).layout { measurable, constraints ->
+                    val width = slice.width.roundToInt()
+                    val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width))
+                    layout(constraints.maxWidth, placeable.height) {
+                        placeable.place(slice.x.roundToInt(), 0)
+                    }
+                }
             )
         }
     }

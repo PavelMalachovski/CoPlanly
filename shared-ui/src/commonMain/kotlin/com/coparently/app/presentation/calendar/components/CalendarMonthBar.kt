@@ -18,10 +18,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -38,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.coparently.app.presentation.calendar.CalendarViewMode
 import com.coparently.app.presentation.calendar.SwapDaysButton
@@ -48,6 +53,8 @@ import com.coparently.app.presentation.theme.IconSizes
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.resources.Res
 import com.coparently.app.resources.calendar_add_event
+import com.coparently.app.resources.calendar_filters_button
+import com.coparently.app.resources.calendar_filters_hiding
 import com.coparently.app.resources.calendar_today_button
 import com.coparently.app.resources.calendar_viewmode_day
 import com.coparently.app.resources.calendar_viewmode_label
@@ -57,16 +64,18 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The grid card's head row (calendar K1, November 2026): the view's name with its menu ("Month ▾") on
- * the left, then Today, "⇄" and "+".
+ * the left with the filters' funnel beside it, then Today, "⇄" and "+".
  *
  * The month title left this row for the screen's header ([CalendarHeader]), where the wordmark was,
  * and the arrows went with it: months page by swipe, and Week and Day view page by swipe too. Today
  * is a word, never an icon, because an icon for it was not understood.
  *
- * @param viewMode The view the grid shows
- * @param onViewModeChange Called with the view picked, or null to draw no control (while days are
- *   chosen for a swap, which only Month view shows)
+ * @param view The view the grid shows and the call for a new one, or null to draw no control (while
+ *   days are chosen for a swap, which only Month view shows)
  * @param onToday Brings the calendar back to today
+ * @param filters The filters' button beside the view's, or null to draw none (while days are chosen
+ *   for a swap). There since 3 December 2026 (tester notes: "put the filter by the Month button");
+ *   it was a row of the header's "?" sheet.
  * @param onSwapDays Opens the day swap's selection, or null to draw no "⇄" (outside Month view,
  *   while days are chosen, without a family schedule)
  * @param onAddEvent Opens the new-event form, or null to draw no "+" (while days are chosen for a
@@ -81,9 +90,9 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarMonthBar(
-    viewMode: CalendarViewMode,
-    onViewModeChange: ((CalendarViewMode) -> Unit)?,
+    view: MonthBarView?,
     onToday: () -> Unit,
+    filters: MonthBarFilters? = null,
     onSwapDays: (() -> Unit)? = null,
     onAddEvent: (() -> Unit)? = null
 ) {
@@ -93,11 +102,16 @@ fun CalendarMonthBar(
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        if (onViewModeChange != null) {
+        if (view != null || filters != null) {
             // At least Spacing.S before the actions: the gap counts in the row's measure, so they go
             // under the control rather than touching it when both only just fit (German at 200 %).
-            Box(modifier = Modifier.padding(end = Spacing.S)) {
-                ViewModeControl(viewMode = viewMode, onViewModeChange = onViewModeChange)
+            Row(
+                modifier = Modifier.padding(end = Spacing.S),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.XXS),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                view?.let { ViewModeControl(viewMode = it.mode, onViewModeChange = it.onChange) }
+                filters?.let { FiltersButton(active = it.active, onClick = it.onOpen) }
             }
         }
         Row(
@@ -105,6 +119,43 @@ fun CalendarMonthBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             MonthBarActions(onToday, onSwapDays, onAddEvent)
+        }
+    }
+}
+
+/**
+ * The view control in [CalendarMonthBar].
+ *
+ * @property mode The view the grid shows
+ * @property onChange Called with the view picked
+ */
+data class MonthBarView(val mode: CalendarViewMode, val onChange: (CalendarViewMode) -> Unit)
+
+/**
+ * The filters' button in [CalendarMonthBar].
+ *
+ * @property active Whether a filter narrows the calendar, which the button marks with a dot
+ * @property onOpen Opens the filter sheet ([EventTypeFilterSheet])
+ */
+data class MonthBarFilters(val active: Boolean, val onOpen: () -> Unit)
+
+/**
+ * The filters' button, beside the view's: a funnel, with a dot while a filter narrows the calendar
+ * (which TalkBack hears as "Hiding some events").
+ */
+@Composable
+private fun FiltersButton(active: Boolean, onClick: () -> Unit) {
+    val hiding = stringResource(Res.string.calendar_filters_hiding)
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { if (active) stateDescription = hiding }
+    ) {
+        BadgedBox(badge = { if (active) Badge() }) {
+            AppIcon(
+                imageVector = Icons.Default.FilterList,
+                contentDescription = stringResource(Res.string.calendar_filters_button),
+                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

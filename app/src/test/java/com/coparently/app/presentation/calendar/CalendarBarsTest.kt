@@ -6,6 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -20,6 +23,8 @@ import com.coparently.app.presentation.calendar.components.CalendarHeaderState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
+import com.coparently.app.presentation.calendar.components.MonthBarFilters
+import com.coparently.app.presentation.calendar.components.MonthBarView
 import com.coparently.app.presentation.calendar.components.SwapSelectionBarActions
 import com.coparently.app.presentation.common.BarLeading
 import com.coparently.app.presentation.common.FamilyMember
@@ -200,6 +205,17 @@ class CalendarBarsTest : PushedBarsHarness() {
     }
 
     @Test
+    fun `the filters open from beside the view's button and say when they hide events`() {
+        compose(withHost = false) { monthBar(filtersActive = true) }
+        rule.onNodeWithContentDescription("Filters").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Some events are hidden")
+        )
+        rule.onNodeWithContentDescription("Filters").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("filters"), clicks)
+    }
+
+    @Test
     fun `on Android the swap selection draws its own bar`() {
         compose(withHost = false) { calendarBar(swapMonth = MONTH) }
         assertTrue(shown.isEmpty())
@@ -235,12 +251,12 @@ class CalendarBarsTest : PushedBarsHarness() {
     }
 
     @Composable
-    private fun monthBar() {
+    private fun monthBar(filtersActive: Boolean = false) {
         CompositionLocalProvider(LocalFixedToday provides DAY) {
             CalendarMonthBar(
-                viewMode = CalendarViewMode.MONTH,
-                onViewModeChange = { clicks += "view $it" },
+                view = MonthBarView(CalendarViewMode.MONTH) { clicks += "view $it" },
                 onToday = {},
+                filters = MonthBarFilters(active = filtersActive, onOpen = { clicks += "filters" }),
                 onSwapDays = {},
                 onAddEvent = {}
             )
@@ -257,8 +273,7 @@ class CalendarBarsTest : PushedBarsHarness() {
         val HEADER = CalendarHeaderState(
             month = MONTH_START,
             members = MEMBERS,
-            selectedMembers = emptyList(),
-            filtersActive = false
+            selectedMembers = emptyList()
         )
     }
 }

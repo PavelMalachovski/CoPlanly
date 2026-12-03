@@ -316,7 +316,7 @@ fun MonthView(
  * The gap between two month tiles (November 2026 redesign). The custody band still runs edge to
  * edge as a row of tiles (design item 10): a gap this narrow keeps the pattern one run.
  */
-private val CELL_GAP = 3.dp
+internal val CELL_GAP = 3.dp
 
 /** The day number's disc (today's, the selected day's ring). */
 private val DAY_NUMBER_SIZE = 22.dp
