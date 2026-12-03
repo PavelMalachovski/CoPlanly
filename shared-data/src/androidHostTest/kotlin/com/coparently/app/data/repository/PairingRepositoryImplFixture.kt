@@ -104,18 +104,17 @@ abstract class PairingRepositoryImplFixture {
     // ---- test helpers ---------------------------------------------------
 
     /**
-     * Handles for driving the four listeners `observePairingState` registers while paired: the
-     * account's own document, its two invitation queries and the co-parent's profile.
+     * Handles for driving the three listeners `observePairingState` registers while paired: the
+     * account's own document, its own invitations and the co-parent's profile.
      *
      * The repository reads pairing state from realtime listeners, so a test can only move it by
-     * sending on them — there is no request/response to stub. [emitInvites] satisfies the two
-     * invitation listeners the `combine` also waits on; without it no combined value is ever
+     * sending on them — there is no request/response to stub. [emitInvites] satisfies the
+     * invitation listener the `combine` also waits on; without it no combined value is ever
      * produced.
      */
     protected class RealtimeListeners(
         val user: ProfileListener,
         val ownInvites: QueryListener,
-        val incomingInvites: QueryListener,
         val partner: ProfileListener
     ) {
         fun emitUser(snapshot: StoredDocument) = user.emit(snapshot)
@@ -132,7 +131,6 @@ abstract class PairingRepositoryImplFixture {
 
         fun emitInvites() {
             ownInvites.emit(emptyList())
-            incomingInvites.emit(emptyList())
         }
     }
 
@@ -141,7 +139,6 @@ abstract class PairingRepositoryImplFixture {
         return RealtimeListeners(
             user = profileListener("user-a"),
             ownInvites = queryListener(OWN_INVITES),
-            incomingInvites = queryListener(INCOMING_INVITES),
             // The co-parent "u2" has a listener of their own. Their document's one-shot `get()`
             // answers from the client: the post-pairing conversation reads their name that way.
             partner = profileListener("u2")
@@ -260,11 +257,6 @@ abstract class PairingRepositoryImplFixture {
         /** The repository's own pending-invitations query: the reuse lookup, the revoke, the listener. */
         val OWN_INVITES = DocumentQuery("invitations")
             .whereEqualTo("fromUserId", "user-a")
-            .whereEqualTo("status", "pending")
-
-        /** The invitations addressed to this account's address. */
-        val INCOMING_INVITES = DocumentQuery("invitations")
-            .whereEqualTo("toEmail", "a@example.com")
             .whereEqualTo("status", "pending")
     }
 }

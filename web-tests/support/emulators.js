@@ -186,7 +186,7 @@ async function pairedParents(nameA, nameB) {
     code,
     fromUserId: a.uid,
     fromUserName: a.name,
-    fromUserEmail: a.email,
+    fromUserEmail: '',
     toEmail: '',
     status: 'pending',
     createdAt: now,

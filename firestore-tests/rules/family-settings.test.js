@@ -195,6 +195,34 @@ describe('family_settings', () => {
     }));
   });
 
+  it('refuses the proposer recording the co-parent\'s answer (security audit, December 2026)', async () => {
+    await seed(env, {[PATH]: settingsDoc({proposal: proposal(MOM, 7000)})});
+    const db = env.authenticatedContext(MOM).firestore();
+    await assertFails(db.doc(PATH).update({
+      proposal: null,
+      lastDecision: {outcome: 'DECLINED', by: DAD, atMillis: 1756000200000, proposalAtMillis: 1756000100000},
+    }));
+  });
+
+  it('refuses rewriting a decision once the proposal is gone', async () => {
+    await seed(env, {[PATH]: settingsDoc({
+      lastDecision: {outcome: 'DECLINED', by: DAD, atMillis: 1756000200000, proposalAtMillis: 1756000100000},
+    })});
+    const db = env.authenticatedContext(MOM).firestore();
+    await assertFails(db.doc(PATH).update({
+      lastDecision: {outcome: 'ACCEPTED', by: DAD, atMillis: 1756000200000, proposalAtMillis: 1756000100000},
+    }));
+  });
+
+  it('refuses a decision naming another proposal', async () => {
+    await seed(env, {[PATH]: settingsDoc({proposal: proposal(MOM, 7000)})});
+    const db = env.authenticatedContext(DAD).firestore();
+    await assertFails(db.doc(PATH).update({
+      proposal: null,
+      lastDecision: {outcome: 'DECLINED', by: DAD, atMillis: 1756000200000, proposalAtMillis: 1},
+    }));
+  });
+
   it('refuses swapping a participant out', async () => {
     await seed(env, {[PATH]: settingsDoc({})});
     const db = env.authenticatedContext(MOM).firestore();
@@ -212,9 +240,12 @@ describe('family_settings', () => {
     await assertFails(db.doc(PATH).delete());
   });
 
-  it('lets either named participant delete it', async () => {
+  it('refuses every client a delete, which unpair and account deletion make as admin', async () => {
+    // Security audit, December 2026: a delete followed by a create set the split alone — the
+    // create admits any share — which is the announcement this document exists to refuse.
     await seed(env, {[PATH]: settingsDoc({})});
-    await assertSucceeds(env.authenticatedContext(DAD).firestore().doc(PATH).delete());
+    await assertFails(env.authenticatedContext(DAD).firestore().doc(PATH).delete());
+    await assertFails(env.authenticatedContext(MOM).firestore().doc(PATH).delete());
   });
 });
 

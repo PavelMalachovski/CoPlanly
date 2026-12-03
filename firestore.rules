@@ -544,6 +544,39 @@ service cloud.firestore {
              childOverridesKeptOrDropped(before, after);
     }
 
+    // True when what a write says about a proposal is the caller's to say (security audit,
+    // December 2026). Two halves, on every update of the custody document, whichever branch
+    // passes it:
+    //
+    // - a proposal the write puts or changes is the caller's own (`proposedBy`) — otherwise a
+    //   parent could credit a proposal to the co-parent and then "accept" it through the pattern
+    //   branch, and History would read "they asked, you agreed" for a schedule imposed alone;
+    // - a decision the write records is the caller's answer to the **co-parent's** pending
+    //   proposal, naming that proposal (`proposalAt`) and clearing it, as
+    //   `CustodyProposalTransition.accept`/`decline` write it. Otherwise a proposer could record
+    //   the co-parent's acceptance or refusal, note included, and the server's clock would read
+    //   the request as answered.
+    //
+    // Removing either key stays allowed: a build that predates them rewrites the whole document
+    // without them, and the proposer's withdrawal removes the proposal and records nothing.
+    function custodyProposalTruthful(before, after) {
+      return (!('proposal' in after) ||
+              after.proposal == null ||
+              !after.diff(before).affectedKeys().hasAny(['proposal']) ||
+              (after.proposal is map &&
+               after.proposal.get('proposedBy', '') == request.auth.uid)) &&
+             (!('lastDecision' in after) ||
+              after.lastDecision == null ||
+              !after.diff(before).affectedKeys().hasAny(['lastDecision']) ||
+              (after.lastDecision is map &&
+               after.lastDecision.get('by', '') == request.auth.uid &&
+               'proposal' in before &&
+               before.proposal is map &&
+               before.proposal.get('proposedBy', '') != request.auth.uid &&
+               after.lastDecision.get('proposalAt', '') == before.proposal.get('proposedAt', '') &&
+               (!('proposal' in after) || after.proposal == null)));
+    }
+
     // True when a write leaves `proposalPlanCitation` (MON-21) exactly as it was, or drops the
     // key. A swap write re-sends the pending proposal verbatim and so must re-send its citation
     // verbatim too; dropping it is what a build that predates the field does, and costs only the
@@ -2248,15 +2281,18 @@ service cloud.firestore {
     }
 
     // What an invitation says about its sender is the sender's own (security audit, October
-    // 2026). `fromUserEmail` is what the recipient's incoming-invite card shows beside the name
+    // 2026). `fromUserEmail` is what an older build's incoming-invite card shows beside the name
     // and accepts on, so a free-text one let a stranger who knew the victim's address send an
     // invitation "from" the ex's email; it must be the caller's own sign-in address, or blank.
+    // **And a verified one** (security audit, December 2026): Firebase puts any address an
+    // e-mail/password account registers into its token, unverified, so "the caller's own" alone
+    // let a stranger register the ex's address and send from it. This build writes it blank.
     // `fromUserName` stays the sender's choice — `users/{uid}.name` is too — and is only bounded
     // (256: the app falls back to the address when there is no name).
     function invitationSenderTruthful(data) {
       return (!data.keys().hasAny(['fromUserEmail']) ||
               data.fromUserEmail == '' ||
-              data.fromUserEmail == request.auth.token.get('email', '')) &&
+              (hasVerifiedEmail() && data.fromUserEmail == request.auth.token.email)) &&
              (!data.keys().hasAny(['fromUserName']) ||
               (data.fromUserName is string && data.fromUserName.size() <= 256));
     }
@@ -2283,6 +2319,13 @@ service cloud.firestore {
                       // longest code lives seven days, and a code that lives a year is a year of
                       // guesses. Eight days leaves a day for a phone whose clock runs ahead.
                       request.resource.data.expiresAt <= request.time.toMillis() + invitationMaxMillis() &&
+                      // Never addressed to an e-mail (security audit, December 2026). An
+                      // invitation is a code the inviter hands over in person or by a link; one
+                      // addressed to the victim's address arrived unasked on an older build's
+                      // pairing screen beside a one-tap Accept, under a name the sender chose.
+                      // Every current writer sends `''`; the read rule below still serves an
+                      // older document addressed to its reader.
+                      request.resource.data.toEmail == '' &&
                       invitationSenderTruthful(request.resource.data) &&
                       validInvitationKind(request.resource.data);
 
@@ -2356,6 +2399,25 @@ service cloud.firestore {
               after.proposal.get('proposedBy', '') == request.auth.uid);
     }
 
+    // True when a decision the write records is the caller's own answer to the co-parent's
+    // pending proposal, naming it (`proposalAtMillis`) and clearing it, as
+    // `SplitRatioTransition.decide` writes it (security audit, December 2026). Without it a
+    // proposer could record the co-parent's acceptance or refusal of their own proposal, and
+    // History and the server's request clock would both say the co-parent had answered.
+    // Removing the key stays allowed, for an older build's whole-document write.
+    function splitDecisionTruthful(before, after) {
+      return !('lastDecision' in after) ||
+             after.lastDecision == null ||
+             !after.diff(before).affectedKeys().hasAny(['lastDecision']) ||
+             (after.lastDecision is map &&
+              after.lastDecision.get('by', '') == request.auth.uid &&
+              'proposal' in before &&
+              before.proposal is map &&
+              before.proposal.get('proposedBy', '') != request.auth.uid &&
+              after.lastDecision.get('proposalAtMillis', 0) == before.proposal.get('proposedAtMillis', 0) &&
+              (!('proposal' in after) || after.proposal == null));
+    }
+
     // Whether the write is the caller taking up the **co-parent's** proposal.
     //
     // This is the *only* update that may move the agreed share, and that is the whole difference
@@ -2417,7 +2479,12 @@ service cloud.firestore {
       // The names that do ride along are still bounded. They are an event's title, a child's
       // name, a parent's display name and an ISO date — all things the co-parent legitimately
       // chooses, so the cap is against a wall of text rather than against the content.
+      // `srv_` ids are the server's (security audit, December 2026): the request clocks write
+      // their reminder, deadline and "no answer" pushes under deterministic `srv_…` ids with
+      // `set()`, and `sendNotification` runs on create only. A client that created one of those
+      // ids first turned the server's push into a silent update while the clock counted it sent.
       allow create: if isAuthenticated() &&
+                      !notificationId.matches('srv_.*') &&
                       'targetUserId' in request.resource.data &&
                       (
                         request.resource.data.targetUserId == request.auth.uid ||
@@ -2688,6 +2755,7 @@ service cloud.firestore {
                       (isPartnerOf(resource.data.participants[0]) ||
                        isPartnerOf(resource.data.participants[1])) &&
                       planCitationValid(resource.data, request.resource.data) &&
+                      custodyProposalTruthful(resource.data, request.resource.data) &&
                       (
                         proposalWriteTouchesOnlyProposal(resource.data, request.resource.data) ||
                         (
@@ -2700,8 +2768,11 @@ service cloud.firestore {
                         )
                       );
 
-      allow delete: if isAuthenticated() &&
-                      request.auth.uid in resource.data.participants;
+      // No client deletes the schedule (security audit, December 2026). Unpair and account
+      // deletion remove it as admin; a client delete followed by a create was a way round every
+      // update rule above — the create starts with no day swaps, so it erased every agreed swap
+      // and its history, and any pending proposal and decision with them.
+      allow delete: if false;
     }
 
     // ---- Family settings (the agreed expense split) --------------------
@@ -2786,15 +2857,17 @@ service cloud.firestore {
                       request.resource.data.momShareBasisPoints is int &&
                       request.resource.data.momShareBasisPoints >= 0 &&
                       request.resource.data.momShareBasisPoints <= 10000 &&
+                      splitDecisionTruthful(resource.data, request.resource.data) &&
                       (
                         ratioProposalOnly(resource.data, request.resource.data) ||
                         ratioAcceptance(resource.data, request.resource.data, request.auth.uid)
                       );
 
-      // Deletable by either named participant even once the pairing behind it is gone, so an
-      // orphaned document cannot become permanent. `unpairCoParent` deletes it as admin.
-      allow delete: if isAuthenticated() &&
-                      request.auth.uid in resource.data.participants;
+      // No client deletes the agreement (security audit, December 2026). `unpairCoParent` and
+      // account deletion remove it as admin. A client delete followed by a create set the split
+      // alone — the create admits any share — which is exactly the announcement this document
+      // exists to refuse; `support_agreements` was already closed the same way.
+      allow delete: if false;
     }
 
     // ---- Conversations & messages --------------------------------------
@@ -2862,13 +2935,20 @@ service cloud.firestore {
       // outbox held while the phone was offline keeps the time it was written — and five minutes
       // ahead. The server's own receipt time is the document's `createTime`, which Firestore keeps
       // and no client can set; nothing is stamped on the message, because a retried `set()` of a
-      // landed message would then be an update this rule refuses. An older build's ISO string is
-      // left as it was.
+      // landed message would then be an update this rule refuses. **It must be a number**
+      // (security audit, December 2026): the ISO string a build before schema 13 wrote was let
+      // through unbounded, and the readers still parse one, so a string was the same backdating
+      // by another spelling. Every current build writes epoch millis; an older document keeps
+      // its string, since no update may touch `timestamp`.
+      // `srv_` ids are the server's (the request clocks' "No answer" card,
+      // `srv_unanswered_<clockId>`), written with `set()`: a client that took one first would turn
+      // the server's write into an update and keep the card from ever being created.
       allow create: if isAuthenticated() &&
+                      !messageId.matches('srv_.*') &&
                       request.resource.data.senderId == request.auth.uid &&
-                      (!(request.resource.data.get('timestamp', '') is number) ||
-                       (request.resource.data.timestamp <= request.time.toMillis() + 5 * 60 * 1000 &&
-                        request.resource.data.timestamp >= request.time.toMillis() - 30 * 24 * 60 * 60 * 1000)) &&
+                      request.resource.data.get('timestamp', '') is number &&
+                      request.resource.data.timestamp <= request.time.toMillis() + 5 * 60 * 1000 &&
+                      request.resource.data.timestamp >= request.time.toMillis() - 30 * 24 * 60 * 60 * 1000 &&
                       request.resource.data.get('attachments', []).size() <= 10 &&
                       request.auth.uid in
                         get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId))

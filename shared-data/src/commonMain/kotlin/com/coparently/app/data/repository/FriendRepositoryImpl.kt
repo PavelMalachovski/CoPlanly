@@ -87,7 +87,9 @@ class FriendRepositoryImpl(
                     "code" to invite.code,
                     "fromUserId" to uid,
                     "fromUserName" to (profile.string("name") ?: email),
-                    "fromUserEmail" to email,
+                    // Blank (security audit, December 2026): the rules accept only a verified
+                    // address here, and nothing reads it any more.
+                    "fromUserEmail" to "",
                     // Empty, like the guest invite's: a parent generally does not know which
                     // account their child's grandmother signs in with.
                     "toEmail" to "",

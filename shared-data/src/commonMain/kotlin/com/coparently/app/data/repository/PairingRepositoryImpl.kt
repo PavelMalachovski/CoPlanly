@@ -105,16 +105,18 @@ class PairingRepositoryImpl(
                     // restarts this branch with the real Firestore-backed flow below.
                     flowOf(ObservedPairing(PairingState.Loading))
                 } else {
+                    // No listener for invitations addressed to this account's e-mail any more
+                    // (security audit, December 2026). Nothing sends one now, and the card an
+                    // older one drew accepted with a tap under a name the sender chose — a
+                    // stranger could pose as the expected co-parent. A code goes through the
+                    // preview that names its inviter (`PairingViewModel.redeemCode`).
                     combine(
                         observeLinkedPartner(uid),
-                        observeOwnInvites(uid),
-                        observeIncomingInvites(authService.getCurrentEmail().orEmpty())
-                    ) { linked, own, incoming ->
+                        observeOwnInvites(uid)
+                    ) { linked, own ->
                         val partner = linked.partner
                         if (partner == null) {
-                            ObservedPairing(
-                                PairingState.NotPaired(activeInvite = own.firstOrNull(), incoming = incoming)
-                            )
+                            ObservedPairing(PairingState.NotPaired(activeInvite = own.firstOrNull()))
                         } else {
                             ObservedPairing(
                                 state = PairingState.Paired(
@@ -122,8 +124,7 @@ class PairingRepositoryImpl(
                                     // Carried into the paired state too, so the screen can offer
                                     // a second co-parent: a person may have more than one, and
                                     // without these the invite has nothing to render.
-                                    activeInvite = own.firstOrNull(),
-                                    incoming = incoming
+                                    activeInvite = own.firstOrNull()
                                 ),
                                 coParents = linked.coParents
                             )
@@ -400,23 +401,6 @@ class PairingRepositoryImpl(
                 awaitCancellation()
             }
 
-    private fun observeIncomingInvites(email: String): Flow<List<PairingInvite>> {
-        val normalized = email.trim().lowercase()
-        if (normalized.isEmpty()) return flowOf(emptyList())
-        val query = DocumentQuery(INVITATIONS)
-            .whereEqualTo("toEmail", normalized)
-            .whereEqualTo("status", STATUS_PENDING)
-        return firestoreClient.observe(query)
-            .map { documents -> documents.mapNotNull { it.toInvite() } }
-            .catch { error ->
-                // The address itself is deliberately not logged — logcat is
-                // readable by anyone with adb access to the device.
-                logger.w(TAG, "Incoming-invitations listener failed", error)
-                emit(emptyList())
-                awaitCancellation()
-            }
-    }
-
     private suspend fun writeNewInvite(toEmail: String): PairingInvite {
         val user = requireUser()
         val profile = firestoreClient.get(DocumentPath(USERS, user.uid))
@@ -426,7 +410,9 @@ class PairingRepositoryImpl(
             code = InviteCodeGenerator.generate(),
             fromUserId = user.uid,
             fromUserName = profile.string("name") ?: user.email.orEmpty(),
-            fromUserEmail = user.email.orEmpty(),
+            // Blank (security audit, December 2026): the rules accept only a verified address here,
+            // and nothing reads it any more.
+            fromUserEmail = "",
             toEmail = toEmail,
             expiresAtMillis = nowMillis() + ttl
         )

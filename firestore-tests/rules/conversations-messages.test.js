@@ -61,7 +61,8 @@ function messageDoc(overrides) {
     senderId: ALICE,
     senderName: 'Alice',
     content: 'Pickup at six?',
-    timestamp: '2026-08-01T10:05:00',
+    // Epoch millis, as every current build writes it; evaluated per document, so "now".
+    timestamp: Date.now(),
     messageType: 'TEXT',
     attachments: [],
     isRead: false,
@@ -277,6 +278,21 @@ describe('Part 1d: messages', () => {
         messageDoc({timestamp: Date.now() - 31 * 24 * 60 * 60 * 1000})));
     await assertFails(db.doc('messages/msg-1').set(
         messageDoc({timestamp: Date.now() + 60 * 60 * 1000})));
+  });
+
+  it('refuses a timestamp that is not a number, which no bound reached', async () => {
+    // Security audit, December 2026: the ISO string a build before schema 13 wrote went through
+    // unbounded, and the readers still parse one into the time the export prints.
+    const db = env.authenticatedContext(ALICE).firestore();
+    await assertFails(db.doc('messages/msg-1').set(messageDoc({timestamp: '2026-08-01T10:05:00'})));
+    const missing = messageDoc({});
+    delete missing.timestamp;
+    await assertFails(db.doc('messages/msg-1').set(missing));
+  });
+
+  it('refuses a message under a server id, which the request clocks write with set()', async () => {
+    const db = env.authenticatedContext(ALICE).firestore();
+    await assertFails(db.doc('messages/srv_unanswered_clock-1').set(messageDoc({id: 'srv_unanswered_clock-1'})));
   });
 
   it('still accepts a retried send of a message that already landed', async () => {

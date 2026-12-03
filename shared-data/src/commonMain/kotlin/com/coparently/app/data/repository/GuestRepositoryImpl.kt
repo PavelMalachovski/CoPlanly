@@ -66,7 +66,9 @@ class GuestRepositoryImpl(
                     "code" to invite.code,
                     "fromUserId" to uid,
                     "fromUserName" to (profile.string("name") ?: email),
-                    "fromUserEmail" to email,
+                    // Blank (security audit, December 2026): the rules accept only a verified
+                    // address here, and nothing reads it any more.
+                    "fromUserEmail" to "",
                     // Empty, always. A guest invitation is redeemed by whoever holds the code,
                     // the way the co-parent QR/link invite is; addressing one to an email
                     // would mean the parent has to know which account their child's
