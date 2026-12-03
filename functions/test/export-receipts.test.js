@@ -471,9 +471,23 @@ describe('export receipts (MON-16)', () => {
     it('keys on the request address, and never on nothing', () => {
       assert.strictEqual(receipts.clientKey({rawRequest: {ip: '203.0.113.9', headers: {}}}), '203.0.113.9');
       assert.strictEqual(
-          receipts.clientKey({rawRequest: {headers: {'x-forwarded-for': '198.51.100.1, 10.0.0.1'}}}),
-          '198.51.100.1');
+          receipts.clientKey({rawRequest: {headers: {'x-forwarded-for': '203.0.113.9'}}}),
+          '203.0.113.9');
       assert.strictEqual(receipts.clientKey({}), 'unknown');
+    });
+
+    it('keys on the hop Google appended, not on what the client wrote in front of it', () => {
+      // Security audit, December 2026: the runtime's Express trusts the proxy, so `req.ip` is the
+      // left-most entry, which the caller writes. A fresh header per call was a fresh bucket.
+      const spoofed = (written) => receipts.clientKey({rawRequest: {
+        ip: written,
+        headers: {'x-forwarded-for': `${written}, 203.0.113.9`},
+      }});
+      assert.strictEqual(spoofed('198.51.100.1'), '203.0.113.9');
+      assert.strictEqual(spoofed('198.51.100.2'), '203.0.113.9');
+      assert.strictEqual(
+          receipts.clientKey({rawRequest: {headers: {'x-forwarded-for': '198.51.100.1, 203.0.113.9, '}}}),
+          '203.0.113.9');
     });
   });
 });

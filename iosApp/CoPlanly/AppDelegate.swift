@@ -127,7 +127,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
     /// sets it), the `CoPlanlyEmulatorHost` key of `Info.plist` (the build setting of the same
     /// name), and then `127.0.0.1` whenever no `GoogleService-Info.plist` is bundled, so a build
     /// without the real configuration never reaches production.
+    ///
+    /// **Debug builds only** (security audit, December 2026): a Release build always talks to the
+    /// real project, and one built without `GoogleService-Info.plist` fails at launch rather than
+    /// shipping pointed at the phone's own loopback address. `project.yml` refuses to build such a
+    /// Release in the first place.
     private static func emulatorHost() -> String? {
+        #if DEBUG
         if let host = nonBlank(ProcessInfo.processInfo.environment["COPLANLY_EMULATOR_HOST"]) {
             return host
         }
@@ -137,6 +143,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") == nil {
             return "127.0.0.1"
         }
+        #endif
         return nil
     }
 

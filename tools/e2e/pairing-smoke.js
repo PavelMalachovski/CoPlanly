@@ -132,7 +132,7 @@ async function writeInvitation(inviter) {
       code,
       fromUserId: inviter.uid,
       fromUserName: inviter.name,
-      fromUserEmail: inviter.email,
+      fromUserEmail: '',
       toEmail: '',
       status: 'pending',
       createdAt: now,

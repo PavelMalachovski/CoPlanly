@@ -2139,7 +2139,9 @@ iosApp/    — the iPhone app (MON-24 phase 3, part A, November 2026): an Xcode 
              the icon, the XCUITest walk (CoPlanlyUITests/) and CI's simulator script
              (scripts/simulator.sh). Links Shared and the Firebase iOS SDK 11.8.0 and Google
              Sign-In 9.2.0 through Swift Package Manager. No GoogleService-Info.plist is
-             committed: without one it runs against the Firebase emulators. Since phase 4 part C
+             committed: without one a Debug build runs against the Firebase emulators, and a
+             Release build is refused at build time and never falls back to them (security
+             audit, December 2026; AppDelegate.emulatorHost). Since phase 4 part C
              it also holds the Notification Service Extension (CoPlanlyNotifications/: one Swift
              file that words each push through PushWording, embedded in the app) and
              PushTokenBridge (Firebase Messaging's token behind a Kotlin interface). Since part D
@@ -3119,7 +3121,8 @@ stay in the app (the first runs over the device's real credential store), so `to
 `AndroidAppLanguages`; `SystemDefaultRelaunch` stays with it. **Then pairing's and onboarding's
 screens** (slice 11f): `presentation/pairing/`'s `PairingScreen`, `InvitationView` (public for
 `InvitationViewTest` and the screenshots), `PairingLink.kt` and `components/` (`InviteCodeCard`,
-`IncomingInviteCard`, `PairedPartnerCard`, `CodeEntryField`), and `onboarding/OnboardingScreen.kt`.
+`PairedPartnerCard`, `CodeEntryField`; `IncomingInviteCard` was deleted in the December 2026
+security audit, with the e-mailed invitations it listed), and `onboarding/OnboardingScreen.kt`.
 `pairingLinkFor(code, web)` takes the build's choice as an argument now (the screen reads it from
 `AppBuildValues.pairingWebLink`), and the app's `pairing/BuildPairingLink.kt` keeps the one-argument
 `pairingLinkFor(code)` over `BuildConfig.PAIRING_WEB_LINK` for `AndroidInviteQrCodes` and the tests,
@@ -3953,7 +3956,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     parents in different time zones agree
     on what a mark means and on when a message was sent. The Firestore field keeps its name
     (`timestamp`) and the read path still accepts a legacy ISO string, so a co-parent on an
-    older build stays readable. Deliberately *not* changed: `Event`, `Expense`, `Budget`
+    older build stays readable. A new message must carry it as a number, at most five minutes
+    ahead of the server's clock and thirty days behind it (`firestore.rules`, security audit,
+    December 2026): a back-dated message would otherwise sort into the record before what it
+    answers. A message id starting `srv_` is the server's alone, as in `notification_queue`. Deliberately *not* changed: `Event`, `Expense`, `Budget`
     and `ChildInfo` dates, where a naive local time is often the right model — whether a
     custody handover follows the child's zone or the viewer's is an unmade product
     decision, not an oversight. **`CustodyModelEntity.lastModifiedAtMillis` made the same move
@@ -4999,6 +5005,15 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       `redeem_attempts/{uid}` (closed to clients, deleted with the account) and refuse an account
       past ten in an hour with `resource-exhausted`, `too-many-attempts`. Only a `not-found` counts:
       a real code refused for another reason was a hit. A new redeem callable goes through it too.
+      **The check and the count are one step** (security audit, December 2026): each redeem
+      reserves its attempt (`pending`) in a transaction before it runs and settles it after, so a
+      burst of parallel calls cannot all pass the check; a reservation that cannot be written
+      refuses (`unavailable`, `busy`), and a settle that fails leaves the attempt counted.
+    - **An invitation carries no e-mail address** (security audit, December 2026). The create rule
+      requires `toEmail` blank and the sender's `fromUserEmail` blank or their own verified
+      address, every client writes it blank, and the pairing screen lists no invitations addressed
+      to an e-mail (`PairingState`'s `incoming` is always empty). A code is how an invitation
+      travels; don't bring back an e-mailed one, which named its addressee to whoever wrote it.
     - **A preview that says nothing still asks.** `PairingError.Unknown` — a backend without the
       callable (a `NOT_FOUND` with no reason, which `PairingFunctions.previewInvitation` tells apart
       from a missing invitation) or its rate limit — opens the old nameless dialog and lets the
@@ -6034,7 +6049,12 @@ whatever you were doing; a stale "known issue" costs more than a missing one.
     rather than `allow read` so no list query can ever be issued, and with
     `lastModifiedBy == request.auth.uid` required on create and update — the change banner
     suppresses a reader's own uid, so an unvalidated author field lets either parent
-    overwrite the shared schedule without the other being told). Do not resurrect the
+    overwrite the shared schedule without the other being told). Since the security audit of
+    December 2026 a proposal written or changed must name its writer (`proposedBy`), a recorded
+    decision must be the writer's answer to the other parent's proposal as it stood, clearing it
+    (`custodyProposalTruthful`; `splitDecisionTruthful` holds `family_settings` to the same), and
+    neither document can be deleted by a client — a deleted schedule or split took the agreed
+    history with it. Do not resurrect the
     `custody_schedules` block just because the Room table name is still there.
 - `strings.xml` is **no longer gitignored** (older docs/audit §2.1 claim otherwise —
   stale). No secrets live in resources, and none in the APK at all: since SEC-1 the Google

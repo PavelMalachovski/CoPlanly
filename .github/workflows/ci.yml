@@ -1717,6 +1717,15 @@ jobs:
       - name: Check locale completeness, format arguments and push types
         run: node tools/check-invariants.js
 
+      # The committed gradle-wrapper.jar is one Gradle published (security audit, December 2026):
+      # every Gradle job runs it, and a swapped binary is not reviewable in a diff. setup-gradle
+      # validates it too, but only in the jobs that run Gradle, which a path gate may skip; this
+      # job runs on every pull request. The distribution it downloads is pinned by
+      # `distributionSha256Sum` in gradle-wrapper.properties.
+      - name: Validate the Gradle wrapper
+        if: always()
+        uses: gradle/actions/wrapper-validation@v4
+
       # Every feature two phones share — a Firestore collection in firestore.rules, a Storage
       # prefix in storage.rules, a push type in PushPayload.kt, a callable or HTTPS function in
       # functions/ — names the two-parent e2e test that covers it in tools/e2e/coverage.json, or

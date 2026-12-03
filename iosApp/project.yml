@@ -71,6 +71,17 @@ targets:
       - target: CoPlanlyWidget
         embed: true
     preBuildScripts:
+      # A Release build needs the real Firebase configuration (security audit, December 2026): the
+      # emulator fallback is Debug-only (AppDelegate.emulatorHost), so a Release without the file
+      # would launch into a Firebase that cannot start. Refused here, as Android refuses a signed
+      # release without google-services.json.
+      - name: Refuse a Release build without GoogleService-Info.plist
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Release" ] && [ ! -f "${SRCROOT}/CoPlanly/GoogleService-Info.plist" ]; then
+            echo "error: a Release build needs CoPlanly/GoogleService-Info.plist (never committed)."
+            exit 1
+          fi
       # Builds `Shared` for the configuration and simulator or device Xcode is building, into
       # shared-ui/build/xcode-frameworks/<configuration>/<sdk>, which FRAMEWORK_SEARCH_PATHS names.
       - name: Build the Shared framework (Gradle)

@@ -49,7 +49,9 @@ sealed interface PairingState {
      * No co-parent linked.
      *
      * @property activeInvite This user's own outstanding invite, if any
-     * @property incoming Invitations addressed to this user's email
+     * @property incoming Invitations addressed to this user's email. Always empty since the security
+     *   audit of December 2026: nothing lists them any more, and a code is redeemed through the
+     *   preview that names its inviter.
      */
     data class NotPaired(
         val activeInvite: PairingInvite? = null,
@@ -75,7 +77,8 @@ sealed interface PairingState {
      * @property partner The co-parent the server's link names; see above for why that is not
      *   always the family on screen.
      * @property activeInvite This user's own outstanding invite, if any.
-     * @property incoming Invitations addressed to this user's email.
+     * @property incoming Invitations addressed to this user's email. Always empty since the security
+     *   audit of December 2026 (see [NotPaired]).
      */
     data class Paired(
         val partner: PartnerSummary,

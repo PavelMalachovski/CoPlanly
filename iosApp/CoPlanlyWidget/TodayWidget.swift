@@ -17,7 +17,11 @@ struct TodayWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TodayProvider()) { entry in
+            // Whose day it is, the handover and today's event titles are the family's: WidgetKit
+            // redacts the whole card while the phone is locked, where StandBy and the Lock
+            // Screen's Today View would otherwise show it (security audit, December 2026).
             TodayWidgetView(entry: entry)
+                .privacySensitive()
         }
         .configurationDisplayName(Text("widget_display_name"))
         .description(Text("widget_description"))

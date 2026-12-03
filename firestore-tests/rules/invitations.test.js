@@ -32,7 +32,7 @@ function inviteDoc(overrides) {
     fromUserId: ALICE,
     fromUserName: 'Alice',
     fromUserEmail: ALICE_EMAIL,
-    toEmail: BOB_EMAIL,
+    toEmail: '',
     status: 'pending',
     createdAt: 1754000000000,
     // A day ahead, as the app writes it: the rules refuse an expiry more than eight days out.
@@ -70,9 +70,12 @@ describe('Part 1d: invitations', () => {
       await assertSucceeds(db.doc('invitations/invite-1').set(inviteDoc({toEmail: ''})));
     });
 
-    it('allows the inviter to mint an email invite', async () => {
+    it('denies an invitation addressed to an e-mail, which arrived unasked beside a one-tap Accept', async () => {
+      // Security audit, December 2026: an older build lists invitations addressed to its own
+      // address and accepts one with a tap, under a name the sender chose.
       const db = asUser(env, ALICE, ALICE_EMAIL);
-      await assertSucceeds(db.doc('invitations/invite-1').set(inviteDoc({})));
+      await assertFails(db.doc('invitations/invite-1').set(inviteDoc({toEmail: BOB_EMAIL})));
+      await assertFails(db.doc('invitations/invite-1').set(inviteDoc({toEmail: BOB_EMAIL, fromUserEmail: ''})));
     });
 
     it('denies minting an invite on somebody else behalf', async () => {
@@ -125,15 +128,30 @@ describe('Part 1d: invitations', () => {
 
     it('denies a sender address when the account has none', async () => {
       const db = env.authenticatedContext(ALICE, {}).firestore();
-      await assertFails(db.doc('invitations/invite-1').set(inviteDoc({fromUserEmail: CAROL_EMAIL, toEmail: ''})));
+      await assertFails(db.doc('invitations/invite-1').set(inviteDoc({fromUserEmail: CAROL_EMAIL})));
     });
 
-    it('allows a blank sender address, and the sender\'s own unverified one', async () => {
+    it('denies a sender address the token carries unverified', async () => {
+      // Security audit, December 2026: an e-mail/password account registered with somebody
+      // else's address carries it in its token at once, unverified. "The caller's own address"
+      // alone let that account send as them.
+      const unverified = env.authenticatedContext(CAROL, {email: ALICE_EMAIL}).firestore();
+      await assertFails(unverified.doc('invitations/invite-1').set(
+          inviteDoc({fromUserId: CAROL, fromUserEmail: ALICE_EMAIL})));
+      const explicitlyUnverified = env.authenticatedContext(
+          CAROL, {email: ALICE_EMAIL, email_verified: false}).firestore();
+      await assertFails(explicitlyUnverified.doc('invitations/invite-1').set(
+          inviteDoc({fromUserId: CAROL, fromUserEmail: ALICE_EMAIL})));
+    });
+
+    it('allows a blank sender address from any account, and the sender\'s own verified one', async () => {
       const unverified = env.authenticatedContext(ALICE, {email: ALICE_EMAIL}).firestore();
-      await assertSucceeds(unverified.doc('invitations/invite-1').set(inviteDoc({toEmail: ''})));
+      await assertSucceeds(unverified.doc('invitations/invite-1').set(inviteDoc({fromUserEmail: ''})));
       const noEmail = env.authenticatedContext(ALICE, {}).firestore();
       await assertSucceeds(noEmail.doc('invitations/invite-2').set(
-          inviteDoc({id: 'invite-2', fromUserEmail: '', toEmail: ''})));
+          inviteDoc({id: 'invite-2', fromUserEmail: ''})));
+      const verified = asUser(env, ALICE, ALICE_EMAIL);
+      await assertSucceeds(verified.doc('invitations/invite-3').set(inviteDoc({id: 'invite-3'})));
     });
 
     it('denies a sender name longer than any profile name or address', async () => {
@@ -152,7 +170,8 @@ describe('Part 1d: invitations', () => {
 
   describe('read', () => {
     beforeEach(async () => {
-      await seed(env, {'invitations/invite-1': inviteDoc({})});
+      // An older build's e-mail invitation: still readable by the address it names.
+      await seed(env, {'invitations/invite-1': inviteDoc({toEmail: BOB_EMAIL})});
     });
 
     it('allows the inviter', async () => {
@@ -193,7 +212,7 @@ describe('Part 1d: invitations', () => {
 
   describe('update', () => {
     beforeEach(async () => {
-      await seed(env, {'invitations/invite-1': inviteDoc({})});
+      await seed(env, {'invitations/invite-1': inviteDoc({toEmail: BOB_EMAIL})});
     });
 
     it('lets the inviter withdraw their invite', async () => {
@@ -227,7 +246,8 @@ describe('Part 1d: invitations', () => {
     });
 
     it('denies re-cancelling an already cancelled invite', async () => {
-      await seed(env, {'invitations/invite-2': inviteDoc({id: 'invite-2', status: 'cancelled'})});
+      await seed(env, {'invitations/invite-2':
+          inviteDoc({id: 'invite-2', status: 'cancelled', toEmail: BOB_EMAIL})});
       await assertFails(asUser(env, ALICE, ALICE_EMAIL)
           .doc('invitations/invite-2').update({status: 'cancelled'}));
     });

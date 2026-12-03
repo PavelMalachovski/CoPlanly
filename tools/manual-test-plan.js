@@ -383,6 +383,13 @@ const RULES = [
       'S/values*/calendar_strings.xml', 'S/values*/home_requests_strings.xml'],
   },
   {
+    sections: ['3.49'],
+    why: 'the December 2026 security hardening: the activities\' task affinity, the iPhone\'s emulator fallback, widget redaction and app-switcher cover, or the pairing screen without e-mailed invitations',
+    paths: ['app/src/main/AndroidManifest.xml', 'iosApp/CoPlanly/SceneDelegate.swift',
+      'iosApp/CoPlanly/AppDelegate.swift', 'iosApp/CoPlanlyWidget/**', 'iosApp/project.yml',
+      'K/presentation/pairing/PairingScreen.kt', 'K/data/repository/PairingRepositoryImpl.kt'],
+  },
+  {
     sections: ['3.48'],
     why: 'the month grid\'s bars across days, an event type\'s icon, a waiting event\'s hatch, an important event landing on edit, or Android\'s floating "+"',
     paths: ['K/presentation/calendar/PillSegment.kt', 'K/presentation/calendar/MonthCellPills.kt',

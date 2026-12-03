@@ -557,9 +557,15 @@ async function sweepReceiptsImpl(db, nowMillis, toTimestamp) {
 }
 
 /**
- * The caller's address for rate limiting, from the callable's raw request. Best-effort: behind
- * Google's front end `req.ip` is the client, and a missing value falls into one shared bucket
- * rather than an unlimited one.
+ * The caller's address for rate limiting, from the callable's raw request, and a missing value
+ * falls into one shared bucket rather than an unlimited one.
+ *
+ * **The last `X-Forwarded-For` hop, never the first** (security audit, December 2026). Google's
+ * front end *appends* the address it received the request from, and whatever the client sent in
+ * the header stays in front of it; the runtime's Express trusts the proxy, so `req.ip` is that
+ * left-most, client-written entry. Keyed on it, a caller who sent a fresh header each time got a
+ * fresh bucket every time — and grew the limiter's map with each one. `req.ip` is used only when
+ * no header arrived at all (the emulator).
  *
  * @param {?Object} context The `onCall` context.
  * @return {string} The key.
@@ -567,8 +573,11 @@ async function sweepReceiptsImpl(db, nowMillis, toTimestamp) {
 function clientKey(context) {
   const req = context && context.rawRequest;
   const forwarded = req && req.headers && req.headers['x-forwarded-for'];
-  const first = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '';
-  return (req && req.ip) || first || 'unknown';
+  if (typeof forwarded === 'string') {
+    const hops = forwarded.split(',').map((hop) => hop.trim()).filter((hop) => hop !== '');
+    if (hops.length > 0) return hops[hops.length - 1];
+  }
+  return (req && req.ip) || 'unknown';
 }
 
 module.exports = {
