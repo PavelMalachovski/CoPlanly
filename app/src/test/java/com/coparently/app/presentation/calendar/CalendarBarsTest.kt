@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -20,6 +21,7 @@ import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.presentation.calendar.components.CalendarHeaderActions
 import com.coparently.app.presentation.calendar.components.CalendarHeaderState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
+import com.coparently.app.presentation.calendar.components.MonthBarFilters
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
 import com.coparently.app.presentation.calendar.components.SwapSelectionBarActions
@@ -254,8 +256,7 @@ class CalendarBarsTest : PushedBarsHarness() {
                 viewMode = CalendarViewMode.MONTH,
                 onViewModeChange = { clicks += "view $it" },
                 onToday = {},
-                onFilters = { clicks += "filters" },
-                filtersActive = filtersActive,
+                filters = MonthBarFilters(active = filtersActive, onOpen = { clicks += "filters" }),
                 onSwapDays = {},
                 onAddEvent = {}
             )

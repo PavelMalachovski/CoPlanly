@@ -74,11 +74,9 @@ import org.jetbrains.compose.resources.stringResource
  * @param onViewModeChange Called with the view picked, or null to draw no control (while days are
  *   chosen for a swap, which only Month view shows)
  * @param onToday Brings the calendar back to today
- * @param onFilters Opens the filters ([EventTypeFilterSheet]), or null to draw no button (while days
- *   are chosen for a swap). Beside the view's button since 3 December 2026 (tester notes: "put the
- *   filter by the Month button"); it was a row of the header's "?" sheet.
- * @param filtersActive Whether a filter narrows the calendar, which the filter button then marks
- *   with a dot
+ * @param filters The filters' button beside the view's, or null to draw none (while days are chosen
+ *   for a swap). There since 3 December 2026 (tester notes: "put the filter by the Month button");
+ *   it was a row of the header's "?" sheet.
  * @param onSwapDays Opens the day swap's selection, or null to draw no "⇄" (outside Month view,
  *   while days are chosen, without a family schedule)
  * @param onAddEvent Opens the new-event form, or null to draw no "+" (while days are chosen for a
@@ -96,8 +94,7 @@ fun CalendarMonthBar(
     viewMode: CalendarViewMode,
     onViewModeChange: ((CalendarViewMode) -> Unit)?,
     onToday: () -> Unit,
-    onFilters: (() -> Unit)? = null,
-    filtersActive: Boolean = false,
+    filters: MonthBarFilters? = null,
     onSwapDays: (() -> Unit)? = null,
     onAddEvent: (() -> Unit)? = null
 ) {
@@ -107,7 +104,7 @@ fun CalendarMonthBar(
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        if (onViewModeChange != null || onFilters != null) {
+        if (onViewModeChange != null || filters != null) {
             // At least Spacing.S before the actions: the gap counts in the row's measure, so they go
             // under the control rather than touching it when both only just fit (German at 200 %).
             Row(
@@ -116,7 +113,7 @@ fun CalendarMonthBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 onViewModeChange?.let { ViewModeControl(viewMode = viewMode, onViewModeChange = it) }
-                onFilters?.let { FiltersButton(active = filtersActive, onClick = it) }
+                filters?.let { FiltersButton(active = it.active, onClick = it.onOpen) }
             }
         }
         Row(
@@ -127,6 +124,14 @@ fun CalendarMonthBar(
         }
     }
 }
+
+/**
+ * The filters' button in [CalendarMonthBar].
+ *
+ * @property active Whether a filter narrows the calendar, which the button marks with a dot
+ * @property onOpen Opens the filter sheet ([EventTypeFilterSheet])
+ */
+data class MonthBarFilters(val active: Boolean, val onOpen: () -> Unit)
 
 /**
  * The filters' button, beside the view's: a funnel, with a dot while a filter narrows the calendar

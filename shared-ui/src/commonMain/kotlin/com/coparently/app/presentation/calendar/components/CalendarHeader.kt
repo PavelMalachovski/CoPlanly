@@ -53,9 +53,8 @@ import org.jetbrains.compose.resources.stringResource
  * It replaced the redesign's three rows (the wordmark, "Your family calendar", the Month/Week/Day
  * control with Filters): the heading lines went to Home
  * ([com.coparently.app.presentation.common.HeadingLines]), the view control to the grid card's bar
- * ([CalendarMonthBar]), Filters into the "?" sheet ([CalendarLegendSheet]) and, since 3 December 2026, beside the view's
- * button, and the member strip
- * over the grid became the avatars here.
+ * ([CalendarMonthBar]), Filters into the "?" sheet ([CalendarLegendSheet]) and, since 3 December
+ * 2026, beside the view's button, and the member strip over the grid became the avatars here.
  *
  * One row at every font scale, in [AppHeaderRow] with Home's, so the avatars and the gear stand still
  * between the two tabs (owner, 24 November 2026; from font scale 1.3 they used to take a line under
@@ -184,7 +183,10 @@ private fun MonthTitle(date: LocalDate, onJumpToDate: () -> Unit, modifier: Modi
     }
 }
 
-/** "?": opens "What the colours mean". Filters left it for a button beside the view's (3 December 2026). */
+/**
+ * "?": opens "What the colours mean". Filters left it for a button beside the view's (3 December
+ * 2026).
+ */
 @Composable
 private fun LegendButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {

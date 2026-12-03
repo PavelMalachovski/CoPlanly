@@ -61,6 +61,7 @@ import com.coparently.app.presentation.calendar.components.CalendarHeaderState
 import com.coparently.app.presentation.calendar.components.CalendarLegendSheet
 import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
+import com.coparently.app.presentation.calendar.components.MonthBarFilters
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
@@ -916,8 +917,8 @@ fun CalendarScreen(
                             onToday = showToday,
                             // Beside the view's button (tester notes, 3 December 2026); not while days
                             // are chosen, when the grid shows the family schedule alone.
-                            onFilters = { showTypeFilters = true }.takeUnless { swapHeaderShown },
-                            filtersActive = filtersActive,
+                            filters = MonthBarFilters(active = filtersActive, onOpen = { showTypeFilters = true })
+                                .takeUnless { swapHeaderShown },
                             // The visible way into a swap (SW-1): the long press alone was found by
                             // nobody. Month only, where the grid can show the chosen days; in the bar
                             // since 12 November 2026, so the legend keeps one line.

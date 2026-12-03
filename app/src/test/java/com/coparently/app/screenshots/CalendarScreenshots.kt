@@ -22,6 +22,7 @@ import com.coparently.app.presentation.calendar.components.CalendarHeaderState
 import com.coparently.app.presentation.calendar.components.CalendarLegendContent
 import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
+import com.coparently.app.presentation.calendar.components.MonthBarFilters
 import com.coparently.app.presentation.calendar.components.ChangeRequestBanner
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.CustodyLegend
@@ -97,8 +98,7 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
                 viewMode = CalendarViewMode.MONTH,
                 onViewModeChange = {},
                 onToday = {},
-                onFilters = {},
-                filtersActive = true,
+                filters = MonthBarFilters(active = true, onOpen = {}),
                 onSwapDays = {},
                 onAddEvent = {}
             )

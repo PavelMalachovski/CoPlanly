@@ -2,8 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
-    <ID>ArgumentListWrapping:PillSegmentTest.kt$PillSegmentTest$(segmentOn(trip, date), slot, edge, startPadding = 5f, endPadding = 4f)</ID>
-    <ID>ArgumentListWrapping:PillSegmentTest.kt$PillSegmentTest$(trip, date)</ID>
     <ID>ComplexCondition:DayWeekView.kt$onDragDrop != null &amp;&amp; draggable &amp;&amp; columnWidthPx &gt; 0f &amp;&amp; hourHeightPx &gt; 0f</ID>
     <ID>ComplexCondition:DayWeekView.kt$showTime &amp;&amp; totalMinutes &gt;= 45 || isResizingStart || isResizingEnd</ID>
     <ID>CyclomaticComplexMethod:ActivityFallbackText.kt$ActivityFallbackText$fun of(announcement: ActivityAnnouncement): String</ID>
@@ -41,7 +39,6 @@
     <ID>LongParameterList:AddEditEventScreen.kt$( eventId: String?, initialDate: LocalDate? = null, initialHour: Int? = null, onSave: () -&gt; Unit, onCancel: () -&gt; Unit, onRequestChange: ((String) -&gt; Unit)? = null, viewModel: EventViewModel = koinViewModel(), friendViewModel: com.coparently.app.presentation.friends.FriendViewModel = koinViewModel() )</ID>
     <ID>LongParameterList:AddExpenseScreen.kt$( agreedRatio: SplitRatio, shared: Boolean, onSharedChange: (Boolean) -&gt; Unit, overrideMomPercent: Int?, onOverrideChange: (Int?) -&gt; Unit, enabled: Boolean )</ID>
     <ID>LongParameterList:CalendarFilters.kt$( allEventTypes: List&lt;String&gt;, hiddenEventTypes: Set&lt;String&gt;, showHolidays: Boolean, parentFilter: ParentFilter, parentNames: ParentNames, friendName: String?, onParentFilterChange: (ParentFilter) -&gt; Unit, onToggleType: (String) -&gt; Unit, onAddCustomType: (name: String, icon: String?) -&gt; Unit, onShowHolidaysChange: (Boolean) -&gt; Unit, onDismiss: () -&gt; Unit, sheetState: SheetState )</ID>
-    <ID>LongParameterList:CalendarMonthBar.kt$( viewMode: CalendarViewMode, onViewModeChange: ((CalendarViewMode) -&gt; Unit)?, onToday: () -&gt; Unit, onFilters: (() -&gt; Unit)? = null, filtersActive: Boolean = false, onSwapDays: (() -&gt; Unit)? = null, onAddEvent: (() -&gt; Unit)? = null )</ID>
     <ID>LongParameterList:ExpenseAnalytics.kt$( title: String, titleColor: androidx.compose.ui.graphics.Color, expenses: List&lt;Expense&gt;, currency: String, modifier: Modifier = Modifier, photoUrl: String? = null )</ID>
     <ID>LongParameterList:MessagesList.kt$( message: Message, isCurrentUser: Boolean, startsGroup: Boolean = true, endsGroup: Boolean = true, onEventLinkClick: ((String) -&gt; Unit)? = null, onOpenInbox: (() -&gt; Unit)? = null, onRetryFailed: (() -&gt; Unit)? = null )</ID>
     <ID>LongParameterList:ParentLabels.kt$( slot: String, me: NamedParent?, coParent: NamedParent?, youFallback: String, coParentFallback: String, unknownFallback: String )</ID>
@@ -122,12 +119,8 @@
     <ID>MatchingDeclarationName:Color.kt$CoPlanlyColors</ID>
     <ID>MatchingDeclarationName:WindowSize.kt$Dimensions</ID>
     <ID>MaxLineLength:BrandHeaderScreenshots.kt$BrandHeaderScreenshots$*</ID>
-    <ID>MaxLineLength:CalendarHeader.kt$*</ID>
     <ID>MaxLineLength:DatabaseMigrations.kt$DatabaseMigrations.&lt;no name provided&gt;$"CREATE INDEX IF NOT EXISTS index_events_parentOwner_startDateTime ON events(parentOwner, startDateTime)"</ID>
-    <ID>MaxLineLength:PillSegmentTest.kt$PillSegmentTest$fun slice(date: LocalDate)</ID>
     <ID>MaximumLineLength:DatabaseMigrations.kt$DatabaseMigrations.&lt;no name provided&gt;$ </ID>
-    <ID>MaximumLineLength:PillSegmentTest.kt$PillSegmentTest$ </ID>
-    <ID>NoUnusedImports:CalendarPreviews.kt$com.coparently.app.presentation.calendar.CalendarPreviews.kt</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.foundation.layout.*</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.material3.*</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.runtime.*</ID>
@@ -158,7 +151,6 @@
     <ID>NoWildcardImports:SchoolInfoEditor.kt$import androidx.compose.foundation.layout.*</ID>
     <ID>NoWildcardImports:SchoolInfoEditor.kt$import androidx.compose.material3.*</ID>
     <ID>NoWildcardImports:SchoolInfoEditor.kt$import androidx.compose.runtime.*</ID>
-    <ID>ParameterListWrapping:PillSegmentTest.kt$PillSegmentTest$(date: LocalDate)</ID>
     <ID>ReturnCount:ActivityAnnouncement.kt$ActivityAnnouncement.Companion$fun fromMap(map: Map&lt;*, *&gt;?): ActivityAnnouncement?</ID>
     <ID>ReturnCount:CustodyDiffText.kt$@Composable fun custodyDiffDescription(diff: CustodyPatternDiff?, parentNames: ParentNames): String?</ID>
     <ID>ReturnCount:CustodyModelRepository.kt$CustodyModelRepository$private suspend fun decideProposal( transform: (SharedCustody, String, String, Long) -&gt; Result&lt;SharedCustody&gt; ): Result&lt;Unit&gt;</ID>

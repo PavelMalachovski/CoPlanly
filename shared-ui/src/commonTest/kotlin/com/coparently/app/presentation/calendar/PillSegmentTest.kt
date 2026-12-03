@@ -89,7 +89,8 @@ class PillSegmentTest {
         // Cells of 40 with 2 of padding a side: the segments are 42, 44, 44 and 42 wide.
         val slot = 40f
         val edge = 2f
-        fun slice(date: LocalDate) = barTitleSlice(segmentOn(trip, date), slot, edge, startPadding = 5f, endPadding = 4f)
+        fun slice(date: LocalDate) =
+            barTitleSlice(segmentOn(trip, date), slot, edge, startPadding = 5f, endPadding = 4f)
 
         val first = slice(LocalDate(2026, 12, 3))
         assertEquals(5f, first.x)
