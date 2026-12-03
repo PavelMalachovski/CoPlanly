@@ -490,6 +490,12 @@
     "aiAssist": {
       "exempt": "Calls a paid external model (Claude on Vertex AI) that no Firebase emulator provides, and is off until the owner configures it; one parent asks for a draft only they see, so no second phone is involved. functions/test/ai-assist.test.js covers the consent gate, the thread and pairing checks, the 20-message cap, the numbers-only summary, the quota and the no-text logging."
     },
+    "setBillingComp": {
+      "exempt": "Operator-only: puts an address on the family subscription's comp list; functions/test/billing-family.test.js covers what a comp changes."
+    },
+    "backfillFamilyBilling": {
+      "exempt": "Operator-only launch backfill of the families' trials; functions/test/billing-family.test.js covers it."
+    },
     "backfillRecordFamilyIds": {
       "exempt": "Operator-only maintenance callable, not a phone-to-phone feature; functions/test covers it."
     },
