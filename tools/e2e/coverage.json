@@ -493,9 +493,6 @@
     "setBillingComp": {
       "exempt": "Operator-only: puts an address on the family subscription's comp list; functions/test/billing-family.test.js covers what a comp changes."
     },
-    "backfillFamilyBilling": {
-      "exempt": "Operator-only launch backfill of the families' trials; functions/test/billing-family.test.js covers it."
-    },
     "backfillRecordFamilyIds": {
       "exempt": "Operator-only maintenance callable, not a phone-to-phone feature; functions/test covers it."
     },
