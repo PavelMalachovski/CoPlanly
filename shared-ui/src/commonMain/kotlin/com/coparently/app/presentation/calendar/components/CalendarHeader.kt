@@ -10,8 +10,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,7 +37,6 @@ import com.coparently.app.presentation.theme.LayoutConstants
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.presentation.theme.titleLargeEmphasized
 import com.coparently.app.resources.Res
-import com.coparently.app.resources.calendar_filters_hiding
 import com.coparently.app.resources.calendar_jump_to_date
 import com.coparently.app.resources.calendar_legend_title
 import com.coparently.app.utils.ReaderDateText
@@ -57,7 +53,8 @@ import org.jetbrains.compose.resources.stringResource
  * It replaced the redesign's three rows (the wordmark, "Your family calendar", the Month/Week/Day
  * control with Filters): the heading lines went to Home
  * ([com.coparently.app.presentation.common.HeadingLines]), the view control to the grid card's bar
- * ([CalendarMonthBar]), Filters into the "?" sheet ([CalendarLegendSheet]), and the member strip
+ * ([CalendarMonthBar]), Filters into the "?" sheet ([CalendarLegendSheet]) and, since 3 December 2026, beside the view's
+ * button, and the member strip
  * over the grid became the avatars here.
  *
  * One row at every font scale, in [AppHeaderRow] with Home's, so the avatars and the gear stand still
@@ -81,7 +78,7 @@ fun CalendarHeader(state: CalendarHeaderState, actions: CalendarHeaderActions) {
                     onJumpToDate = actions.onJumpToDate,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                LegendButton(filtersActive = state.filtersActive, onClick = actions.onLegend)
+                LegendButton(onClick = actions.onLegend)
             }
         },
         trailing = {
@@ -101,21 +98,18 @@ fun CalendarHeader(state: CalendarHeaderState, actions: CalendarHeaderActions) {
  *   selected day in Week and Day view
  * @property members Everyone the family cares for, the member filter's avatars; drawn from two on
  * @property selectedMembers The members the grid is narrowed to; none means everyone
- * @property filtersActive Whether a filter in the Filters sheet narrows the calendar, which "?" then
- *   marks with a dot, since Filters lives behind it
  */
 data class CalendarHeaderState(
     val month: LocalDate,
     val members: List<FamilyMember>,
-    val selectedMembers: List<FamilyMemberRef>,
-    val filtersActive: Boolean
+    val selectedMembers: List<FamilyMemberRef>
 )
 
 /**
  * What the calendar's header does.
  *
  * @property onJumpToDate Opens the date picker
- * @property onLegend Opens "What the colours mean", with the way to Filters under it
+ * @property onLegend Opens "What the colours mean"
  * @property onToggleMember Adds a member to the filter or takes them out of it
  * @property onSettings Opens Settings, or null to draw no gear
  */
@@ -134,13 +128,11 @@ data class CalendarHeaderActions(
  *   wash to explain, and the sheet says when it will
  * @property showContactWindows Whether the schedule has contact time, so its mark needs explaining
  * @property showPendingSwap Whether a day on screen waits for a swap's answer
- * @property filtersActive Whether a filter narrows the calendar, which the Filters row then says
  */
 data class CalendarLegendState(
     val hasSchedule: Boolean,
     val showContactWindows: Boolean,
-    val showPendingSwap: Boolean,
-    val filtersActive: Boolean
+    val showPendingSwap: Boolean
 )
 
 /**
@@ -192,25 +184,15 @@ private fun MonthTitle(date: LocalDate, onJumpToDate: () -> Unit, modifier: Modi
     }
 }
 
-/**
- * "?": opens "What the colours mean" and, under the legend, the way to Filters. A dot marks it
- * while a filter narrows the calendar, as the filled Filters button did before it moved there.
- */
+/** "?": opens "What the colours mean". Filters left it for a button beside the view's (3 December 2026). */
 @Composable
-private fun LegendButton(filtersActive: Boolean, onClick: () -> Unit) {
-    val label = stringResource(Res.string.calendar_legend_title)
-    val hiding = stringResource(Res.string.calendar_filters_hiding)
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.semantics { if (filtersActive) stateDescription = hiding }
-    ) {
-        BadgedBox(badge = { if (filtersActive) Badge() }) {
-            AppIcon(
-                imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+private fun LegendButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        AppIcon(
+            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+            contentDescription = stringResource(Res.string.calendar_legend_title),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

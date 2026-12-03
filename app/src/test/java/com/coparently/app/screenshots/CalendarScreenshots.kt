@@ -70,7 +70,7 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
 
     /**
      * The header's one row (calendar K1, November 2026): the month with its year, "?" with the dot
-     * an active filter gives it, the children's avatars as the member filter with Emma chosen, and
+     * an active filter gave it, the children's avatars as the member filter with Emma chosen, and
      * the gear.
      */
     @Test
@@ -80,14 +80,16 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
             state = CalendarHeaderState(
                 month = ScreenshotFixtures.MONTH.atDay(1).toKotlinLocalDate(),
                 members = members,
-                selectedMembers = listOf(members.first().ref),
-                filtersActive = true
+                selectedMembers = listOf(members.first().ref)
             ),
             actions = CalendarHeaderActions(onJumpToDate = {}, onLegend = {}, onToggleMember = {}, onSettings = {})
         )
     }
 
-    /** The grid in its white card: the M | W | D control, Today, "⇄" and "+", then the month. */
+    /**
+     * The grid in its white card: the view's button with the filters' funnel (its dot on), Today,
+     * "⇄" and "+", then the month.
+     */
     @Test
     fun gridCard() = snap("calendar_grid_card") {
         CalendarGridCard {
@@ -95,6 +97,8 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
                 viewMode = CalendarViewMode.MONTH,
                 onViewModeChange = {},
                 onToday = {},
+                onFilters = {},
+                filtersActive = true,
                 onSwapDays = {},
                 onAddEvent = {}
             )
@@ -102,18 +106,16 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
         }
     }
 
-    /** The header's "?" sheet: what the colours mean, and the Filters row while a filter is on. */
+    /** The header's "?" sheet: what the colours mean. */
     @Test
     fun legendSheet() = snap("calendar_legend_sheet") {
         CalendarLegendContent(
             state = CalendarLegendState(
                 hasSchedule = true,
                 showContactWindows = true,
-                showPendingSwap = true,
-                filtersActive = true
+                showPendingSwap = true
             ),
-            parentNames = ScreenshotFixtures.parentNames,
-            onFilters = {}
+            parentNames = ScreenshotFixtures.parentNames
         )
     }
 

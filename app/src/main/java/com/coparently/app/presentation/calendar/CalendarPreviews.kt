@@ -33,24 +33,7 @@ private fun CalendarHeaderTodayPreview() {
             state = CalendarHeaderState(
                 month = Clock.System.todayIn(TimeZone.currentSystemDefault()),
                 members = emptyList(),
-                selectedMembers = emptyList(),
-                filtersActive = false
-            ),
-            actions = CalendarHeaderActions(onJumpToDate = {}, onLegend = {}, onToggleMember = {}, onSettings = {})
-        )
-    }
-}
-
-@Preview(name = "Filters active", showBackground = true)
-@Composable
-private fun CalendarHeaderFiltersPreview() {
-    PreviewWrapper {
-        CalendarHeader(
-            state = CalendarHeaderState(
-                month = Clock.System.todayIn(TimeZone.currentSystemDefault()),
-                members = emptyList(),
-                selectedMembers = emptyList(),
-                filtersActive = true
+                selectedMembers = emptyList()
             ),
             actions = CalendarHeaderActions(onJumpToDate = {}, onLegend = {}, onToggleMember = {}, onSettings = {})
         )

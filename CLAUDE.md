@@ -239,9 +239,9 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    2026, owner review of the K1 board; `components/CalendarHeader.kt`). Left to right: the month on
    screen **always with its year** ("November 2026 ▾", the year lighter in `onSurfaceVariant`;
    `calendarMonthTitle`) where the wordmark used to be — a tap opens "Jump to date"; "?"
-   (`LegendButton`), which opens "What the colours mean" (`CalendarLegendSheet`: the
-   `CustodyLegend` and, under it, a Filters row into the unchanged filter sheet) and wears a dot
-   while a filter narrows the calendar, since Filters lives behind it; the children's and pets'
+   (`LegendButton`), which opens "What the colours mean" (`CalendarLegendSheet`, the
+   `CustodyLegend`; its Filters row and the dot it wore left for the grid card's bar on 3 December
+   2026); the children's and pets'
    avatars as **the member filter** and the gear (`FamilyAvatarsAndGear`, item 1, the same as Home's:
    the filter state the strip over the grid drove, toggles from two members as the strip was, three
    in sight and the rest scrolling, a 40 dp target each, a chosen one ringed in `primary`). **This reverses "the month
@@ -253,7 +253,9 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    every dp it gives up goes to the grid. **The grid card's bar** (`CalendarMonthBar` in
    `CalendarGridCard`) holds the view written out in full, "Month ▾", a button whose menu lists
    Month, Week and Day with the current one checked (owner, 24 November 2026; the "M | W | D" letters
-   before it read as initials; `ViewModeControl`, named "View: Month" for TalkBack), Today as an
+   before it read as initials; `ViewModeControl`, named "View: Month" for TalkBack), **the
+   filters' funnel beside it** (`FiltersButton`, tester notes, 3 December 2026: it was a row of the
+   "?" sheet, where nobody looked; a dot while a filter narrows the calendar), Today as an
    outlined **text**
    button — never an icon, which testers did not understand — the swap button and, on the iPhone,
    the "+" for a new event. **There are no arrows**: months page by swipe, and so do weeks and days.
@@ -293,8 +295,12 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    **An event of several days is one bar across the week row** (tester notes and owner decision, 2
    December 2026; `PillSegment.kt`, `BarSegment` in `MonthCellPills.kt`): a segment per cell on one
    line, square and reaching the tile's edge through the cell's padding where the event goes on
-   (`segmentOn`), rounded at its own ends, the title written on its first day and again on each
-   later Monday; bars come first in a cell, by first day, so a bar keeps its place
+   (`segmentOn`), rounded at its own ends. **The title runs along the bar** (tester notes, 3 December
+   2026: "let the name be written across the days"): it starts on the first day and again on each
+   later Monday, and each segment draws its own slice of the one line (`barTitleSlice`, which
+   knows every segment's width from its own cell's, since a week row's cells are equal), so it
+   ends in "…" only where the bar's days in that row are too short for it; a later day's slice is
+   hidden from TalkBack, the cell's description naming the event. Bars come first in a cell, by first day, so a bar keeps its place
    (`orderedForCell`). The tiles' 3 dp gap stays between segments; an event ending at midnight is
    not on that day (`lastDay`). **An event's title carries its type's icon** (owner: from the type,
    and a parent picks the icon of a type they add): an emoji in front of the title on month pills

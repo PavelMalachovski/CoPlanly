@@ -661,7 +661,7 @@ fun CalendarScreen(
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onAddEventClick(selectedDate ?: anchorDate, null)
     }
-    // Whether a filter in the Filters sheet narrows the calendar; "?" carries a dot while one does.
+    // Whether a filter in the Filters sheet narrows the calendar; the filter button carries a dot while one does.
     val filtersActive = parentFilter != ParentFilter.BOTH || hiddenEventTypes.isNotEmpty() || !showHolidays
 
     val customEventTypeIcons by calendarViewModel.customEventTypeIcons.collectAsState()
@@ -679,8 +679,7 @@ fun CalendarScreen(
                             // The member filter (FAM-3): the avatars stand for the strip that sat over
                             // the grid, and appear at two members as it did.
                             members = familyMembers,
-                            selectedMembers = activeMemberFilter,
-                            filtersActive = filtersActive
+                            selectedMembers = activeMemberFilter
                         ),
                         swapMonth = displayedMonth.takeIf { swapHeaderShown },
                         backStep = returnToMonth.takeIf { viewMode == CalendarViewMode.DAY && dayOpenedFromMonth }
@@ -915,6 +914,10 @@ fun CalendarScreen(
                             onViewModeChange = { mode: CalendarViewMode -> calendarViewModel.setViewMode(mode) }
                                 .takeUnless { swapHeaderShown },
                             onToday = showToday,
+                            // Beside the view's button (tester notes, 3 December 2026); not while days
+                            // are chosen, when the grid shows the family schedule alone.
+                            onFilters = { showTypeFilters = true }.takeUnless { swapHeaderShown },
+                            filtersActive = filtersActive,
                             // The visible way into a swap (SW-1): the long press alone was found by
                             // nobody. Month only, where the grid can show the chosen days; in the bar
                             // since 12 November 2026, so the legend keeps one line.
@@ -1178,22 +1181,16 @@ fun CalendarScreen(
         calendarViewModel.clearSwapSent()
     }
 
-    // "What the colours mean" (calendar K1): the legend that was a row of the grid card, and under
-    // it the way to the filters, which the header no longer has a button for.
+    // "What the colours mean" (calendar K1): the legend that was a row of the grid card.
     if (showLegend) {
         CalendarLegendSheet(
             state = CalendarLegendState(
                 hasSchedule = custodyModel != null,
                 showContactWindows = custodyModel?.contactWindows?.isNotEmpty() == true,
                 showPendingSwap = viewMode == CalendarViewMode.MONTH && grid.followsFamily &&
-                    pendingSwapTo.keys.any { it.yearMonth == displayedMonth },
-                filtersActive = filtersActive
+                    pendingSwapTo.keys.any { it.yearMonth == displayedMonth }
             ),
             parentNames = parentNames,
-            onFilters = {
-                showLegend = false
-                showTypeFilters = true
-            },
             onDismiss = { showLegend = false }
         )
     }
