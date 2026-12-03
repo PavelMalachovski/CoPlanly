@@ -861,6 +861,8 @@ async function acceptGuestInvitationImpl(db, acceptingUserId, acceptingEmail, re
           'permission-denied', 'The inviter cannot grant access to this record',
           {reason: 'inviter-not-entitled'});
     }
+    // Inviting a child's guest is a paid action of the record's family (spec §4).
+    if (recordFamily !== '') await assertFamilyEntitledImpl(db, recordFamily, Date.now());
 
     // Somebody who already reads this record gains nothing from a grant, and a co-parent who
     // took one would gain a trap: they would sit in `guests` while also being a parent in
@@ -1221,6 +1223,8 @@ async function acceptCalendarFriendInvitationImpl(db, acceptingUserId, accepting
     }
     familyParents = [invite.fromUserId, partnerId].sort();
     familyId = custodyModelKey(invite.fromUserId, partnerId);
+    // Admitting a family friend is a paid action of the family (spec §4).
+    await assertFamilyEntitledImpl(db, familyId, Date.now());
 
     // A per-person grant from before L-5 over *another* family moves to its own per-family id,
     // unless a grant already stands there; one over this same family is simply superseded by the
@@ -1471,6 +1475,8 @@ async function acceptProfessionalInvitationImpl(
 
   const familyId = custodyModelKey(invite.fromUserId, partnerId);
   const familyParents = [invite.fromUserId, partnerId].sort();
+  // Admitting a professional is a paid action of the family (spec §4).
+  await assertFamilyEntitledImpl(db, familyId, now);
   const inviterRef = db.collection('users').doc(invite.fromUserId);
   const partnerRef = db.collection('users').doc(partnerId);
   const familyRef = db.collection('families').doc(familyId);
@@ -3938,6 +3944,42 @@ async function billingCompChangedImpl(db, email, deps) {
 }
 
 exports.billingCompChangedImpl = billingCompChangedImpl;
+
+/**
+ * Refuses a paid action for a locked family (spec §8): a live family whose trial is over, with no
+ * comp and no entitling subscription. Passes while billing is off, for an ended family (whose
+ * records stay readable and exportable for free) and for a family with no billing document yet
+ * (the phone fails open in the same case).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} familyId The family the action is in.
+ * @param {number} nowMillis The clock.
+ * @return {!Promise<void>} Resolves when the action may go ahead.
+ */
+async function assertFamilyEntitledImpl(db, familyId, nowMillis) {
+  if (!billingEnabled() || typeof familyId !== 'string' || !familyId) return;
+  const [family, billingSnap] = await Promise.all([
+    db.collection('families').doc(familyId).get(),
+    db.collection('family_billing').doc(familyId).get(),
+  ]);
+  if (!family.exists || !billingSnap.exists) return;
+  const d = billingSnap.data() || {};
+  const sub = d.subscription && typeof d.subscription === 'object' ? {
+    state: d.subscription.state,
+    expiresAtMillis: billing.millisOf(d.subscription.expiresAt),
+  } : null;
+  const state = billing.evaluate({
+    trialEndsAtMillis: billing.millisOf(d.trialEndsAt),
+    comped: d.comped === true,
+    subscription: sub,
+  }, true, nowMillis);
+  if (!billing.isOpen(state)) {
+    throw new functions.https.HttpsError('failed-precondition', 'Subscription required',
+        {reason: 'subscription-required'});
+  }
+}
+
+exports.assertFamilyEntitledImpl = assertFamilyEntitledImpl;
 
 /**
  * Launch backfill (operator only): every family formed before billing went live starts its
@@ -6615,6 +6657,7 @@ async function createCalendarFeedImpl(db, callerUid, familyId, locale, nowMillis
     throw new functions.https.HttpsError(
         'permission-denied', 'Not a parent in this family', {reason: 'not-in-family'});
   }
+  await assertFamilyEntitledImpl(db, familyId, nowMillis);
   const owned = await db.collection(calendarFeed.FEED_COLLECTION)
       .where('ownerUid', '==', callerUid).get();
   const liveCount = owned.docs.filter((doc) => !calendarFeedExpired(doc.data(), nowMillis)).length;
@@ -6908,6 +6951,26 @@ async function asCallable(run) {
 }
 
 /**
+ * Reserves an export's record id once the family may make one: a live family's export is a paid
+ * action, an ended family's or a departed thread's is free (it names no live family).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The caller.
+ * @param {*} data The callable's data.
+ * @param {!Object} deps The receipts' deps.
+ * @return {!Promise<{recordId: string}>} The reservation.
+ */
+async function reserveExportGatedImpl(db, uid, data, deps) {
+  const familyId = data && typeof data.familyId === 'string' ? data.familyId : '';
+  if (familyId && familyId.split('__').includes(uid)) {
+    await assertFamilyEntitledImpl(db, familyId, Date.now());
+  }
+  return asCallable(() => exportReceipts.reserveImpl(db, uid, data, deps));
+}
+
+exports.reserveExportGatedImpl = reserveExportGatedImpl;
+
+/**
  * Mints the record id an export prints on its face, before the file is rendered. Signed-in
  * parents only. See `export-receipts.js` for why the id comes first.
  */
@@ -6921,8 +6984,7 @@ exports.reserveExportRecordId = regional
         throw new functions.https.HttpsError('resource-exhausted', 'Too many exports',
             {reason: 'rate-limited'});
       }
-      return asCallable(() => exportReceipts.reserveImpl(
-          admin.firestore(), context.auth.uid, data, receiptDeps));
+      return reserveExportGatedImpl(admin.firestore(), context.auth.uid, data, receiptDeps);
     });
 
 /**
@@ -6979,6 +7041,7 @@ exports.aiAssist = regional
           config,
           provider: aiProvider,
           partnersOf,
+          assertEntitled: (familyId) => assertFamilyEntitledImpl(admin.firestore(), familyId, Date.now()),
         });
       } catch (err) {
         if (err instanceof aiAssist.AiAssistError) {

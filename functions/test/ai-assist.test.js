@@ -222,7 +222,8 @@ function stats(overrides) {
 }
 
 const summary = (overrides, statsOverrides) => Object.assign(
-    {task: 'monthSummary', locale: 'de', month: '2026-08', stats: stats(statsOverrides)}, overrides || {});
+    {task: 'monthSummary', locale: 'de', month: '2026-08', familyId: THREAD, stats: stats(statsOverrides)},
+    overrides || {});
 
 /**
  * @param {!Object} outcome From [call].
@@ -512,7 +513,7 @@ describe('aiAssist — month summary', () => {
   });
 
   it('works for a parent who is not paired, since it reads no thread', async () => {
-    assert.ok((await call(fakeDb(family()), CAROL, summary())).result);
+    assert.ok((await call(fakeDb(family()), CAROL, summary({familyId: undefined}))).result);
   });
 
   it('accepts holiday fairness when present', () => {

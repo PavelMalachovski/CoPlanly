@@ -211,7 +211,7 @@ function hasAiConsent(profile) {
  * Validates the callable's input and returns the parts a task needs. Pure.
  *
  * @param {*} data The callable's `data`.
- * @return {!Object} `{task, locale, conversationId?, draftHint?, month?, stats?}`.
+ * @return {!Object} `{task, locale, conversationId?, draftHint?, month?, stats?, familyId?}`.
  * @throws {AiAssistError} `invalid-argument` / `ai-invalid-request` on anything else.
  */
 function validateRequest(data) {
@@ -239,8 +239,15 @@ function validateRequest(data) {
     if (typeof month !== 'string' || !/^(20[0-9]{2})-(0[1-9]|1[0-2])$/.test(month)) {
       invalid('month must be YYYY-MM');
     }
+    // The family the summary is about: the server checks its subscription (and that the caller
+    // is one of its two parents) before anything is sent to the model.
+    // Absent only for a parent with no co-parent, which [aiAssistImpl] checks against the profile.
+    const familyId = data.familyId === undefined || data.familyId === null ? '' : data.familyId;
+    if (typeof familyId !== 'string' || (familyId !== '' && !/^[A-Za-z0-9_-]{1,128}$/.test(familyId))) {
+      invalid('familyId must be a family id');
+    }
     const stats = validateMonthStats(month, data.stats);
-    return {task: 'monthSummary', locale, month, stats};
+    return {task: 'monthSummary', locale, month, stats, familyId};
   }
   invalid('task must be "reply" or "monthSummary"');
 }
@@ -788,7 +795,7 @@ function logOutcome(log, fields) {
  *
  * @param {?string} uid The caller's uid, or null when not signed in.
  * @param {*} data The callable's input.
- * @param {!Object} deps `{db, config, provider, partnersOf, now?, log?}`.
+ * @param {!Object} deps `{db, config, provider, partnersOf, assertEntitled?, now?, log?}`.
  * @return {!Promise<{text: string}>} The draft.
  * @throws {AiAssistError} On every refusal.
  */
@@ -814,6 +821,19 @@ async function aiAssistImpl(uid, data, deps) {
   if (!hasAiConsent(profile)) {
     throw new AiAssistError('failed-precondition', 'ai-consent-required', 'AI assist needs consent first');
   }
+
+  // The family subscription (paid actions): the reply's family is its thread, whose id is the
+  // family's; a summary names its family, which must be one of the caller's.
+  const familyId = request.task === 'reply' ? request.conversationId : request.familyId;
+  if (request.task === 'monthSummary') {
+    if (familyId === '' && typeof deps.partnersOf === 'function' && deps.partnersOf(profile).length > 0) {
+      invalid('familyId is required for a parent with a co-parent');
+    }
+    if (familyId !== '' && !familyId.split('__').includes(uid)) {
+      throw new AiAssistError('permission-denied', 'ai-not-a-participant', 'Not a parent of that family');
+    }
+  }
+  if (familyId !== '' && typeof deps.assertEntitled === 'function') await deps.assertEntitled(familyId);
 
   let prompt;
   if (request.task === 'reply') {

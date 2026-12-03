@@ -347,3 +347,21 @@ describe('unpair ends the family\'s professional grants', () => {
     assert.deepStrictEqual(Object.keys(db._docs.professional_grants), ['alice__carol__med']);
   });
 });
+
+describe('professional-invite and the family subscription', () => {
+  const saved = process.env.BILLING_ENABLED;
+  const LOCKED_BILLING = {members: ['alice', 'bob'], trialEndsAt: 1, comped: false, subscription: null};
+  after(() => {
+    if (saved === undefined) delete process.env.BILLING_ENABLED;
+    else process.env.BILLING_ENABLED = saved;
+  });
+
+  it('an invitation into a locked family is refused', async () => {
+    process.env.BILLING_ENABLED = 'true';
+    const myFunctions_ = require('../index');
+    const db = seeded({}, {family_billing: {alice__bob: LOCKED_BILLING}});
+    const call = myFunctions_.acceptProfessionalInvitationImpl(
+        db, 'med', '', {code: null, invitationId: 'inv1'}, NOW);
+    await assert.rejects(call, (err) => err.details && err.details.reason === 'subscription-required');
+  });
+});
