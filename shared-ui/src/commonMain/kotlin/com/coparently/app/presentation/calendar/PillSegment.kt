@@ -43,7 +43,8 @@ internal data class PillSegment(
 
 /**
  * Where a bar segment draws its slice of the title, which runs along all of the bar's days in the
- * week row as one line, skipping the tiles' gaps.
+ * week row as one line, passing under the tiles' [gap]s as the bar does: a letter over a gap loses a
+ * sliver rather than the word coming apart ("Summe r camp", the first screenshot of it).
  *
  * Every cell of a week row has the same [slot] (the width a cell's content takes), and a segment
  * reaches [edge] further on each side its event goes on, so the n-th segment's width is known in
@@ -56,13 +57,15 @@ internal fun barTitleSlice(
     segment: PillSegment,
     slot: Float,
     edge: Float,
+    gap: Float,
     startPadding: Float,
     endPadding: Float
 ): BarTitleSlice {
     fun widthOf(index: Int): Float =
         slot + (if (index > 0) edge else 0f) + (if (index < segment.daysInRow - 1) edge else 0f)
-    val before = (0 until segment.dayInRow).sumOf { widthOf(it).toDouble() }.toFloat()
-    val all = (0 until segment.daysInRow).sumOf { widthOf(it).toDouble() }.toFloat()
+    val before = (0 until segment.dayInRow).sumOf { widthOf(it).toDouble() }.toFloat() + gap * segment.dayInRow
+    val all = (0 until segment.daysInRow).sumOf { widthOf(it).toDouble() }.toFloat() +
+        gap * (segment.daysInRow - 1)
     return BarTitleSlice(x = startPadding - before, width = (all - startPadding - endPadding).coerceAtLeast(0f))
 }
 

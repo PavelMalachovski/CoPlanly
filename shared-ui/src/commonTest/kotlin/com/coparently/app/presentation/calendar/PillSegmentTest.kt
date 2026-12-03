@@ -86,17 +86,18 @@ class PillSegmentTest {
 
     @Test
     fun `the title runs along the bar's days - each segment drawing its slice`() {
-        // Cells of 40 with 2 of padding a side: the segments are 42, 44, 44 and 42 wide.
+        // Cells of 40 with 2 of padding a side, 3 between tiles: the segments are 42, 44, 44 and 42
+        // wide, and the title passes under the three gaps between them.
         val slot = 40f
         val edge = 2f
         fun slice(date: LocalDate) =
-            barTitleSlice(segmentOn(trip, date), slot, edge, startPadding = 5f, endPadding = 4f)
+            barTitleSlice(segmentOn(trip, date), slot, edge, gap = 3f, startPadding = 5f, endPadding = 4f)
 
         val first = slice(LocalDate(2026, 12, 3))
         assertEquals(5f, first.x)
-        assertEquals(42f + 44f + 44f + 42f - 5f - 4f, first.width)
-        assertEquals(5f - 42f, slice(LocalDate(2026, 12, 4)).x)
-        assertEquals(5f - 42f - 44f - 44f, slice(LocalDate(2026, 12, 6)).x)
+        assertEquals(42f + 44f + 44f + 42f + 3 * 3f - 5f - 4f, first.width)
+        assertEquals(5f - 42f - 3f, slice(LocalDate(2026, 12, 4)).x)
+        assertEquals(5f - 42f - 44f - 44f - 3 * 3f, slice(LocalDate(2026, 12, 6)).x)
         assertEquals(first.width, slice(LocalDate(2026, 12, 6)).width)
     }
 }

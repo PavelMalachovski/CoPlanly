@@ -203,6 +203,7 @@ private fun BarSegment(
                 segment = segment,
                 slot = constraints.maxWidth.toFloat(),
                 edge = edgeInset.toPx(),
+                gap = CELL_GAP.toPx(),
                 startPadding = (EVENT_PILL_MARK_WIDTH + Spacing.XXS).toPx(),
                 endPadding = PILL_END_PADDING.toPx()
             )
