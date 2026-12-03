@@ -16,6 +16,7 @@ import com.coparently.app.presentation.platform.StorePlan
 import com.coparently.app.presentation.platform.StorePlanId
 import com.coparently.app.resources.Res
 import com.coparently.app.resources.billing_error_wrong_account
+import com.coparently.app.resources.billing_payment_pending
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -124,6 +125,15 @@ class BillingViewModelTest {
         vm.purchase(FakeStore(), StorePlanId.MONTHLY)
         advanceUntilIdle()
         assertEquals(PurchaseUiState.Failed(UiText.Res(Res.string.billing_error_wrong_account)), vm.purchaseState.value)
+    }
+
+    @Test
+    fun aPendingPaymentIsNotShownAsActive() = runTest(dispatcher) {
+        coEvery { repository.verifyPlay("t1") } returns VerifyOutcome.Verified(SubscriptionState.PENDING)
+        val vm = viewModel()
+        vm.purchase(FakeStore(), StorePlanId.MONTHLY)
+        advanceUntilIdle()
+        assertEquals(PurchaseUiState.Failed(UiText.Res(Res.string.billing_payment_pending)), vm.purchaseState.value)
     }
 
     @Test

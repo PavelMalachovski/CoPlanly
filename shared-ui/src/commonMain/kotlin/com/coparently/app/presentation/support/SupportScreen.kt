@@ -105,7 +105,6 @@ import com.coparently.app.resources.support_unavailable
 import com.coparently.app.resources.support_waiting_title
 import com.coparently.app.resources.support_withdraw
 import com.coparently.app.utils.ReaderDateText
-import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.todayIn
@@ -113,6 +112,7 @@ import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 
 /**
  * Family → Money → Child support (25 October 2026, owner decisions): the agreement, its waiting

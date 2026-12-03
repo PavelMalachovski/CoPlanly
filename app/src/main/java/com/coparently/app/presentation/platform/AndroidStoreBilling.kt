@@ -34,9 +34,19 @@ class AndroidStoreBilling(private val activity: Activity) : StoreBilling, Purcha
 
     private val connecting = Mutex()
     private var pending: CompletableDeferred<PurchaseResult>? = null
+    private var closeWhenAnswered = false
 
-    /** Ends the connection to Play, when the activity that holds this goes away. */
+    /**
+     * Ends the connection to Play, when the activity that holds this goes away. While Play's sheet
+     * is open (the activity recreated by a rotation, a theme or a language change) the connection
+     * stays until the sheet answers: the client is the application's, so its answer still reaches
+     * the waiting purchase, whose view model outlives the activity, and is verified at once.
+     */
     fun close() {
+        if (pending != null) {
+            closeWhenAnswered = true
+            return
+        }
         if (client.isReady) client.endConnection()
     }
 
@@ -124,6 +134,7 @@ class AndroidStoreBilling(private val activity: Activity) : StoreBilling, Purcha
         val answer = pending ?: return
         pending = null
         answer.complete(resultOf(result.responseCode, purchases))
+        if (closeWhenAnswered && client.isReady) client.endConnection()
     }
 
     private fun resultOf(code: Int, purchases: List<Purchase>?): PurchaseResult = when (code) {

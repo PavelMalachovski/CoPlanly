@@ -63,9 +63,9 @@ import com.coparently.app.resources.professional_redeem_title
 import com.coparently.app.resources.professional_row_supporting
 import com.coparently.app.resources.professional_section_supporting
 import com.coparently.app.resources.professional_section_title
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 
 /**
  * Who outside the family can read it as a professional, and the controls that change that

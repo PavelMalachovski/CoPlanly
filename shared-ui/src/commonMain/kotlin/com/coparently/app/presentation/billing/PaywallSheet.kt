@@ -124,7 +124,6 @@ fun PaywallContent(
             TextButton(onClick = onDismiss) { Text(stringResource(Res.string.billing_not_now)) }
             return@Column
         }
-        Plans(model, onPurchase)
         Text(
             text = stringResource(Res.string.billing_one_for_both) +
                 if (model.severalFamilies) " " + stringResource(Res.string.billing_all_families) else "",
@@ -133,11 +132,13 @@ fun PaywallContent(
         if (model.entitlement is Entitlement.Trial) {
             Text(stringResource(Res.string.billing_trial_now), style = MaterialTheme.typography.bodyMedium)
         }
+        // Price, period, renewal and how to cancel come before the buttons (spec §10, Play policy).
         Text(
             text = stringResource(Res.string.billing_legal),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Plans(model, onPurchase)
         (model.state as? PurchaseUiState.Failed)?.let {
             Text(
                 text = it.message.asString(),

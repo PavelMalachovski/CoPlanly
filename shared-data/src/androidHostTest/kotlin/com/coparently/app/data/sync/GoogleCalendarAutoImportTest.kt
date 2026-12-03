@@ -1,7 +1,7 @@
 package com.coparently.app.data.sync
 
-import com.coparently.app.data.local.preferences.PreferenceKeys
 import com.coparently.app.data.billing.FamilyEntitlementSource
+import com.coparently.app.data.local.preferences.PreferenceKeys
 import com.coparently.app.data.platform.SecurePreferences
 import com.coparently.app.data.remote.google.GoogleCalendarConnection
 import com.coparently.app.data.remote.google.GoogleCalendarConnectionSource

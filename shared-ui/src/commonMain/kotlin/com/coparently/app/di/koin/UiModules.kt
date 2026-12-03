@@ -1,9 +1,9 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.presentation.ai.AiConsentViewModel
-import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.auth.AuthErrors
 import com.coparently.app.presentation.auth.AuthViewModel
+import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.calendar.CalendarViewModel
 import com.coparently.app.presentation.changerequests.ChangeRequestViewModel
 import com.coparently.app.presentation.changerequests.RequestChangeViewModel

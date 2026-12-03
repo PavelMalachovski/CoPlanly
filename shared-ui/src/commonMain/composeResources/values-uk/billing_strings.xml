@@ -59,4 +59,7 @@
     <string name="billing_banner_trial_ending">Безкоштовний період завершиться %1$s. Перегляд, чат і відповіді залишаються безкоштовними.</string>
     <string name="billing_home_locked">Ваша сімʼя не має підписки. Перегляд, чат і відповіді залишаються безкоштовними.</string>
     <string name="billing_subscription_row">Підписка</string>
+    <string name="billing_delete_keeps_subscription">Видалення акаунта не скасовує підписку в Google Play. Якщо ви оформили підписку, спершу скасуйте її в Налаштування → Акаунт → Підписка → Керувати або скасувати в Google Play, інакше вона й далі поновлюватиметься.</string>
+    <string name="billing_unpair_keeps_subscription">Розірвання звʼязку не скасовує куплену вами підписку в Google Play: вона й далі діє для інших ваших сімей. Скасуйте її в Google Play, якщо вона більше не потрібна.</string>
+    <string name="billing_payment_pending">Google Play ще обробляє платіж. Сімʼя відкриється, щойно він пройде.</string>
 </resources>

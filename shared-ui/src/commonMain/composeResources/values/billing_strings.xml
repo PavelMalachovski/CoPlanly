@@ -59,4 +59,7 @@
     <string name="billing_banner_trial_ending">Your free period ends on %1$s. Reading, the chat and answering stay free.</string>
     <string name="billing_home_locked">Your family is not subscribed. Reading, the chat and answering stay free.</string>
     <string name="billing_subscription_row">Subscription</string>
+    <string name="billing_delete_keeps_subscription">Deleting your account does not cancel a Google Play subscription. If you subscribed, cancel it first in Settings → Account → Subscription → Manage or cancel in Google Play, or it keeps renewing.</string>
+    <string name="billing_unpair_keeps_subscription">Unlinking does not cancel a Google Play subscription you bought; it keeps covering your other families. Cancel it in Google Play if you no longer need it.</string>
+    <string name="billing_payment_pending">Google Play is still processing the payment. Your family opens as soon as it goes through.</string>
 </resources>

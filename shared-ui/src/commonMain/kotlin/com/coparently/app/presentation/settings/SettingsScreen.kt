@@ -130,6 +130,8 @@ import com.coparently.app.presentation.theme.ParentColors
 import com.coparently.app.presentation.theme.ScreenContainerColor
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.resources.Res
+import com.coparently.app.resources.billing_delete_keeps_subscription
+import com.coparently.app.resources.billing_subscription_row
 import com.coparently.app.resources.calendar_feed_settings_description
 import com.coparently.app.resources.calendar_feed_settings_title
 import com.coparently.app.resources.country_label
@@ -204,7 +206,6 @@ import com.coparently.app.resources.settings_theme_light
 import com.coparently.app.resources.settings_theme_system
 import com.coparently.app.resources.settings_title
 import com.coparently.app.resources.settings_unknown
-import com.coparently.app.resources.billing_subscription_row
 import com.coparently.app.resources.sign_in_methods_title
 import com.coparently.app.resources.sync_google_reconnect
 import com.coparently.app.resources.sync_sign_in_google
@@ -1056,7 +1057,13 @@ fun SettingsScreen(
     if (showDeleteConfirm) {
         ConfirmationDialog(
             title = stringResource(Res.string.settings_account_delete_confirm_title),
-            message = stringResource(Res.string.settings_account_delete_confirm_message),
+            // While billing is on, also that deleting does not cancel a Play subscription (spec §6.5).
+            message = stringResource(Res.string.settings_account_delete_confirm_message) +
+                if (LocalAppBuildValues.current.billing) {
+                    "\n\n" + stringResource(Res.string.billing_delete_keeps_subscription)
+                } else {
+                    ""
+                },
             confirmText = stringResource(Res.string.settings_account_delete),
             dismissText = stringResource(Res.string.settings_account_delete_cancel),
             isDestructive = true,

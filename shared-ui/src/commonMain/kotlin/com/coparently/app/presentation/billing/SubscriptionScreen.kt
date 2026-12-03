@@ -30,8 +30,8 @@ import com.coparently.app.presentation.theme.ScreenContainerColor
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.resources.Res
 import com.coparently.app.resources.billing_choose_plan
-import com.coparently.app.resources.billing_double_notice
 import com.coparently.app.resources.billing_done
+import com.coparently.app.resources.billing_double_notice
 import com.coparently.app.resources.billing_legal
 import com.coparently.app.resources.billing_manage
 import com.coparently.app.resources.billing_one_for_both
@@ -131,6 +131,13 @@ fun SubscriptionContent(
         }
         if (model.storeAvailable && (entitlement is Entitlement.Trial || entitlement is Entitlement.Locked)) {
             GroupLabel(text = stringResource(Res.string.billing_choose_plan))
+            Text(stringResource(Res.string.billing_one_for_both), style = MaterialTheme.typography.bodyMedium)
+            // Price, period, renewal and how to cancel come before the buttons (spec §10, Play policy).
+            Text(
+                text = stringResource(Res.string.billing_legal),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (model.state == PurchaseUiState.Done) {
                 Text(stringResource(Res.string.billing_done), style = MaterialTheme.typography.bodyMedium)
             } else {
@@ -141,12 +148,6 @@ fun SubscriptionContent(
                     onPurchase
                 )
             }
-            Text(stringResource(Res.string.billing_one_for_both), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = stringResource(Res.string.billing_legal),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
         (model.state as? PurchaseUiState.Failed)?.let {
             Text(

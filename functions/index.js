@@ -3882,8 +3882,15 @@ async function ensureAllFamilyBillingImpl(db, deps) {
       out.skipped += 1;
       continue;
     }
-    const outcome = await billing.ensureFamilyBillingImpl(db, doc.id, members, deps);
-    out[outcome] += 1;
+    // One family that fails (an Auth lookup, a contended write) is counted and the sweep goes on:
+    // the next day's run retries it, and the other families are not held back.
+    try {
+      const outcome = await billing.ensureFamilyBillingImpl(db, doc.id, members, deps);
+      out[outcome] += 1;
+    } catch (err) {
+      out.failed = (out.failed || 0) + 1;
+      console.error(`billing sweep failed for ${doc.id}`, err.message);
+    }
   }
   return out;
 }

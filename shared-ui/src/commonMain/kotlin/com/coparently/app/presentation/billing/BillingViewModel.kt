@@ -9,6 +9,7 @@ import com.coparently.app.data.family.FamilyViewSource
 import com.coparently.app.data.platform.Analytics
 import com.coparently.app.data.remote.firebase.SignedInUser
 import com.coparently.app.domain.billing.Entitlement
+import com.coparently.app.domain.billing.SubscriptionState
 import com.coparently.app.domain.files.toHex
 import com.coparently.app.domain.platform.Sha256
 import com.coparently.app.presentation.common.UiText
@@ -22,6 +23,7 @@ import com.coparently.app.resources.billing_error_nothing_to_restore
 import com.coparently.app.resources.billing_error_store
 import com.coparently.app.resources.billing_error_unconfirmed
 import com.coparently.app.resources.billing_error_wrong_account
+import com.coparently.app.resources.billing_payment_pending
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -138,9 +140,10 @@ class BillingViewModel(
             return
         }
         val outcomes = tokens.map { repository.verifyPlay(it) }
-        val verified = outcomes.firstOrNull { it is VerifyOutcome.Verified }
-        if (verified != null) {
-            _purchaseState.value = PurchaseUiState.Done
+        val verified = outcomes.filterIsInstance<VerifyOutcome.Verified>()
+        if (verified.isNotEmpty()) {
+            val paying = verified.firstOrNull { it.state in PAYING_STATES } ?: verified.first()
+            _purchaseState.value = doneOrPending(paying.state)
         } else {
             reportFailure(outcomes.first())
         }
@@ -150,11 +153,22 @@ class BillingViewModel(
         val outcome = repository.verifyPlay(token)
         if (outcome is VerifyOutcome.Verified) {
             analytics.log(EVENT_PURCHASE_COMPLETED, mapOf(PARAM_PLAN to plan.basePlanId))
-            _purchaseState.value = PurchaseUiState.Done
+            _purchaseState.value = doneOrPending(outcome.state)
         } else {
             reportFailure(outcome)
         }
     }
+
+    /**
+     * Done only when the purchase pays for the family now; a payment Google Play still processes
+     * (pending, on hold, paused) says so rather than "active" over a family that stays locked.
+     */
+    private fun doneOrPending(state: SubscriptionState): PurchaseUiState =
+        if (state in PAYING_STATES) {
+            PurchaseUiState.Done
+        } else {
+            PurchaseUiState.Failed(UiText.Res(Res.string.billing_payment_pending))
+        }
 
     private fun reportFailure(outcome: VerifyOutcome) {
         when (outcome) {
@@ -164,7 +178,7 @@ class BillingViewModel(
                 else -> fail(outcome.reason, Res.string.billing_error_unconfirmed)
             }
             VerifyOutcome.Unavailable -> fail("unavailable", Res.string.billing_error_unconfirmed)
-            is VerifyOutcome.Verified -> _purchaseState.value = PurchaseUiState.Done
+            is VerifyOutcome.Verified -> _purchaseState.value = doneOrPending(outcome.state)
         }
     }
 
@@ -175,6 +189,9 @@ class BillingViewModel(
 
     companion object {
         private const val STOP_MS = 5_000L
+
+        /** The states in which a purchase pays for the family (EntitlementRule's, before expiry). */
+        private val PAYING_STATES = setOf(SubscriptionState.ACTIVE, SubscriptionState.GRACE, SubscriptionState.CANCELED)
         private const val EVENT_PAYWALL_SHOWN = "paywall_shown"
         private const val EVENT_PURCHASE_STARTED = "purchase_started"
         private const val EVENT_PURCHASE_COMPLETED = "purchase_completed"

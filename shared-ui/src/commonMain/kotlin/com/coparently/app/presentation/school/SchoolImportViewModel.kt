@@ -14,9 +14,9 @@ import com.coparently.app.resources.Res
 import com.coparently.app.resources.school_import_disconnected
 import com.coparently.app.resources.school_import_sync_done
 import com.coparently.app.resources.school_import_sync_needs_family
-import com.coparently.app.resources.school_import_sync_paused
 import com.coparently.app.resources.school_import_sync_needs_password
 import com.coparently.app.resources.school_import_sync_network
+import com.coparently.app.resources.school_import_sync_paused
 import com.coparently.app.resources.school_import_sync_server
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

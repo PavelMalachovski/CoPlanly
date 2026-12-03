@@ -73,10 +73,10 @@ import com.coparently.app.resources.settle_up_share_qr
 import com.coparently.app.utils.ReaderDateText
 import com.coparently.app.utils.ReaderMoneyText
 import com.coparently.app.utils.unbreakableDate
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
 
 /**
  * What this parent can do about a month's settle-up, under its balance on the Home Money card and

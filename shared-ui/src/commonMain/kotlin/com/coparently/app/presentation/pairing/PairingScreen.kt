@@ -67,6 +67,7 @@ import com.coparently.app.presentation.theme.ScreenContainerColor
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.presentation.theme.labelLargeEmphasized
 import com.coparently.app.resources.Res
+import com.coparently.app.resources.billing_unpair_keeps_subscription
 import com.coparently.app.resources.pairing_add_another_description
 import com.coparently.app.resources.pairing_add_another_title
 import com.coparently.app.resources.pairing_back
@@ -789,7 +790,13 @@ private fun UnpairConfirmationDialog(
 ) {
     ConfirmationDialog(
         title = stringResource(Res.string.pairing_unpair_confirm_title),
-        message = stringResource(Res.string.pairing_unpair_confirm_message, partnerName),
+        // While billing is on, also that unlinking does not cancel a Play subscription (spec §6.5).
+        message = stringResource(Res.string.pairing_unpair_confirm_message, partnerName) +
+            if (LocalAppBuildValues.current.billing) {
+                "\n\n" + stringResource(Res.string.billing_unpair_keeps_subscription)
+            } else {
+                ""
+            },
         confirmText = stringResource(Res.string.pairing_unpair_confirm_action),
         dismissText = stringResource(Res.string.pairing_cancel),
         onConfirm = onConfirm,

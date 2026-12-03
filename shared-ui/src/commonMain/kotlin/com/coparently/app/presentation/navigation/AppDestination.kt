@@ -897,9 +897,12 @@ internal fun appDestinations(
 
     // The school import (MON-8): Settings → Sync, a detail route like the calendar links.
     destination(route = Screen.SchoolImport.route) {
+        val gate = LocalPaidActionGate.current
         com.coparently.app.presentation.school.SchoolImportScreen(
             onNavigateUp = { navController.popBackStack() },
-            onConnect = { navController.navigate(Screen.SchoolConnect.createRoute()) },
+            onConnect = {
+                gate.guard(PaidFeature.SCHOOL_IMPORT) { navController.navigate(Screen.SchoolConnect.createRoute()) }
+            },
             onReconnect = { id -> navController.navigate(Screen.SchoolConnect.createRoute(id)) }
         )
     },
@@ -1207,9 +1210,8 @@ internal fun appDestinations(
             destinations = com.coparently.app.presentation.family.FamilyDestinations(
                 expenses = { navController.navigate(Screen.Expenses.route) },
                 support = { navController.navigate(Screen.Support.route) },
-                custody = {
-                    gate.guard(PaidFeature.SCHEDULE) { navController.navigate(Screen.CustodySetup.routeFor()) }
-                },
+                // Open while locked: the overview is reading; opening a part to edit it is gated.
+                custody = { navController.navigate(Screen.CustodySetup.routeFor()) },
                 parentingPlan = { navController.navigate(Screen.ParentingPlan.route) },
                 export = { gate.guard(PaidFeature.EXPORT) { navController.navigate(Screen.Export.createRoute()) } },
                 monthReview = { navController.navigate(Screen.MonthReview.route) },
@@ -1377,17 +1379,14 @@ private fun SettingsDestination(
     // Android keeps the entry's own and its navigation, for both, as it always had.
     val shellDecides = shellDrawsBars()
     val sessionState: AuthStateViewModel = if (shellDecides) authStateViewModel else koinViewModel()
-    val gate = LocalPaidActionGate.current
     SettingsScreen(
         // Reached via the gear action in the top-level top bars — it opens as
         // a detail screen, so it gets a back arrow.
         onNavigateUp = { navController.popBackStack() },
-        onNavigateToCalendarFeed = {
-            gate.guard(PaidFeature.CALENDAR_LINK) { navController.navigate(Screen.CalendarFeed.route) }
-        },
-        onNavigateToSchoolImport = {
-            gate.guard(PaidFeature.SCHOOL_IMPORT) { navController.navigate(Screen.SchoolImport.route) }
-        },
+        // Both open while locked (spec §5: revoking a link and disconnecting a school shrink access,
+        // which is always free); their screens gate making a link, connecting and updating.
+        onNavigateToCalendarFeed = { navController.navigate(Screen.CalendarFeed.route) },
+        onNavigateToSchoolImport = { navController.navigate(Screen.SchoolImport.route) },
         onNavigateToDataSources = {
             navController.navigate(Screen.DataSources.route)
         },

@@ -59,4 +59,7 @@
     <string name="billing_banner_trial_ending">Bezplatné období skončí %1$s. Čtení, chat a odpovídání zůstávají zdarma.</string>
     <string name="billing_home_locked">Vaše rodina nemá předplatné. Čtení, chat a odpovídání zůstávají zdarma.</string>
     <string name="billing_subscription_row">Předplatné</string>
+    <string name="billing_delete_keeps_subscription">Smazáním účtu se předplatné v Google Play nezruší. Pokud předplatné máte, nejdřív ho zrušte v Nastavení → Účet → Předplatné → Spravovat nebo zrušit v Google Play, jinak se bude dál obnovovat.</string>
+    <string name="billing_unpair_keeps_subscription">Zrušením propojení se předplatné v Google Play nezruší; dál platí pro vaše další rodiny. Pokud ho už nepotřebujete, zrušte ho v Google Play.</string>
+    <string name="billing_payment_pending">Google Play platbu ještě zpracovává. Rodina se odemkne, jakmile platba projde.</string>
 </resources>

@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.coparently.app.domain.school.SchoolConnectionStatus
 import com.coparently.app.domain.school.SchoolSystem
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AdaptiveSwitch
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.ConfirmationDialog
@@ -95,6 +97,7 @@ fun SchoolImportScreen(
     onReconnect: (String) -> Unit,
     viewModel: SchoolImportViewModel = koinViewModel()
 ) {
+    val paidGate = LocalPaidActionGate.current
     val state by viewModel.state.collectAsState()
     val textResolver = rememberUiTextResolver()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -121,7 +124,8 @@ fun SchoolImportScreen(
         SchoolImportBody(
             state = state,
             actions = ConnectionActions(
-                onUpdate = viewModel::updateNow,
+                // Disconnecting stays free (spec §5); importing again is paid.
+                onUpdate = { id -> paidGate.guard(PaidFeature.SCHOOL_IMPORT) { viewModel.updateNow(id) } },
                 onImportHours = viewModel::setImportHours,
                 onReconnect = onReconnect,
                 onDisconnect = { disconnecting = it },

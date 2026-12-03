@@ -114,15 +114,15 @@ describe('family billing on the server', () => {
   });
 
   it('matches case-insensitively', async () => {
-    const db = fakeDb({billing_comps: [{id: 'tester@gmail.com', addedAt: NOW}]});
-    const deps = depsWith({[ALICE]: {email: 'Tester@Gmail.com', emailVerified: true}});
+    const db = fakeDb({billing_comps: [{id: 'tester@example.com', addedAt: NOW}]});
+    const deps = depsWith({[ALICE]: {email: 'Tester@Example.com', emailVerified: true}});
     await billing.ensureFamilyBillingImpl(db, AB, [ALICE, BOB], deps);
     assert.strictEqual(docOf(db, 'family_billing', AB).comped, true);
   });
 
   it('an unverified address is not comped', async () => {
-    const db = fakeDb({billing_comps: [{id: 'tester@gmail.com', addedAt: NOW}]});
-    const deps = depsWith({[ALICE]: {email: 'tester@gmail.com', emailVerified: false}});
+    const db = fakeDb({billing_comps: [{id: 'tester@example.com', addedAt: NOW}]});
+    const deps = depsWith({[ALICE]: {email: 'tester@example.com', emailVerified: false}});
     await billing.ensureFamilyBillingImpl(db, AB, [ALICE, BOB], deps);
     assert.strictEqual(docOf(db, 'family_billing', AB).comped, false);
   });
@@ -131,13 +131,13 @@ describe('family billing on the server', () => {
     const db = fakeDb({
       users: [{id: ALICE, partnerIds: [BOB]}],
       families: [{id: AB}],
-      billing_comps: [{id: 'tester@gmail.com', addedAt: NOW}],
+      billing_comps: [{id: 'tester@example.com', addedAt: NOW}],
     });
-    const deps = depsWith({[ALICE]: {email: 'tester@gmail.com', emailVerified: true}});
+    const deps = depsWith({[ALICE]: {email: 'tester@example.com', emailVerified: true}});
     await billing.ensureFamilyBillingImpl(db, AB, [ALICE, BOB], deps);
     assert.strictEqual(docOf(db, 'family_billing', AB).comped, true);
-    await db.collection('billing_comps').doc('tester@gmail.com').delete();
-    await myFunctions.billingCompChangedImpl(db, 'tester@gmail.com', deps);
+    await db.collection('billing_comps').doc('tester@example.com').delete();
+    await myFunctions.billingCompChangedImpl(db, 'tester@example.com', deps);
     assert.strictEqual(docOf(db, 'family_billing', AB).comped, false);
   });
 
@@ -192,17 +192,29 @@ describe('family billing on the server', () => {
     assert.deepStrictEqual(again, {created: 0, existed: 2, skipped: 1});
   });
 
+  it('one family that fails does not stop the sweep for the others', async () => {
+    const db = fakeDb({families: [{id: AB}, {id: AC}]});
+    const deps = depsWith();
+    deps.getUser = async (uid) => {
+      if (uid === BOB) throw new Error('auth unavailable');
+      return null;
+    };
+    const out = await myFunctions.ensureAllFamilyBillingImpl(db, deps);
+    assert.deepStrictEqual(out, {created: 1, existed: 0, skipped: 0, failed: 1});
+    assert.ok(docOf(db, 'family_billing', AC));
+  });
+
   it('a comp reaches every live family of the comped parent', async () => {
     const db = fakeDb({
       users: [{id: ALICE, partnerIds: [BOB, CAROL]}],
       families: [{id: AB}, {id: AC}],
     });
-    const deps = depsWith({[ALICE]: {email: 'tester@gmail.com', emailVerified: true}});
+    const deps = depsWith({[ALICE]: {email: 'tester@example.com', emailVerified: true}});
     await billing.ensureFamilyBillingImpl(db, AB, [ALICE, BOB], deps);
     await billing.ensureFamilyBillingImpl(db, AC, [ALICE, CAROL], deps);
-    await db.collection('billing_comps').doc('tester@gmail.com').set({addedAt: NOW});
+    await db.collection('billing_comps').doc('tester@example.com').set({addedAt: NOW});
     assert.deepStrictEqual(await myFunctions.livePayerFamiliesImpl(db, ALICE), [AB, AC].sort());
-    await myFunctions.billingCompChangedImpl(db, 'tester@gmail.com', deps);
+    await myFunctions.billingCompChangedImpl(db, 'tester@example.com', deps);
     assert.strictEqual(docOf(db, 'family_billing', AB).comped, true);
     assert.strictEqual(docOf(db, 'family_billing', AC).comped, true);
   });

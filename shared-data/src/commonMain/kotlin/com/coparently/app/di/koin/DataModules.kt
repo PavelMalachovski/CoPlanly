@@ -99,8 +99,8 @@ import com.coparently.app.data.sync.FamilyIdBackfill
 import com.coparently.app.data.sync.GoogleCalendarAutoImport
 import com.coparently.app.data.sync.SyncService
 import com.coparently.app.data.versions.EventVersionRecorder
-import com.coparently.app.domain.billing.Entitlement
 import com.coparently.app.domain.activity.ActivityAnnouncer
+import com.coparently.app.domain.billing.Entitlement
 import com.coparently.app.domain.chat.AttachmentUploadGate
 import com.coparently.app.domain.error.ErrorHandler
 import com.coparently.app.domain.family.FamilySlotsSource

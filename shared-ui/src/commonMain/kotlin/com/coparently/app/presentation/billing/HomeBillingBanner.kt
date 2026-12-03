@@ -17,9 +17,9 @@ import com.coparently.app.resources.billing_banner_trial_ending
 import com.coparently.app.resources.billing_home_locked
 import com.coparently.app.resources.billing_subscription_row
 import com.coparently.app.utils.readerMediumDateAt
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 
 /** How long before a trial ends Home says so: its last three days. */
 internal const val TRIAL_ENDING_NOTICE_MILLIS = 259_200_000L
