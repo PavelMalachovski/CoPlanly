@@ -1056,22 +1056,22 @@ internal fun appDestinations(
         )
     },
 
-    // The family's subscription (billing). A Settings detail route.
-    destination(
-        route = Screen.Subscription.route,
-        transitions = DestinationTransitions.PUSH
-    ) {
-        com.coparently.app.presentation.billing.SubscriptionScreen(
-            onNavigateUp = { navController.popBackStack() }
-        )
-    },
-
     // The account's sign-in methods (MON-24 phase 4, part A). A Settings detail route.
     destination(
         route = Screen.SignInMethods.route,
         transitions = DestinationTransitions.PUSH
     ) {
         com.coparently.app.presentation.settings.SignInMethodsScreen(
+            onNavigateUp = { navController.popBackStack() }
+        )
+    },
+
+    // The family's subscription (billing). A Settings detail route.
+    destination(
+        route = Screen.Subscription.route,
+        transitions = DestinationTransitions.PUSH
+    ) {
+        com.coparently.app.presentation.billing.SubscriptionScreen(
             onNavigateUp = { navController.popBackStack() }
         )
     },
