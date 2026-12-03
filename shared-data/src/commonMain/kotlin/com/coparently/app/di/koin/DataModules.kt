@@ -1,6 +1,8 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.data.ai.AiConsentManager
+import com.coparently.app.data.billing.BillingRepository
+import com.coparently.app.data.billing.FamilyEntitlementSource
 import com.coparently.app.data.chat.ChatAttachmentOutbox
 import com.coparently.app.data.chat.ChatMirror
 import com.coparently.app.data.chat.ChatPartnerSource
@@ -463,6 +465,16 @@ val consentDataModule: Module = module {
 }
 
 /**
+ * The family subscription (spec 2026-12-03): the family on screen's entitlement and the store
+ * purchase call. [com.coparently.app.data.billing.BillingSwitch] is the platform's.
+ */
+val billingDataModule: Module = module {
+    // The public constructor: the system clock and a minute's tick (the other is the tests').
+    single { FamilyEntitlementSource(get(), get(), get()) }
+    singleOf(::BillingRepository)
+}
+
+/**
  * Every module of this layer both apps use. The app's `appModules` includes them, with
  * [platformDataModule]; the iPhone app's will.
  */
@@ -483,7 +495,8 @@ val dataModules: List<Module> = listOf(
     sessionDataModule,
     useCaseDataModule,
     aiDataModule,
-    consentDataModule
+    consentDataModule,
+    billingDataModule
 )
 
 /**

@@ -4,6 +4,7 @@ import android.content.Context
 import com.coparently.app.BuildConfig
 import com.coparently.app.data.ai.FunctionsAiAssistRepository
 import com.coparently.app.data.analytics.AnalyticsManager
+import com.coparently.app.data.billing.BillingSwitch
 import com.coparently.app.data.crashlytics.CrashlyticsManager
 import com.coparently.app.data.dictation.OnDeviceSpeechDictation
 import com.coparently.app.data.export.ExportFileWriter
@@ -81,6 +82,8 @@ val dataModule = module {
     single<RecordFileWriter> { get<ExportFileWriter>() }
     // Where the export receipts in `:shared-data` say a file can be checked (MON-16).
     single<ExportVerifyAddress> { ExportVerifyAddress { BuildConfig.EXPORT_VERIFY_URL } }
+    // Whether the family subscription is live in this build (`-PCOPLANLY_BILLING`).
+    single<BillingSwitch> { BillingSwitch { BuildConfig.BILLING } }
     singleOf(::RecordPhotoImageLoader)
     singleOf(::FirebaseStorageBucket)
     // The Storage SDK and the picker's `ContentResolver`, which the shared files in `:shared-data`

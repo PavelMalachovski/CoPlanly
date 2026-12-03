@@ -2,6 +2,8 @@
 
 package com.coparently.app.di.koin
 
+import com.coparently.app.data.billing.BillingSwitch
+import com.coparently.app.data.billing.InfoPlistBillingSwitch
 import com.coparently.app.data.export.ExportVerifyAddress
 import com.coparently.app.data.export.InfoPlistExportVerifyAddress
 import com.coparently.app.data.export.IosRecordFileWriter
@@ -335,6 +337,7 @@ actual val platformDataModule: Module = module {
     single { IosPickedFiles(get<AppDirectories>().cache.toString()) }
     single<PickedFiles> { get<IosPickedFiles>() }
     single<ExportVerifyAddress> { InfoPlistExportVerifyAddress }
+    single<BillingSwitch> { InfoPlistBillingSwitch }
     single<RecordFileWriter> { IosRecordFileWriter(get<AppDirectories>().cache.toString()) }
 }
 
