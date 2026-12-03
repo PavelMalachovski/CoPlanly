@@ -3258,3 +3258,39 @@ phone.
       the code; Bob redeems it as before (typed, scanned, by link). The pairing screen shows no
       list of e-mailed invitations on either phone, and a guest, a family friend's or a
       professional's invitation still redeems.
+
+### 3.50 The family subscription · 2P on Android, a build with `-PCOPLANLY_BILLING=true`, a Play license tester
+
+From the family subscription (`docs/superpowers/specs/2026-12-03-family-subscription-design.md`).
+CI runs the server against a fake Play API and the trial on the emulators (`FamilyBillingTest`);
+what only a phone and Google Play show is checked here. Needs the console steps in
+`functions/README.md` ("Family subscription"), the app installed from the Play internal or closed
+track (a sideloaded build cannot buy), and `BILLING_ENABLED=true` on the project under test.
+
+- [ ] **The trial** (2P). Pair two fresh accounts: both phones open everything; Settings → Account →
+      Subscription says the free period ends on the date 14 days on. A solo account's screen says
+      it is free until a co-parent joins.
+- [ ] **The trial's end** (2P). In the Firebase console set the family's `family_billing` document's
+      `trialEndsAt` to yesterday (or to two days ahead, for the banner). Within a minute: Home shows
+      the banner (two days ahead) or the "not subscribed" line (past); "+" on the calendar, Add
+      expense, a swap and an invitation open the paywall instead; reading, the chat, answering a
+      request, a child's card and deleting the account still work.
+- [ ] **Buy monthly** (2P, Alice a license tester). From the paywall Alice buys monthly; the sheet
+      says "Thank you" and closes; Bob's phone opens within a minute without doing anything. Both
+      Subscription screens say who pays; only Alice's offers "Manage or cancel", which opens Google
+      Play's subscription page.
+- [ ] **Both pay** (2P). Bob also buys: both screens show the notice that the family is paid twice;
+      Bob cancels his in Google Play and the notice goes.
+- [ ] **Switch to yearly, then cancel** (1P). Alice upgrades in Google Play; the screen shows the
+      yearly plan after the renewal notification arrives. She cancels: the screen says it ends on
+      the period's end, and everything stays open until then.
+- [ ] **Restore** (1P). Alice uninstalls and reinstalls, signs in: Subscription → Restore purchases
+      brings the family back to paid without a new charge.
+- [ ] **A tester's family** (2P). With an address on the comp list (seeded from a file outside the
+      repository), the family reads "free access" and never sees the paywall; removing the address
+      returns it to the trial or the lock within a minute.
+- [ ] **Exports stay free** (1P). With the family locked, Family → Earlier families → export, and the
+      departed co-parent's thread, still export.
+- **If it fails:** `functions/billing.js`, `functions/play-api.js` and the billing functions in
+  `functions/index.js`; on the phone `presentation/billing/` and `app/…/presentation/platform/
+  AndroidStoreBilling.kt`.

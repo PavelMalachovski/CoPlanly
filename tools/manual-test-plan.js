@@ -383,6 +383,13 @@ const RULES = [
       'S/values*/calendar_strings.xml', 'S/values*/home_requests_strings.xml'],
   },
   {
+    sections: ['3.50'],
+    why: 'the family subscription: the trial, the paywall, buying and restoring in Google Play, the comp list or what stays free',
+    paths: ['K/presentation/billing/**', 'K/data/billing/**', 'K/domain/billing/**',
+      'app/src/main/java/com/coparently/app/presentation/platform/AndroidStoreBilling.kt',
+      'functions/billing.js', 'functions/play-api.js', 'S/values*/billing_strings.xml'],
+  },
+  {
     sections: ['3.49'],
     why: 'the December 2026 security hardening: the activities\' task affinity, the iPhone\'s emulator fallback, widget redaction and app-switcher cover, or the pairing screen without e-mailed invitations',
     paths: ['app/src/main/AndroidManifest.xml', 'iosApp/CoPlanly/SceneDelegate.swift',

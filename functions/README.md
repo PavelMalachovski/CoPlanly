@@ -897,6 +897,35 @@ consented, until a date at most 180 days out.
   (`professional_grants` block, `isProfessionalOf`). Tests: `test/professional-invite.test.js`
   here, `rules/professional-access.test.js` in `firestore-tests/`.
 
+## Family subscription (MON-11)
+
+`functions/billing.js` decides the family's state (the Kotlin twin is `EntitlementRule`; both are
+held to `test/fixtures/entitlement-cases.json`), `functions/play-api.js` reads and acknowledges a
+Play purchase, and `index.js` holds the callables (`verifyPlaySubscription`, `setBillingComp`,
+`backfillFamilyBilling`), the triggers (`onFamilyCreated`'s billing step, `onBillingCompWritten`,
+`onPlayBillingNotification` on the Pub/Sub topic `play-billing`) and the daily `sweepFamilyBilling`
+(04:00 UTC). **Nothing is gated or charged until `BILLING_ENABLED=true`**; the emulator project
+turns it on in `.env.demo-coplanly`.
+
+### The owner's console steps (spec §12)
+
+1. Play Console: the payments profile and merchant account, and the Czech tax set-up.
+2. Play Console → Monetize → Subscriptions: product **`family`** with base plans **`monthly`**
+   (149 CZK) and **`yearly`** (1,490 CZK), auto-renewing; add license testers for test purchases.
+3. Google Cloud, in the Firebase project: create the Pub/Sub topic **`play-billing`**, give
+   `google-play-developer-notifications@system.gserviceaccount.com` the Publisher role on it, set it
+   in Play Console → Monetization setup, and send a test notification.
+4. Play Console → API access: link the Cloud project and give the functions' service account "View
+   financial data" and "Manage orders and subscriptions".
+5. Deploy functions and rules with `BILLING_ENABLED` unset. Seed the comp list from a file **outside
+   the repository** (`node tools/billing/seed-comps.js ~/coplanly-comps.txt`, `--dry-run` first);
+   the tool refuses a file inside it, because the repository is public.
+6. On the release day: `BILLING_ENABLED=true` in `functions/.env`, deploy, run
+   `backfillFamilyBilling` as an operator (`BACKFILL_ADMIN_UIDS`), check that each tester's family
+   reads `comped: true`, then release the app built with `-PCOPLANLY_BILLING=true` with the new
+   terms.
+7. Run `docs/DEVICE-CHECKLIST.md` §3.50 with a license tester.
+
 ## Лицензия
 
 © 2025 CoPlanly. All rights reserved.

@@ -104,6 +104,11 @@ dad" — as recognition for how they co-parent. Four occasions, all chosen by th
 
 ### 2.1 Where it stands
 
+> **Since 3 December 2026** the subscription is built (off until release):
+> `docs/superpowers/specs/2026-12-03-family-subscription-design.md`. Cancelling is Google Play's,
+> reached from Settings → Account → Subscription → Manage or cancel. The text below is kept as the
+> October reasoning.
+
 There is no billing yet. MON-1 decided the price (per family, 129 CZK a month or 1,190 CZK a year,
 14-day trial from pairing); MON-11 (payments) is not built. Zuzana's note asks that cancelling be
 as easy as subscribing — which Google Play's policy requires anyway.

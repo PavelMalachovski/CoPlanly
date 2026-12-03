@@ -5662,6 +5662,47 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     - **A failed pending link on Android restarts the sheet** (`isOwnAppleLink`), and a link
       re-reads the methods (`AccountLinking.refresh`).
 
+52. **A family is paid for once, by its server-written document, and reading stays free** (MON-11,
+    December 2026; spec `docs/superpowers/specs/2026-12-03-family-subscription-design.md`, owner
+    decisions of 3 December 2026). A linked family has 14 days free from the pairing, then needs a
+    subscription to create or change (149 CZK a month, 1,490 CZK a year, on Google Play). Seven
+    things not to undo.
+    - **Three documents, all the server's.** `family_billing/{familyId}` (members, the trial, `comped`,
+      the paying subscription, `otherActiveSubscriptions`) is readable by `get` to its members and
+      written by Cloud Functions alone; `billing_purchases/{token hash}` and `billing_comps/{email}`
+      are closed to every client (`firestore-tests/rules/family-billing.test.js`). Never let a client
+      write a state, a date or `comped`.
+    - **One rule, two languages, one fixture.** `functions/billing.js`' `evaluate` and
+      `domain/billing/EntitlementRule` decide solo, unknown, comped, subscribed, trial and locked in
+      that order, both held to `functions/test/fixtures/entitlement-cases.json`. Change the two and
+      the fixture together. An unknown family (no document, a failed read) is **open**: a phone that
+      cannot read the state never locks a parent out.
+    - **The line is spec §5: reading, the chat and answering are free for ever**, and so are a solo
+      parent, a child's card and the pets, an export of an ended family or a departed co-parent's
+      thread, and deleting the account. A new create-or-change path is gated through
+      `LocalPaidActionGate.guard(PaidFeature.…)` at its entry (`AppDestination`, the screen's button)
+      and, where a callable does it, `assertFamilyEntitledImpl` on the server. A new answer path is
+      never gated.
+    - **No rule gates on billing.** `firestore.rules` does not read `family_billing`: a lapsed family
+      must still answer, sync and delete, and an older build must keep working. The gate is the app's
+      and the callables'; a determined client is not what it is for.
+    - **One subscription per payer covers every family they are in**, found by the purchaser's uid
+      (`billing_purchases.purchaserUid`, the obfuscated account id `sha256(uid)` on Play). When both
+      parents pay, both are told (`otherActiveSubscriptions`), and neither is charged twice by us.
+    - **The comp list never enters the repository**, which is public: testers' addresses live only
+      in `billing_comps`, seeded by `tools/billing/seed-comps.js` from a file it refuses inside the
+      working tree, and are matched only to an address the sign-in provider verified. Don't write a
+      tester's address in a fixture, a doc, a test or a commit message.
+    - **Off until release, in two switches.** The server's `BILLING_ENABLED` (on only in
+      `functions/.env.demo-coplanly` for the emulators) and the app's `BuildConfig.BILLING`
+      (`-PCOPLANLY_BILLING`, on in debug, off in release; on the iPhone `CoplanlyBilling`, absent so
+      off, with `NoStoreBilling` until its purchases are built). With either off nothing is gated or
+      sold. A purchase is verified on the server (`verifyPlaySubscription`, Play Developer API) and
+      followed by RTDN (`onPlayBillingNotification`, topic `play-billing`) and the daily
+      `sweepFamilyBilling`; the phone never decides a purchase is valid. Account deletion deletes the
+      families' billing documents and the purchaser's purchase records, and does not cancel a Play
+      subscription (the privacy policy says so).
+
 ## Legal and GDPR (September 2026) — keep consistent
 
 `docs/legal/LEGAL-REVIEW-2026-09.md` reviewed the app as a data-protection and consumer lawyer

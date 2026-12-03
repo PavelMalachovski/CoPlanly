@@ -517,6 +517,11 @@ Three reasons, and the third is the one that decides it:
 
 ### 4.3 The price
 
+> **Decided since (3 December 2026):** 149 CZK a month or 1,490 CZK a year, one subscription per
+> payer covering all their families, reading and answering free after the trial. §4.3–§4.5 are the
+> reasoning that led there; the design is
+> `docs/superpowers/specs/2026-12-03-family-subscription-design.md`.
+
 **99–149 CZK/month, or 990–1,490 CZK/year.**
 
 Anchors: Instagram Plus 70 CZK/month, Prima+ 99–149, Skylink TV+ 99, Netflix 259–419. Average gross
