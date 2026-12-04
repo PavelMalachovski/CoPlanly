@@ -2,6 +2,7 @@ package com.coparently.app.presentation.availability
 
 import app.cash.turbine.test
 import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.availability.AvailabilitySource
 import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.family.FamilyViewSource
@@ -54,6 +55,7 @@ class CalendarSharingViewModelTest {
         coEvery { changeMode(any(), any(), any()) } returns Result.success(Unit)
         coEvery { close(any(), any()) } returns Result.success(Unit)
     }
+    private var refreshes = 0
     private val userRepository = mockk<UserRepository>(relaxed = true) {
         every { observeCalendarTitlesConsent() } returns consent
         coEvery { setCalendarTitlesConsent(CALENDAR_TITLES_CONSENT_VERSION) } answers {
@@ -68,7 +70,8 @@ class CalendarSharingViewModelTest {
         coParentCalendar = mockk<CoParentCalendarSource>(),
         family = CalendarSharingDependencies(
             familyView = mockk<FamilyViewSource>(relaxed = true),
-            pairingRepository = mockk<PairingRepository>(relaxed = true)
+            pairingRepository = mockk<PairingRepository>(relaxed = true),
+            availabilityRefresh = AvailabilityRefresh { refreshes++ }
         ),
         userRepository = userRepository,
         flags = AvailabilityFlags(sharing = true, google = false)
@@ -171,6 +174,67 @@ class CalendarSharingViewModelTest {
         coVerify(exactly = 1) { store.changeMode(FAMILY, BOB, ShareMode.BUSY) }
         verify(exactly = 0) { userRepository.observeCalendarTitlesConsent() }
         assertNull(vm.titlesPending.value)
+    }
+
+    @Test
+    fun aGrantPublishesAtOnce() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.answer(SCOPE, ShareMode.BUSY)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { store.answer(FAMILY, BOB, ShareMode.BUSY) }
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun aGrantOfEverythingPublishesOnceTheConsentIsGiven() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.answer(SCOPE, ShareMode.TITLES)
+        advanceUntilIdle()
+        assertEquals(0, refreshes)
+
+        vm.agreeToTitles()
+        advanceUntilIdle()
+
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun aModeChangePublishesAtOnce() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.changeMode(SCOPE, ShareMode.BUSY)
+        advanceUntilIdle()
+
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun aDeclineACloseAndAWithdrawPublishNothing() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.answer(SCOPE, mode = null)
+        vm.close(SCOPE)
+        vm.withdrawOrStop(SCOPE)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { store.answer(FAMILY, BOB, null) }
+        assertEquals(0, refreshes)
+    }
+
+    @Test
+    fun aGrantThatDidNotLandPublishesNothing() = runTest(dispatcher) {
+        coEvery { store.answer(any(), any(), any()) } returns Result.failure(IOException("offline"))
+        coEvery { store.changeMode(any(), any(), any()) } returns Result.failure(IOException("offline"))
+        val vm = viewModel()
+
+        vm.answer(SCOPE, ShareMode.BUSY)
+        vm.changeMode(SCOPE, ShareMode.BUSY)
+        advanceUntilIdle()
+
+        assertEquals(0, refreshes)
     }
 
     @Test

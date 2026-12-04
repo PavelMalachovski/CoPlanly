@@ -3,6 +3,7 @@ package com.coparently.app.presentation.availability
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.availability.AvailabilitySource
 import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.family.FamilyViewSource
@@ -99,15 +100,19 @@ enum class CalendarSharingFailure {
 data class TitlesPending(val scope: SharingScope, val answering: Boolean)
 
 /**
- * Where [CalendarSharingViewModel] learns which family is on screen and who its co-parent is,
- * bundled so the constructor stays within detekt's limit (as `HomeIdentityDependencies` does).
+ * Where [CalendarSharingViewModel] learns which family is on screen and who its co-parent is, and
+ * how it asks for this parent's layer to be published, bundled so the constructor stays within
+ * detekt's limit (as `HomeIdentityDependencies` does).
  *
  * @property familyView The family on screen.
  * @property pairingRepository Whether there is a co-parent at all ([coParentOnScreen]'s rule).
+ * @property availabilityRefresh Asks for a publish of this parent's layer, after a grant or a
+ *   change of mode, so the co-parent does not wait for the next sync to see it.
  */
 data class CalendarSharingDependencies(
     val familyView: FamilyViewSource,
-    val pairingRepository: PairingRepository
+    val pairingRepository: PairingRepository,
+    val availabilityRefresh: AvailabilityRefresh
 )
 
 /**
@@ -129,6 +134,10 @@ data class CalendarSharingDependencies(
  * - **Asking again waits out the seven-day hold** ([CalendarSharePolicy.canAskAgain]); the rule
  *   refuses it anyway, so the request is not even sent.
  * - **A failure is a [CalendarSharingFailure]** on [failures], worded by the screen.
+ * - **A grant or a change of mode that landed asks for a publish at once**
+ *   ([CalendarSharingDependencies.availabilityRefresh]): the co-parent is pushed "granted", and a
+ *   narrowing deletes the layer, so without it they would see nothing until this phone's next sync.
+ *   A decline, a close or a withdrawal leaves no layer to write and asks for none.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarSharingViewModel(
@@ -198,7 +207,9 @@ class CalendarSharingViewModel(
             if (mode == ShareMode.TITLES && !titlesConsented()) {
                 pending.value = TitlesPending(scope, answering = true)
             } else {
-                store.answer(scope.familyId, scope.coParentUid, mode).onFailure { fail(CalendarSharingFailure.ANSWER) }
+                store.answer(scope.familyId, scope.coParentUid, mode)
+                    .onSuccess { if (mode != null) publishSoon() }
+                    .onFailure { fail(CalendarSharingFailure.ANSWER) }
             }
         }
     }
@@ -210,6 +221,7 @@ class CalendarSharingViewModel(
                 pending.value = TitlesPending(scope, answering = false)
             } else {
                 store.changeMode(scope.familyId, scope.coParentUid, mode)
+                    .onSuccess { publishSoon() }
                     .onFailure { fail(CalendarSharingFailure.CHANGE) }
             }
         }
@@ -231,9 +243,11 @@ class CalendarSharingViewModel(
                 fail(CalendarSharingFailure.CONSENT)
             } else if (held.answering) {
                 store.answer(held.scope.familyId, held.scope.coParentUid, ShareMode.TITLES)
+                    .onSuccess { publishSoon() }
                     .onFailure { fail(CalendarSharingFailure.ANSWER) }
             } else {
                 store.changeMode(held.scope.familyId, held.scope.coParentUid, ShareMode.TITLES)
+                    .onSuccess { publishSoon() }
                     .onFailure { fail(CalendarSharingFailure.CHANGE) }
             }
         }
@@ -251,6 +265,11 @@ class CalendarSharingViewModel(
     private suspend fun titlesConsented(): Boolean {
         val version = withTimeoutOrNull(CONSENT_WAIT_MS) { userRepository.observeCalendarTitlesConsent().first() }
         return version != null && version >= CALENDAR_TITLES_CONSENT_VERSION
+    }
+
+    /** Asks for this parent's layer to be published now; debounced and off this scope. */
+    private fun publishSoon() {
+        family.availabilityRefresh.requestRefresh()
     }
 
     private fun fail(failure: CalendarSharingFailure) {
