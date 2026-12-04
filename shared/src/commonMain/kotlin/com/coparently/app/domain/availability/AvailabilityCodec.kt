@@ -36,32 +36,28 @@ object AvailabilityCodec {
         val max = MAX_NUMBERS / 2
         return when (mode) {
             ShareMode.BUSY -> {
-                val merged = ArrayList<LongArray>()
-                for (i in sorted) {
-                    val last = merged.lastOrNull()
-                    if (last != null && i.startMillis <= last[1]) {
-                        if (i.endMillis > last[1]) last[1] = i.endMillis
-                    } else {
-                        merged.add(longArrayOf(i.startMillis, i.endMillis))
-                    }
-                }
-                val busy = ArrayList<Long>()
-                for (m in merged.take(max)) {
-                    busy.add(m[0])
-                    busy.add(m[1])
-                }
+                val busy = mergeBusy(sorted).take(max).flatMap { listOf(it.startMillis, it.endMillis) }
                 EncodedAvailability(busy, null)
             }
             ShareMode.TITLES -> {
                 val kept = sorted.take(max)
-                val busy = ArrayList<Long>()
-                for (i in kept) {
-                    busy.add(i.startMillis)
-                    busy.add(i.endMillis)
-                }
+                val busy = kept.flatMap { listOf(it.startMillis, it.endMillis) }
                 EncodedAvailability(busy, kept.map { (it.title ?: "").take(MAX_TITLE) })
             }
         }
+    }
+
+    private fun mergeBusy(sorted: List<BusyInterval>): List<BusyInterval> {
+        val merged = ArrayList<BusyInterval>()
+        for (i in sorted) {
+            val last = merged.lastOrNull()
+            if (last != null && i.startMillis <= last.endMillis) {
+                merged[merged.lastIndex] = last.copy(endMillis = maxOf(last.endMillis, i.endMillis))
+            } else {
+                merged.add(i)
+            }
+        }
+        return merged
     }
 
     /**

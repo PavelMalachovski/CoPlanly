@@ -8,88 +8,94 @@ class AvailabilitySourcesTest {
     private val owner = "o"
     private val share = "fam-share"
 
-    private fun c(
-        start: Long = 100,
-        end: Long = 200,
-        title: String = "T",
-        isPrivate: Boolean = false,
-        by: String? = owner,
-        family: String? = "fam-other",
-        type: String = "general",
-        important: Boolean = false,
-        visible: Boolean = true,
-        googleFree: Boolean = false,
-        deleted: Boolean = false
-    ) = AvailabilityCandidate(start, end, title, isPrivate, by, family, type, important, visible, googleFree, deleted)
+    private val base = AvailabilityCandidate(
+        startMillis = 100,
+        endMillis = 200,
+        title = "T",
+        isPrivate = false,
+        createdByUid = owner,
+        familyId = "fam-other",
+        eventType = "general",
+        isImportant = false,
+        visible = true,
+        googleFree = false,
+        deleted = false
+    )
 
-    private fun select(vararg cs: AvailabilityCandidate, google: Boolean = true, from: Long = 0, to: Long = 1_000) =
-        AvailabilitySources.select(cs.toList(), owner, share, google, from, to)
+    private fun select(
+        vararg cs: AvailabilityCandidate,
+        google: Boolean = true,
+        from: Long = 0,
+        to: Long = 1_000
+    ) = AvailabilitySources.select(cs.toList(), AvailabilityScope(owner, share, google, from, to))
 
     @Test
     fun keepsThePrivateEventsTitle() {
-        assertEquals(listOf(BusyInterval(100, 200, "T")), select(c(isPrivate = true, family = null)))
+        assertEquals(listOf(BusyInterval(100, 200, "T")), select(base.copy(isPrivate = true, familyId = null)))
     }
 
     @Test
     fun keepsAPrivateEventStampedWithAnotherFamilyTitled() {
-        assertEquals(listOf(BusyInterval(100, 200, "T")), select(c(isPrivate = true, family = "fam-other")))
+        assertEquals(listOf(BusyInterval(100, 200, "T")), select(base.copy(isPrivate = true)))
     }
 
     @Test
     fun keepsAnotherFamilysSharedEventTheOwnerCreatedUntitled() {
-        assertEquals(listOf(BusyInterval(100, 200, null)), select(c()))
+        assertEquals(listOf(BusyInterval(100, 200, null)), select(base))
     }
 
     @Test
     fun keepsAnotherFamilysImportantEventUntitled() {
-        assertEquals(listOf(BusyInterval(100, 200, null)), select(c(by = "x", important = true)))
+        assertEquals(listOf(BusyInterval(100, 200, null)), select(base.copy(createdByUid = "x", isImportant = true)))
     }
 
     @Test
     fun dropsAnotherFamilysEventTheOwnerNeitherCreatedNorMustAttend() {
-        assertTrue(select(c(by = "x")).isEmpty())
+        assertTrue(select(base.copy(createdByUid = "x")).isEmpty())
     }
 
     @Test
     fun dropsThisFamilysSharedEvents() {
-        assertTrue(select(c(family = share), c(family = null)).isEmpty())
+        assertTrue(select(base.copy(familyId = share), base.copy(familyId = null)).isEmpty())
     }
 
     @Test
     fun dropsSchoolHours() {
-        assertTrue(select(c(type = "school"), c(type = "school", isPrivate = true)).isEmpty())
+        assertTrue(select(base.copy(eventType = "school"), base.copy(eventType = "school", isPrivate = true)).isEmpty())
     }
 
     @Test
     fun dropsWaitingAndDeclined() {
-        assertTrue(select(c(visible = false)).isEmpty())
+        assertTrue(select(base.copy(visible = false)).isEmpty())
     }
 
     @Test
     fun dropsTombstoned() {
-        assertTrue(select(c(deleted = true)).isEmpty())
+        assertTrue(select(base.copy(deleted = true)).isEmpty())
     }
 
     @Test
     fun dropsGoogleFree() {
-        assertTrue(select(c(isPrivate = true, type = "google", googleFree = true)).isEmpty())
+        val free = base.copy(isPrivate = true, eventType = "google", googleFree = true)
+        assertTrue(select(free).isEmpty())
     }
 
     @Test
     fun dropsGoogleImportsWhenGoogleIsOff() {
-        assertTrue(select(c(isPrivate = true, type = "google"), google = false).isEmpty())
-        assertEquals(1, select(c(isPrivate = true, type = "google"), google = true).size)
+        assertTrue(select(base.copy(isPrivate = true, eventType = "google"), google = false).isEmpty())
+        assertEquals(1, select(base.copy(isPrivate = true, eventType = "google"), google = true).size)
     }
 
     @Test
     fun clipsOccurrencesToTheWindow() {
         val r = select(
-            c(start = 50, end = 150, isPrivate = true),
-            c(start = 900, end = 1_500, isPrivate = true),
-            c(start = 1_000, end = 1_200, isPrivate = true),
-            c(start = -10, end = 0, isPrivate = true),
-            c(start = 10, end = 20, isPrivate = true),
-            from = 100, to = 1_000
+            base.copy(startMillis = 50, endMillis = 150, isPrivate = true),
+            base.copy(startMillis = 900, endMillis = 1_500, isPrivate = true),
+            base.copy(startMillis = 1_000, endMillis = 1_200, isPrivate = true),
+            base.copy(startMillis = -10, endMillis = 0, isPrivate = true),
+            base.copy(startMillis = 10, endMillis = 20, isPrivate = true),
+            from = 100,
+            to = 1_000
         )
         assertEquals(listOf(BusyInterval(100, 150, "T"), BusyInterval(900, 1_000, "T")), r)
     }

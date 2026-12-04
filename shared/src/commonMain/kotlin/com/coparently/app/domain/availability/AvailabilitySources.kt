@@ -21,47 +21,63 @@ data class AvailabilityCandidate(
     val deleted: Boolean
 )
 
+/**
+ * What a layer is built for.
+ *
+ * @property ownerUid Whose calendar it is.
+ * @property shareFamilyId The family the viewer shares with the owner.
+ * @property includeGoogle Whether Google imports count.
+ * @property windowFrom Start of the published window, epoch millis.
+ * @property windowTo End of the published window, epoch millis, exclusive.
+ */
+data class AvailabilityScope(
+    val ownerUid: String,
+    val shareFamilyId: String,
+    val includeGoogle: Boolean,
+    val windowFrom: Long,
+    val windowTo: Long
+)
+
 /** Decides which of the owner's events make them busy for a viewer (design, "O's phone"). */
 object AvailabilitySources {
     private const val SCHOOL = "school"
     private const val GOOGLE = "google"
 
     /**
-     * The busy intervals the viewer of [shareFamilyId] may be shown, sorted and clipped to
-     * `[windowFrom, windowTo)`.
+     * The busy intervals the viewer of [AvailabilityScope.shareFamilyId] may be shown, sorted and
+     * clipped to the scope's window.
      *
      * Kept: the owner's own private events with their titles (a Google import only when
-     * [includeGoogle] and not marked free), and shared events of the owner's other families, which
-     * the owner created or which are important, untitled. This family's shared events are already
-     * on the viewer's calendar and are dropped, as are school hours, waiting, declined and deleted
-     * events.
+     * [AvailabilityScope.includeGoogle] and not marked free), and shared events of the owner's
+     * other families, which the owner created or which are important, untitled. This family's
+     * shared events are already on the viewer's calendar and are dropped, as are school hours,
+     * waiting, declined and deleted events.
      */
-    fun select(
-        candidates: List<AvailabilityCandidate>,
-        ownerUid: String,
-        shareFamilyId: String,
-        includeGoogle: Boolean,
-        windowFrom: Long,
-        windowTo: Long
-    ): List<BusyInterval> {
-        val out = ArrayList<BusyInterval>()
-        for (c in candidates) {
-            if (c.deleted || !c.visible || c.eventType == SCHOOL) continue
-            val title: String? = if (c.isPrivate) {
-                if (c.createdByUid != ownerUid) continue
-                if (c.eventType == GOOGLE && (!includeGoogle || c.googleFree)) continue
-                c.title
-            } else {
-                val family = c.familyId
-                if (family == null || family == shareFamilyId) continue
-                if (c.createdByUid != ownerUid && !c.isImportant) continue
-                null
-            }
-            val start = maxOf(c.startMillis, windowFrom)
-            val end = minOf(c.endMillis, windowTo)
-            if (end <= start) continue
-            out.add(BusyInterval(start, end, title))
-        }
-        return out.sortedWith(compareBy({ it.startMillis }, { it.endMillis }))
+    fun select(candidates: List<AvailabilityCandidate>, scope: AvailabilityScope): List<BusyInterval> =
+        candidates
+            .filter { it.counts(scope) }
+            .mapNotNull { clip(it, scope) }
+            .sortedWith(compareBy({ it.startMillis }, { it.endMillis }))
+
+    private fun AvailabilityCandidate.counts(scope: AvailabilityScope): Boolean {
+        if (deleted || !visible || eventType == SCHOOL) return false
+        return if (isPrivate) isOwnPrivate(scope) else isOtherFamilyCommitment(scope)
+    }
+
+    private fun AvailabilityCandidate.isOwnPrivate(scope: AvailabilityScope): Boolean {
+        if (createdByUid != scope.ownerUid) return false
+        return eventType != GOOGLE || (scope.includeGoogle && !googleFree)
+    }
+
+    private fun AvailabilityCandidate.isOtherFamilyCommitment(scope: AvailabilityScope): Boolean {
+        val family = familyId ?: return false
+        return family != scope.shareFamilyId && (createdByUid == scope.ownerUid || isImportant)
+    }
+
+    private fun clip(c: AvailabilityCandidate, scope: AvailabilityScope): BusyInterval? {
+        val start = maxOf(c.startMillis, scope.windowFrom)
+        val end = minOf(c.endMillis, scope.windowTo)
+        if (end <= start) return null
+        return BusyInterval(start, end, if (c.isPrivate) c.title else null)
     }
 }
