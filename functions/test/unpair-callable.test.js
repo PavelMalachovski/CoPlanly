@@ -559,6 +559,24 @@ describe('unpairCoParentImpl', () => {
       assert.deepStrictEqual(Object.keys(db._docs.stickers), ['s3']);
     });
 
+    it('unpair deletes the ended family\'s calendar shares and availability', async () => {
+      const seed = seedWithCustodyModel();
+      seed.calendar_shares = {
+        [`${CUSTODY_KEY}__alice`]: {familyId: CUSTODY_KEY, ownerUid: 'alice', viewerUid: 'bob'},
+        'alice__carol__alice': {familyId: 'alice__carol', ownerUid: 'alice', viewerUid: 'carol'},
+      };
+      seed.availability = {
+        [`${CUSTODY_KEY}__bob`]: {familyId: CUSTODY_KEY, ownerUid: 'bob', viewerUid: 'alice'},
+        'alice__carol__alice': {familyId: 'alice__carol', ownerUid: 'alice', viewerUid: 'carol'},
+      };
+      const db = fakeDb(seed);
+
+      await unpairCoParentImpl(db, 'alice');
+
+      assert.deepStrictEqual(Object.keys(db._docs.calendar_shares), ['alice__carol__alice']);
+      assert.deepStrictEqual(Object.keys(db._docs.availability), ['alice__carol__alice']);
+    });
+
     it('leaves the co-parent local copies alone when unpairing', async () => {
       // The custody_models document is the one *shared* Firestore document a pair has;
       // each parent's own Room copy never leaves the device and this call has no way to

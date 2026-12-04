@@ -2739,6 +2739,16 @@ async function unpairCoParentImpl(db, callerUid, requestedPartnerId, options) {
     } catch (err) {
       console.error(`Stickers of ${result.endedFamilyId} were not removed`, err);
     }
+    // Consent-based busy-time sharing (December 2026): the shares and the availability they
+    // published belong to the relationship, so they end with it.
+    for (const collection of ['calendar_shares', 'availability']) {
+      try {
+        await deleteQueryInBatches(db, db.collection(collection)
+            .where('familyId', '==', result.endedFamilyId));
+      } catch (err) {
+        console.error(`${collection} of ${result.endedFamilyId} were not removed`, err);
+      }
+    }
   }
 
   let revokedDocuments = 0;
@@ -5727,6 +5737,13 @@ async function deleteAccountDataImpl(db, uid, bucket, nowMillis, apple) {
   // decision, and personal data of a deleted account either way.
   removed.stickers = await deleteQueryInBatches(
       db, db.collection('stickers').where('participants', 'array-contains', uid));
+
+  // Busy-time sharing, in both directions: a share or an availability document names both
+  // parents in `familyParents`, and is personal data of a deleted account either way.
+  removed.calendar_shares = await deleteQueryInBatches(
+      db, db.collection('calendar_shares').where('familyParents', 'array-contains', uid));
+  removed.availability = await deleteQueryInBatches(
+      db, db.collection('availability').where('familyParents', 'array-contains', uid));
 
   // Both directions of the calendar-friend relationship: the grant this user holds over
   // somebody's family, and the grants their own family handed out.
