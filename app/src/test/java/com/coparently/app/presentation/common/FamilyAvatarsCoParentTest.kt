@@ -16,7 +16,6 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -52,15 +51,19 @@ class FamilyAvatarsCoParentTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private var toggles = 0
+    private var toggleCount = 0
     private var removals = 0
 
     private fun avatar(layerOn: Boolean, toggles: Boolean) = CoParentAvatar(
         name = "Pavel",
         photoUrl = null,
         layerOn = layerOn,
-        onToggle = if (toggles) ({ this.toggles++ }) else null,
-        onRemove = { removals++ }
+        onToggle = if (toggles) {
+            { toggleCount += 1 }
+        } else {
+            null
+        },
+        onRemove = { removals += 1 }
     )
 
     private fun members(count: Int) = listOf("Anna", "Leo", "Eva", "Max").take(count).map {
@@ -99,7 +102,7 @@ class FamilyAvatarsCoParentTest {
             calendarNode.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
         )
         calendarNode.performClick()
-        assertEquals(0, toggles)
+        assertEquals(0, toggleCount)
         rule.onAllNodesWithText("Remove Pavel from the top bar?").assertCountEquals(0)
     }
 
@@ -115,7 +118,7 @@ class FamilyAvatarsCoParentTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
             .performClick()
 
-        assertEquals(1, toggles)
+        assertEquals(1, toggleCount)
     }
 
     @Test
@@ -154,7 +157,7 @@ class FamilyAvatarsCoParentTest {
         rule.onNodeWithText("Remove Pavel from the top bar?").assertIsDisplayed()
         rule.onNodeWithText("Cancel").performClick()
 
-        assertEquals(0, toggles)
+        assertEquals(0, toggleCount)
         assertEquals(0, removals)
         rule.onAllNodesWithText("Remove Pavel from the top bar?").assertCountEquals(0)
     }
@@ -174,7 +177,7 @@ class FamilyAvatarsCoParentTest {
         rule.onNodeWithText("Remove Pavel from the top bar?").assertIsDisplayed()
         rule.onNodeWithText("Remove").performClick()
         assertEquals(1, removals)
-        assertEquals(0, toggles)
+        assertEquals(0, toggleCount)
     }
 
     @Test
@@ -220,10 +223,9 @@ class FamilyAvatarsCoParentTest {
         }
 
         rule.onNodeWithTag("row").assertHeightIsEqualTo(APP_HEADER_HEIGHT)
-        fun bounds(tag: String) = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
-        assertEquals(bounds("home-without").width, bounds("home-with").width)
-        assertEquals(bounds("home-without").height, bounds("home-with").height)
-        assertEquals(bounds("calendar-without").width, bounds("calendar-with").width)
-        assertEquals(bounds("calendar-without").height, bounds("calendar-with").height)
+        // Measured in pixels: the block is as wide and as tall with the co-parent as without.
+        fun size(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().size
+        assertEquals(size("home-without"), size("home-with"))
+        assertEquals(size("calendar-without"), size("calendar-with"))
     }
 }
