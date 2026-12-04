@@ -121,7 +121,11 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
      gear stand still between the two tabs** (owner, 24 November 2026): don't give either screen its
      own avatars, size, padding or gear. On the
      Calendar, from two members, each avatar toggles the member filter; otherwise they only show,
-     with "+n" in the third slot.
+     with "+n" in the third slot. **While the co-parent shares their calendar with this parent, their
+     avatar comes first** (`CoParentSlot` in `FamilyAvatars.kt`, fed by `CoParentHeaderViewModel`;
+     item 53): it takes one of the three slots, wears a small clock badge so it is not read as a child,
+     toggles the busy layer on the Calendar and is a picture on Home, and a long press (a TalkBack and
+     VoiceOver action too) removes it from both headers after one confirmation; Settings brings it back.
 
    **Icon sizes come from `theme/IconSizes.kt`** (October 2026 audit, D-25): `Inline` 16 dp (a
    mark in a line of text), `Small` 18 (buttons, chips, banners, status lines — Material's own),
@@ -337,6 +341,12 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    differently per direction. **A Day view opened from Home's week tiles** (`CalendarDayRequests`)
    **returns to Month on Back** too, as from a month cell (D-11): the Calendar is the back stack's
    root, so the default Back would leave the app.
+   **The co-parent's busy time** (item 53; `calendar/CoParentBusy.kt`, `CoParentBusyUi.kt`) is a
+   narrow neutral column at each day's trailing edge in Day (40 dp, "Busy" or the title) and Week
+   (12 dp) view — `surfaceContainerHighest` within a dashed `outline` edge, never a parent's hue, never
+   dragged — and a short dashed `outline` mark along a month tile's **top** edge (the bottom is the
+   school-vacation line); while it is drawn, one line under the grid card's bar says whose calendar it
+   is and how long ago their phone wrote it (`CoParentCalendarLine` in `components/CalendarMonthBar.kt`).
    **Home is variant G1** (Home Requests, November 2026, board HomeG1; spec
    `docs/superpowers/specs/2026-11-22-home-requests-calendar-concepts-design.md`;
    `home/HomeSection.kt` decides the order): the brand row (`BrandHeader`: wordmark, the
@@ -2154,7 +2164,7 @@ domain/    — models, repository interfaces, use cases, holidays, ReminderSched
              record and the school import's plan — in shared/, but for the event use cases with
              EventValidator, ErrorHandler, ActivityAnnouncer and FamilyDocumentRepository
              (shared-data/) and MessageTemplate (shared-ui/); none left in app/
-data/      — Room (v47 + migrations), Firestore/Google/HTTP clients, repository impls, sync — in
+data/      — Room (v48 + migrations), Firestore/Google/HTTP clients, repository impls, sync — in
              shared-data/ (above). In app/ only what stays on purpose, each for its reason: every
              Worker and WorkManager scheduler (WorkManager); the notifications and the reminder
              alarms (data/notification/, PushNotifier: the notification manager, AlarmManager,
@@ -3952,7 +3962,7 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     the conversation as `{uid: epochMillis}` maps — one write per event — and the ticks and
     unread badge are derived from them by `ChatReadState`, never stored per message.
     Message times are stored the same way: `Message.sentAtMillis`, epoch millis (Room
-    schema v13, since superseded — the database is at v47), not a naive `LocalDateTime`, so two
+    schema v13, since superseded — the database is at v48), not a naive `LocalDateTime`, so two
     parents in different time zones agree
     on what a mark means and on when a message was sent. The Firestore field keeps its name
     (`timestamp`) and the read path still accepts a legacy ISO string, so a co-parent on an
@@ -5716,6 +5726,55 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       falls on the next calendar day — the first version said both and was wrong by up to a day.
       Don't add a name (it would have to be declined in cs, ru and uk), a third reminder, or a push
       after the lock without an owner decision.
+
+53. **A private event still never reaches `events`; a parent's busy time reaches the co-parent only
+    as a layer of its own, by her consent** (December 2026, MON-26; design
+    `docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`). The viewer asks
+    (`calendar_shares/{familyId}__{ownerUid}`, `CalendarShareStore`), the owner answers busy times,
+    everything (titles) or no, and her phone publishes `availability/{familyId}__{ownerUid}`
+    (`AvailabilityPublisher`, after every sync, a Google import and, debounced, a save): 60 days of
+    intervals from `AvailabilitySources`, encoded by `AvailabilityCodec`, two flat fields the rules
+    bound without a loop. The viewer's phone reads it live (`AvailabilitySource`,
+    `CoParentCalendarSource`) and draws it (design items 1 and 5, the event form's
+    `CoParentConflict`). Eight things not to undo, the anti-goals of the design.
+    - **Nothing of this writes `events`** (item 3): the export, the calendar feed, friends,
+      professionals and revisions read `events`, so a private event must never be moved there to be
+      shared — not even with a "viewable" mark (the design's rejected approach B).
+    - **Busy-only is enforced, not hidden.** In busy mode the codec drops every title and merges
+      intervals on the phone, and `availabilityShape` refuses a `busy` layer carrying `titles`. **The
+      read follows the share**: a layer with titles is unreadable the moment the share says `busy`,
+      before the owner's phone rewrites it, and `CalendarShareStore` deletes the layer in the
+      narrowing's or closing's own transaction. A layer that cannot be read is `Unavailable`, never
+      the last intervals read.
+    - **Another family's events are busy, never titled, in either mode**, and count only when the
+      owner created them or they are important (item 46); this family's shared events, school hours,
+      waiting, declined and deleted events never count, and neither does a Google import marked
+      free or declined (`events.availability`, schema 48, on the phone only). A private event's
+      title is shared in titles mode whatever family it was stamped with (`placementFamilyId`).
+    - **Titles need a recorded consent** on the owner's profile, `users/{uid}.calendarTitlesConsent
+      {version, grantedAt}` (`UserRepository.setCalendarTitlesConsent`, `calendarTitlesConsentShapeValid`),
+      checked inside the grant's transaction against `CALENDAR_TITLES_CONSENT_VERSION`, and the grant
+      carries `titlesConsentVersion`. **Before bumping that version**, make an existing titles grant
+      fall back to busy times: today a new version only asks again before the next "Everything".
+    - **No Room copy, ever**: the viewer reads a listener; nothing of the owner's survives the share,
+      a sign-out or a family switch (`CoParentCalendarSource` answers None at once on a switch). The
+      owner's phone keeps only a hash of the last layer (`availability_hash_<shareId>`) and never
+      reads her own layer, which the rules refuse her.
+    - **No nagging and no score.** A "No" or a closing is a state that holds seven days, on the
+      server's clock, before the viewer may ask again, and the viewer cannot delete a declined or
+      closed share to skip it; a request is an agreement row on Home (`Waiting.calendarShare`, no
+      pop-up, no chat card); no count or share of anybody's time is drawn.
+    - **It ends with the family and the account**: `unpairCoParent` deletes both collections for the
+      ended family, `deleteAccountDataImpl` every document naming the uid in `familyParents`. The two
+      pushes, `calendar_share_requested` and `calendar_share_answered` (with `shareMode`), are client
+      types in item 15's four places; a narrowing or closing pushes nobody.
+    - **Two flags, both off in release**: `BuildConfig.CALENDAR_SHARING` (`-PCOPLANLY_CALENDAR_SHARING`;
+      the iPhone's `CoplanlyCalendarSharing`) turns the feature on; `CALENDAR_SHARING_GOOGLE`
+      (`-PCOPLANLY_CALENDAR_SHARING_GOOGLE`; `CoplanlyCalendarSharingGoogle`) adds Google imports,
+      off until the owner and counsel settle Google's Limited Use and the consent screen. With it
+      off imports are left out entirely and the answer sheet does not mention Google. **Turning the
+      Google flag on is its own pull request** that changes the policy's Google paragraph,
+      `web/index.html` (Legal item 10) and the ROPA's P11 and P16 together. Device check §3.51.
 
 ## Legal and GDPR (September 2026) — keep consistent
 
