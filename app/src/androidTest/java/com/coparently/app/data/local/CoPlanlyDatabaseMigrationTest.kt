@@ -1259,7 +1259,7 @@ class CoPlanlyDatabaseMigrationTest {
             .build()
         try {
             val writable = migrated.openHelper.writableDatabase
-            assertEquals(VERSION_47, writable.version)
+            assertEquals(VERSION_48, writable.version)
             writable.query("SELECT childName, allergiesJson, medicalPhotosJson, familyId, photo FROM child_info")
                 .use {
                     assertTrue(it.moveToFirst())
