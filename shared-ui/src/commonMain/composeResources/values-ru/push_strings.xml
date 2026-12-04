@@ -77,7 +77,7 @@
     <string name="push_channel_schedule_name">Расписание</string>
     <string name="push_channel_schedule_description">События, запросы на изменение, предложения графика проживания и обмен днями</string>
     <string name="push_channel_money_name">Расходы</string>
-    <string name="push_channel_money_description">Предложения и договорённости о делении общих расходов</string>
+    <string name="push_channel_money_description">Общие расходы, их разделение и подписка семьи</string>
     <string name="push_channel_family_name">Семья</string>
     <string name="push_channel_family_description">Связь со вторым родителем, записи о детях, общие записи и доступ специалистов</string>
     <string name="push_professional_access_requested_title">Запрос доступа специалиста</string>
@@ -129,4 +129,11 @@
     <string name="push_request_deadline_passed_body">В календаре ничего не изменилось. Можно дать больше времени.</string>
     <string name="push_request_no_answer_title">%1$s: нет ответа</string>
     <string name="push_request_no_answer_body">Запрос закрыт как «Нет ответа». В календаре ничего не изменилось.</string>
+
+    <!-- MON-11 (design 2026-12-04): the family's free period ends in three days, or today. Server-only
+         pushes to both parents; they name nobody. -->
+    <string name="push_trial_ending_soon_title">Бесплатный период закончится через 3 дня</string>
+    <string name="push_trial_ending_soon_body">Бесплатный период вашей семьи закончится через 3 дня. Просмотр, чат и ответы останутся бесплатными.</string>
+    <string name="push_trial_ends_today_title">Бесплатный период заканчивается сегодня</string>
+    <string name="push_trial_ends_today_body">Бесплатный период вашей семьи заканчивается сегодня. Просмотр, чат и ответы останутся бесплатными; для создания и изменений нужна подписка.</string>
 </resources>

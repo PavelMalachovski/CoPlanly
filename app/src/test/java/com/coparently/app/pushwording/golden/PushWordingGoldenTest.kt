@@ -3,6 +3,7 @@ package com.coparently.app.pushwording.golden
 import android.content.Context
 import android.content.res.Configuration
 import android.provider.Settings
+import com.coparently.app.R
 import com.coparently.app.data.money.MinorUnits
 import com.coparently.app.data.remote.firebase.PushPayload
 import com.coparently.app.domain.activity.ActivityEntityType
@@ -146,6 +147,32 @@ class PushWordingGoldenTest {
             }
             val unreadable = mapOf(PushPayload.ACTOR to "Lana", PushPayload.ANSWER_BY to "soon")
             assertEquals(null, push.compose(PushPayload.REQUEST_REMINDER, unreadable), "$label: unreadable deadline")
+        }
+    }
+
+    @Test
+    fun theTrialNoticesAreTheirOwnStringsInEveryLanguage() {
+        // The trial notices (MON-11, design 2026-12-04) came after the move: their oracle is their
+        // own two strings, read by this phone in its language, with no argument.
+        forEveryReader { context, label ->
+            val push = context.pushWording()
+            val data = mapOf(PushPayload.FAMILY_ID to "a__b")
+            assertEquals(
+                PushText(
+                    context.getString(R.string.push_trial_ending_soon_title),
+                    context.getString(R.string.push_trial_ending_soon_body)
+                ),
+                push.compose(PushPayload.TRIAL_ENDING_SOON, data),
+                "$label: three days"
+            )
+            assertEquals(
+                PushText(
+                    context.getString(R.string.push_trial_ends_today_title),
+                    context.getString(R.string.push_trial_ends_today_body)
+                ),
+                push.compose(PushPayload.TRIAL_ENDS_TODAY, data),
+                "$label: last day"
+            )
         }
     }
 
@@ -460,7 +487,11 @@ class PushWordingGoldenTest {
          * Types worded after the move, which the legacy copy never knew: each has an oracle of its
          * own ([theServersRequestReminderIsWordedAsThePhonesOwn]).
          */
-        val NEWER_THAN_THE_MOVE = setOf(PushPayload.REQUEST_REMINDER)
+        val NEWER_THAN_THE_MOVE = setOf(
+            PushPayload.REQUEST_REMINDER,
+            PushPayload.TRIAL_ENDING_SOON,
+            PushPayload.TRIAL_ENDS_TODAY
+        )
 
         /**
          * In Prague: 13 October 2026 at 10:00 and at 19:00 (a 12-hour clock's PM), and midnight

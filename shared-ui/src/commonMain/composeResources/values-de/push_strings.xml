@@ -71,7 +71,7 @@
     <string name="push_channel_schedule_name">Kalender</string>
     <string name="push_channel_schedule_description">Termine, Änderungsanfragen, Vorschläge zum Betreuungsplan und Tagestausche</string>
     <string name="push_channel_money_name">Ausgaben</string>
-    <string name="push_channel_money_description">Vorschläge und Einigungen zur Aufteilung gemeinsamer Ausgaben</string>
+    <string name="push_channel_money_description">Gemeinsame Ausgaben, ihre Aufteilung und das Abo der Familie</string>
     <string name="push_channel_family_name">Familie</string>
     <string name="push_channel_family_description">Verknüpfung mit dem anderen Elternteil, Kinderdaten, geteilte Einträge und Zugang für Fachpersonen</string>
     <string name="push_professional_access_requested_title">Zugang für Fachperson angefragt</string>
@@ -119,4 +119,11 @@
     <string name="push_request_deadline_passed_body">Im Kalender hat sich nichts geändert. Du kannst mehr Zeit geben.</string>
     <string name="push_request_no_answer_title">Keine Antwort von %1$s</string>
     <string name="push_request_no_answer_body">Die Anfrage ist als „Keine Antwort“ abgeschlossen. Im Kalender hat sich nichts geändert.</string>
+
+    <!-- MON-11 (design 2026-12-04): the family's free period ends in three days, or today. Server-only
+         pushes to both parents; they name nobody. -->
+    <string name="push_trial_ending_soon_title">Kostenloser Zeitraum endet in 3 Tagen</string>
+    <string name="push_trial_ending_soon_body">Der kostenlose Zeitraum Ihrer Familie endet in 3 Tagen. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="push_trial_ends_today_title">Kostenloser Zeitraum endet heute</string>
+    <string name="push_trial_ends_today_body">Der kostenlose Zeitraum Ihrer Familie endet heute. Lesen, der Chat und Antworten bleiben kostenlos; Erstellen und Ändern brauchen ein Abo.</string>
 </resources>

@@ -504,6 +504,9 @@ internal fun PushDestinationEffect(
                     navController.navigate(Screen.Professionals.route) { launchSingleTop = true }
                 PushDestination.FRIENDS ->
                     navController.navigate(Screen.Friends.route) { launchSingleTop = true }
+                // The trial notices (MON-11): the family's subscription screen, a detail screen.
+                PushDestination.SUBSCRIPTION ->
+                    navController.navigate(Screen.Subscription.route) { launchSingleTop = true }
                 PushDestination.SUPPORT -> {
                     // Child support over the Family tab, like Expenses.
                     tabSwitcher.select(BottomNavDestination.FAMILY)

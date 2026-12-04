@@ -437,6 +437,18 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
                 "request_notice_reminder_body",
                 BodyArgs.ACTOR_AND_ANSWER_BY
             ),
+            // Server-only (MON-11, design 2026-12-04): the family's free period ends in three days,
+            // or today. They name nobody: a name would have to be declined in cs, ru and uk.
+            "trial_ending_soon" to PushTextSpec(
+                "push_trial_ending_soon_title",
+                "push_trial_ending_soon_body",
+                BodyArgs.NONE
+            ),
+            "trial_ends_today" to PushTextSpec(
+                "push_trial_ends_today_title",
+                "push_trial_ends_today_body",
+                BodyArgs.NONE
+            ),
             "pairing_accepted" to PushTextSpec(
                 "push_pairing_accepted_title",
                 "push_pairing_accepted_body",

@@ -324,6 +324,20 @@ object PushPayload {
      */
     const val REQUEST_REMINDER = "request_reminder"
 
+    /**
+     * Queued by the scheduled `sweepTrialNotices` (MON-11, design 2026-12-04) to **both** parents
+     * of a family in its free period, three days before it ends. Carries [FAMILY_ID]; names nobody;
+     * the tap opens the subscription screen on that family. Server-only: the server reads the
+     * family's billing state, which no client may write.
+     */
+    const val TRIAL_ENDING_SOON = "trial_ending_soon"
+
+    /**
+     * Queued by the scheduled `sweepTrialNotices` to both parents on the free period's last day
+     * (less than a day left). Carries [FAMILY_ID]; the tap opens the subscription screen.
+     */
+    const val TRIAL_ENDS_TODAY = "trial_ends_today"
+
     /** Queued by `onChatMessageCreated`, which is the only thing that has seen the message. */
     const val CHAT_MESSAGE = "chat_message"
 

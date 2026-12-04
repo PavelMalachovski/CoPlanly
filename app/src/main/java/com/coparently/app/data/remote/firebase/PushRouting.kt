@@ -82,7 +82,10 @@ object PushRouting {
         PushPayload.SPLIT_RATIO_ACCEPTED,
         PushPayload.SPLIT_RATIO_DECLINED,
         PushPayload.SPLIT_RATIO_AGREED,
-        PushPayload.EXPENSE_ADDED -> PushChannel.MONEY
+        PushPayload.EXPENSE_ADDED,
+        // The trial notices are about paying for the family: muted with money, not with chat.
+        PushPayload.TRIAL_ENDING_SOON,
+        PushPayload.TRIAL_ENDS_TODAY -> PushChannel.MONEY
         else -> PushChannel.FAMILY
     }
 }

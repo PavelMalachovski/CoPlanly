@@ -286,6 +286,8 @@ internal class NativeShell(
             PushDestination.PROFESSIONALS ->
                 shown.navigateOnSelected(Screen.Professionals.route) { launchSingleTop = true }
             PushDestination.FRIENDS -> shown.navigateOnSelected(Screen.Friends.route) { launchSingleTop = true }
+            PushDestination.SUBSCRIPTION ->
+                shown.navigateOnSelected(Screen.Subscription.route) { launchSingleTop = true }
         }
     }
 

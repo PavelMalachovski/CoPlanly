@@ -77,7 +77,7 @@
     <string name="push_channel_schedule_name">Rozvrh</string>
     <string name="push_channel_schedule_description">Události, žádosti o změnu, návrhy rozvrhu péče a výměny dnů</string>
     <string name="push_channel_money_name">Výdaje</string>
-    <string name="push_channel_money_description">Návrhy a dohody o rozdělení společných výdajů</string>
+    <string name="push_channel_money_description">Společné výdaje, jejich rozdělení a předplatné rodiny</string>
     <string name="push_channel_family_name">Rodina</string>
     <string name="push_channel_family_description">Propojení s druhým rodičem, záznamy dětí, sdílené záznamy a přístup odborníků</string>
     <string name="push_professional_access_requested_title">Žádost o přístup odborníka</string>
@@ -129,4 +129,11 @@
     <string name="push_request_deadline_passed_body">V kalendáři se nic nezměnilo. Můžete dát více času.</string>
     <string name="push_request_no_answer_title">%1$s: bez odpovědi</string>
     <string name="push_request_no_answer_body">Žádost je uzavřena jako „Bez odpovědi“. V kalendáři se nic nezměnilo.</string>
+
+    <!-- MON-11 (design 2026-12-04): the family's free period ends in three days, or today. Server-only
+         pushes to both parents; they name nobody. -->
+    <string name="push_trial_ending_soon_title">Bezplatné období končí za 3 dny</string>
+    <string name="push_trial_ending_soon_body">Bezplatné období vaší rodiny skončí za 3 dny. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="push_trial_ends_today_title">Bezplatné období končí dnes</string>
+    <string name="push_trial_ends_today_body">Bezplatné období vaší rodiny dnes končí. Čtení, chat a odpovídání zůstávají zdarma; vytváření a změny vyžadují předplatné.</string>
 </resources>
