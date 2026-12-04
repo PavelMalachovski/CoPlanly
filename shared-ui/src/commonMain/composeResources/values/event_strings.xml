@@ -106,4 +106,17 @@
     <!-- Under the description while the event will wait for the co-parent's answer (phase 2):
          they read it on the card they answer. -->
     <string name="event_form_description_coparent_hint">%1$s will see this when answering</string>
+    <!-- The event form's warning while an important event overlaps the co-parent's shared busy time
+         (design 2026-12-04, § Event form). %1$s = their name; %2$s and %3$s = times on the reader's
+         clock (with the date when on another day); %4$s = the busy event's title, in titles mode. -->
+    <string name="coparent_conflict_busy">%1$s is busy %2$s–%3$s</string>
+    <string name="coparent_conflict_busy_titled">%1$s: %4$s, %2$s–%3$s</string>
+    <!-- %1$s = their name; %2$s = the last day their shared calendar covers. -->
+    <string name="coparent_conflict_not_shared">%1$s’s calendar is not shared after %2$s</string>
+    <!-- %1$s = their name: their calendar is shared, but their phone has not published it yet. -->
+    <string name="coparent_conflict_not_published">%1$s’s calendar has not been shared yet</string>
+    <plurals name="coparent_conflict_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
 </resources>

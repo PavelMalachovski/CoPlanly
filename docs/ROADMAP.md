@@ -129,6 +129,7 @@ invocation is yours.
 | **MON-21 (built, unseen)** | "Propose as the schedule" under an agreed custody or holiday answer, the quoted answer in the editor, and "From the parenting plan" / "changed since" on the co-parent's proposal card | `DEVICE-CHECKLIST.md` §3.12, two paired phones. The logic is unit-tested (`PlanScheduleLinkTest`, the ViewModel tests) and the rules offline (`custody-models.test.js`); only phones show the row, the quote, the auto-opened layer editor and the live "changed since". **Needs `firebase deploy --only firestore:rules` first** — until then the live rules' `hasOnly` lists refuse a proposal carrying `proposalPlanCitation`, and the repository falls back to a local save. |
 | **MON-23 (shipped, unseen)** | The document vault (Settings → Family → Documents) and chat attachments (the paperclip beside the composer) | Rules proved offline (`family-documents.test.js`, `storage-shared-files.test.js`), deletion and sweep in mocha, and since PR #103 the client and the rules together on the Storage emulator (`TwoParentAttachmentsTest`: upload-before-message, the co-parent's verified download, a stranger refused, no delete for the co-parent, a tombstone for the uploader) — the screens seen by nobody. Two paired phones: A files a PDF and a camera photo, B sees both and opens them, B cannot delete A's; A sends an image and a PDF in chat, B sees the thumbnail and the chip and opens both; with A in flight mode the bubble says "Not uploaded yet" and never ticks, and delivers when the network returns. Offline, the vault shows the last server-confirmed list under "Can't reach the server — showing the list this phone saw last" (schema 43 cache), and the line goes once the server answers. `docs/DEVICE-CHECKLIST.md` §5.5. **Needs `firebase deploy --only storage` first** — until then every upload is refused. |
 | **MON-18 (shipped, unseen)** | Professional access: invite, the co-parent's consent, the professional's read-only calendar and plan, revoke | The rules and the callable are proved offline (emulator suite, mocha); the Kotlin is compiled by CI and seen by nobody. Three accounts (A, B, a professional P): A invites, P redeems, P sees "waiting"; B consents from Settings → Family → Professionals; P reads the calendar and plan and nothing else; either parent revokes and P's views empty at once. `docs/DEVICE-CHECKLIST.md` §5.4. Needs the functions **and** rules deploy first. |
+| **MON-26 (built, off)** | A parent's calendar shown to the co-parent by consent: asking and answering (Settings → Sync → Calendars, Home's Requests), busy times or titles behind a recorded consent, the busy column, month mark and freshness line, the co-parent's avatar in both headers, the important-event warning; behind `CALENDAR_SHARING` and `CALENDAR_SHARING_GOOGLE`, both off in release | `docs/DEVICE-CHECKLIST.md` §3.51 on two phones (Google imports as busy, a narrowing seen on the other phone, TalkBack and VoiceOver on a block); then the owner turns the flags on |
 
 ### 💻 Yours only — no session can do these
 
@@ -3983,6 +3984,50 @@ for part C's reminders, "Pushes to an iPhone and the request reminders"):
 
 **Left:** the device checks §5.9, §5.10 and §3.43 (an iPhone receives the server's pushes since
 phase 4 part C registers its token).
+
+### MON-26 · **BUILT BEHIND TWO FLAGS, OFF IN RELEASE** · P2 · L · A co-parent's calendar, shared by consent
+
+**Where:** ☁️ built (December 2026; design
+`docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`, approach A); 👁 the device
+check is `docs/DEVICE-CHECKLIST.md` §3.51; 💻 the flags and the Google question are the owner's.
+
+**Answers:** a parent adding an event both parents must attend cannot see whether the other is free,
+because everything that fills a parent's day — their private events and every Google Calendar import
+— stays on their phone (CLAUDE.md item 3).
+
+**Built** (CLAUDE.md item 53 states the rules).
+- **The consent.** `calendar_shares/{familyId}__{ownerUid}`: the viewer asks, the owner answers
+  busy times, everything (titles) or no, and may narrow, widen or close; a "No" or a closing holds
+  seven days before a new request. Titles need `users/{uid}.calendarTitlesConsent`, recorded with its
+  version. `CalendarShareStore`; rules in `firestore.rules`, tested in
+  `firestore-tests/rules/calendar-shares.test.js`.
+- **The layer.** `availability/{familyId}__{ownerUid}`: 60 days of the owner's busy intervals (titles
+  only in titles mode), written by her phone after each sync, a Google import and a save
+  (`AvailabilityPublisher`, `AvailabilitySources`, `AvailabilityCodec`), read by the viewer alone
+  while the share is granted, with no Room copy (`AvailabilitySource`). Another family's events are
+  busy and untitled; a Google event marked free or declined is never busy (`events.availability`,
+  schema 48).
+- **The screens.** Settings → Sync → Calendars (`CalendarSharingRows`), the answer sheet and the
+  titles consent, a request as an agreement row on Home, the co-parent's avatar first in both
+  headers (a long press removes it), the busy column in Day and Week, the dashed mark on a month
+  tile, the freshness line, and the important-event warning on the form (`CoParentConflict`).
+- **Ending, pushes, wire.** Unpair and account deletion delete both collections; two client pushes,
+  `calendar_share_requested` and `calendar_share_answered`; wire contracts for both collections and
+  `TwoParentAvailabilityTest` on the emulators.
+- **The record.** The privacy policy, ROPA P16, DPIA R26, `DATA-SAFETY.md` and the deletion page.
+
+**Left.**
+1. Deploy `firestore.rules` and the functions (unpair, account deletion).
+2. Device check §3.51 on two phones, Android and an iPhone.
+3. The owner turns `CALENDAR_SHARING` on in release (`-PCOPLANLY_CALENDAR_SHARING=true`, the iPhone's
+   `COPLANLY_CALENDAR_SHARING` in `iosApp/project.yml`), now that the legal texts are in.
+4. `CALENDAR_SHARING_GOOGLE` stays off until the owner, with counsel, settles whether Google's
+   Limited Use wording and the OAuth consent screen allow a Google event's time and title to reach
+   the co-parent, and re-verifies if needed; that pull request changes the policy's Google paragraph,
+   `web/index.html` and the ROPA together.
+5. Before `CALENDAR_TITLES_CONSENT_VERSION` is ever bumped: make an existing titles grant fall back
+   to busy times until its owner agrees again (design Goal 3; today a new version only asks again
+   before the next "Everything").
 
 ## 8. [FAM] More than one child, more than one pet
 

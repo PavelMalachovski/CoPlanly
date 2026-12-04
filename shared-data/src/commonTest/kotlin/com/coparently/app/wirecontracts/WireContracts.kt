@@ -19,7 +19,8 @@ package com.coparently.app.wire
  * contract does. `EventWireContract` and `EventVersionWireContract` joined in Task 8j, the last of
  * the app's own, once they read and wrote through kotlinx-datetime and `StoredJson` rather than
  * `java.time` and Gson; their writers had moved in Tasks 8b and 8c. So every contract runs here but
- * the messages', for the reason above.
+ * the messages', for the reason above. `CalendarShareWireContract` and `AvailabilityWireContract`
+ * (December 2026, calendar sharing) were written here, beside their writers, and run in both lists.
  */
 internal object WireContracts : WireSuite {
 
@@ -30,7 +31,9 @@ internal object WireContracts : WireSuite {
         EventVersionWireContract,
         ExpenseWireContract,
         PetWireContract,
-        RequestDeadlineWireContract
+        RequestDeadlineWireContract,
+        CalendarShareWireContract,
+        AvailabilityWireContract
     )
 
     override val complete: Boolean = false

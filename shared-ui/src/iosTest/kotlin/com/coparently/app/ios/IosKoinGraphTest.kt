@@ -1,5 +1,9 @@
 package com.coparently.app.ios
 
+import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.AvailabilityPublisher
+import com.coparently.app.data.availability.AvailabilityRefresh
+import com.coparently.app.data.availability.AvailabilitySource
 import com.coparently.app.data.chat.ChatMirror
 import com.coparently.app.data.export.ExportVerifyAddress
 import com.coparently.app.data.export.RecordFileWriter
@@ -47,6 +51,7 @@ import com.coparently.app.data.remote.google.GoogleCalendarApi
 import com.coparently.app.data.remote.google.GoogleCalendarConnectionSource
 import com.coparently.app.data.remote.google.IosGoogleCalendarAccount
 import com.coparently.app.data.repository.PairingWording
+import com.coparently.app.data.requests.FamilyAgreementsSource
 import com.coparently.app.data.school.DailySchoolImport
 import com.coparently.app.data.school.SchoolImportScheduler
 import com.coparently.app.data.school.SchoolImportWordings
@@ -77,6 +82,9 @@ import com.coparently.app.domain.receipts.ReceiptTextRecognizer
 import com.coparently.app.domain.repository.PairingRepository
 import com.coparently.app.domain.repository.RecordPhotoStorage
 import com.coparently.app.presentation.auth.AuthErrors
+import com.coparently.app.presentation.availability.CalendarSharingDependencies
+import com.coparently.app.presentation.availability.CalendarSharingViewModel
+import com.coparently.app.presentation.common.CoParentCalendarSource
 import com.coparently.app.presentation.pairing.InviteQrCodes
 import com.coparently.app.presentation.platform.AppBuildValues
 import org.koin.core.context.startKoin
@@ -157,7 +165,13 @@ class IosKoinGraphTest {
             GoogleCalendarAutoImport::class, DailySchoolImport::class, PairingRepository::class,
             // iosAppModule
             SignInProviderSession::class, IosPushToken::class, SessionEndingHook::class,
-            AppBuildValues::class,
+            AppBuildValues::class, AvailabilityFlags::class,
+            // the calendar share's publisher, which the sync runs, and the refresh the events take
+            AvailabilityPublisher::class, AvailabilityRefresh::class,
+            // the viewer's side: the listeners and the state every screen reads, which take the flags
+            AvailabilitySource::class, CoParentCalendarSource::class,
+            // the owner's side: Settings' Calendars group and the requests' agreements, which take them too
+            CalendarSharingViewModel::class, CalendarSharingDependencies::class, FamilyAgreementsSource::class,
         )
 
         /** Google's sheet as a phone without a `GoogleService-Info.plist` has it: unavailable. */

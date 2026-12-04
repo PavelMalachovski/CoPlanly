@@ -88,7 +88,7 @@ class FormBarsTest {
     @Test
     fun `the event form's bar closes and saves once the event has a title`() {
         val viewModel = eventViewModel()
-        startGraph(module { factory { ownerViewModel() } })
+        startGraph(eventFormGraph())
         compose(withHost = true) {
             AddEditEventScreen(
                 eventId = null,
@@ -110,7 +110,7 @@ class FormBarsTest {
 
     @Test
     fun `without a host the event form keeps its arrow and its sticky Save`() {
-        startGraph(module { factory { ownerViewModel() } })
+        startGraph(eventFormGraph())
         compose(withHost = false) {
             AddEditEventScreen(
                 eventId = null,
@@ -331,6 +331,17 @@ class FormBarsTest {
 
     private fun ownerViewModel(): EventOwnerViewModel = mockk(relaxed = true) {
         coEvery { custodyParentOn(any()) } returns null
+    }
+
+    /** The co-parent's shared calendar the form warns from (design 2026-12-04): none here. */
+    private fun coParentCalendarViewModel(): CoParentHeaderViewModel = mockk(relaxed = true) {
+        every { form } returns MutableStateFlow<CoParentFormCalendar?>(null)
+    }
+
+    /** What the event form takes from Koin besides the view models it is handed. */
+    private fun eventFormGraph(): Module = module {
+        factory { ownerViewModel() }
+        factory { coParentCalendarViewModel() }
     }
 
     private fun requestChangeViewModel(

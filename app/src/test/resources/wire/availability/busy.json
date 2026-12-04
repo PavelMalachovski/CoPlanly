@@ -1,0 +1,33 @@
+{
+  "about": "A busy-times layer as the owner's phone writes it, with the server's updatedAt: intervals and no titles key.",
+  "document": {
+    "busy": [
+      1778580000000,
+      1778587200000
+    ],
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "busy",
+    "ownerUid": "uidA",
+    "updatedAt": {
+      "$timestamp": 1778547600000
+    },
+    "viewerUid": "uidB",
+    "windowFrom": 1778544000000,
+    "windowTo": 1783728000000
+  },
+  "reads": {
+    "intervals": [
+      {
+        "endMillis": 1778587200000,
+        "startMillis": 1778580000000,
+        "title": null
+      }
+    ],
+    "updatedAtMillis": 1778547600000,
+    "windowToMillis": 1783728000000
+  }
+}

@@ -87,8 +87,21 @@ internal object GoogleCalendarJson {
             // google's parser read a `null` line as its empty "null string".
             is JsonArray -> value.map { element -> element.textOrNull("recurrence").orEmpty() }
             else -> wrongType("recurrence")
-        }
+        },
+        free = item.isFree()
     )
+
+    /** Marked free in Google, or declined by this calendar's owner; anything unreadable is busy. */
+    private fun JsonObject.isFree(): Boolean {
+        val transparent = (get("transparency") as? JsonPrimitive)?.takeIf { it.isString }?.content == "transparent"
+        val declined = (get("attendees") as? JsonArray).orEmpty().any { attendee ->
+            val entry = attendee as? JsonObject ?: return@any false
+            val self = (entry["self"] as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true"
+            val status = (entry["responseStatus"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            self && status == "declined"
+        }
+        return transparent || declined
+    }
 
     private fun JsonObject.timeOrNull(name: String): GoogleEventTime? = when (val value = get(name)) {
         null, JsonNull -> null

@@ -90,5 +90,11 @@ data class Event(
      * but its creator — see [com.coparently.app.domain.family.FamilyKey]. It **is** the audience:
      * the security rules read the family's members rather than a copy carried on the record.
      */
-    val familyId: String? = null
+    val familyId: String? = null,
+    /**
+     * `"free"` for a Google Calendar event the parent marked free or declined, else null. Set by
+     * the Google import, kept on this phone and never uploaded (`EventDocument` neither writes
+     * nor reads it), so a co-parent's downloaded event always holds null.
+     */
+    val availability: String? = null
 )

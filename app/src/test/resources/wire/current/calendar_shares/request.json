@@ -1,0 +1,23 @@
+{
+  "about": "The viewer's first request as CalendarShareStore.request writes it, without the server's requestedAt.",
+  "document": {
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "ownerUid": "uidA",
+    "status": "requested",
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": null,
+    "familyId": "uidA__uidB",
+    "mode": null,
+    "ownerUid": "uidA",
+    "requestedAtMillis": null,
+    "status": "requested",
+    "titlesConsentVersion": null,
+    "viewerUid": "uidB"
+  }
+}

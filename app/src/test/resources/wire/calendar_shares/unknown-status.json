@@ -1,0 +1,21 @@
+{
+  "about": "A share in a state a later build may add and this build cannot name: it reads as no share rather than a guessed one, so nothing is drawn or published for it.",
+  "document": {
+    "decidedAt": {
+      "$timestamp": 1778086400000
+    },
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "ownerUid": "uidA",
+    "requestedAt": {
+      "$timestamp": 1778000000000
+    },
+    "status": "paused",
+    "viewerUid": "uidB"
+  },
+  "reads": null,
+  "skipped": "a status this build does not know"
+}

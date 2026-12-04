@@ -45,7 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.coparently.app.presentation.calendar.CalendarViewMode
+import com.coparently.app.presentation.calendar.CoParentCalendarAge
 import com.coparently.app.presentation.calendar.SwapDaysButton
+import com.coparently.app.presentation.calendar.coParentCalendarAge
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.nativeControls
 import com.coparently.app.presentation.common.optionMenuItems
@@ -60,6 +62,12 @@ import com.coparently.app.resources.calendar_viewmode_day
 import com.coparently.app.resources.calendar_viewmode_label
 import com.coparently.app.resources.calendar_viewmode_month
 import com.coparently.app.resources.calendar_viewmode_week
+import com.coparently.app.resources.coparent_calendar_not_updated
+import com.coparently.app.resources.coparent_calendar_updated
+import com.coparently.app.resources.coparent_calendar_updated_days
+import com.coparently.app.resources.coparent_calendar_updated_hours
+import com.coparently.app.resources.coparent_calendar_updated_recently
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -121,6 +129,49 @@ fun CalendarMonthBar(
             MonthBarActions(onToday, onSwapDays, onAddEvent)
         }
     }
+}
+
+/**
+ * The line under [CalendarMonthBar] while the co-parent's calendar is drawn on the grid (design
+ * `docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`, § Freshness): whose
+ * calendar it is and how long ago their phone wrote it — "Lana's calendar · updated 3 h ago", in
+ * days past 24 hours ("updated 2 days ago"), when it also steps back to `onSurfaceVariant`.
+ *
+ * It wraps rather than cuts at a large font, as the bar does.
+ *
+ * @param name The co-parent's name
+ * @param updatedAtMillis When their phone last wrote their busy time, or null when it has not yet
+ * @param nowMillis The time now, which the screen moves on each minute
+ */
+@Composable
+fun CoParentCalendarLine(name: String, updatedAtMillis: Long?, nowMillis: Long, modifier: Modifier = Modifier) {
+    val age = coParentCalendarAge(updatedAtMillis, nowMillis)
+    val text = if (age == CoParentCalendarAge.NotYet) {
+        stringResource(Res.string.coparent_calendar_not_updated, name)
+    } else {
+        stringResource(Res.string.coparent_calendar_updated, name, ageText(age))
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (age is CoParentCalendarAge.Days) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        modifier = modifier.padding(horizontal = Spacing.XS)
+    )
+}
+
+/** How long ago, in the line's words: "less than an hour ago", "3 h ago", "2 days ago". */
+@Composable
+private fun ageText(age: CoParentCalendarAge): String = when (age) {
+    is CoParentCalendarAge.Hours ->
+        pluralStringResource(Res.plurals.coparent_calendar_updated_hours, age.hours, age.hours)
+    is CoParentCalendarAge.Days ->
+        pluralStringResource(Res.plurals.coparent_calendar_updated_days, age.days, age.days)
+    CoParentCalendarAge.Recent, CoParentCalendarAge.NotYet ->
+        stringResource(Res.string.coparent_calendar_updated_recently)
 }
 
 /**

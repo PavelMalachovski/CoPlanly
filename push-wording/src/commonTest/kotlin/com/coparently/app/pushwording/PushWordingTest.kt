@@ -198,6 +198,53 @@ class PushWordingTest {
     }
 
     @Test
+    fun aCalendarShareRequestNamesWhoAsks() {
+        assertEquals(
+            PushText("push_calendar_share_requested_title", "push_calendar_share_requested_body(Pavel)"),
+            wording.compose("calendar_share_requested", mapOf("actorName" to "Pavel", "familyId" to "a__b"))
+        )
+        assertEquals(
+            "push_calendar_share_requested_body(push_actor_fallback)",
+            wording.compose("calendar_share_requested", mapOf("familyId" to "a__b"))?.body
+        )
+        assertTrue("calendar_share_requested" !in PushWording.ANSWER_BY_TYPES)
+    }
+
+    @Test
+    fun aCalendarShareAnswerIsWordedByItsMode() {
+        val bodies = listOf(
+            "busy" to "push_calendar_share_answered_busy_body",
+            "titles" to "push_calendar_share_answered_titles_body",
+            "declined" to "push_calendar_share_answered_declined_body"
+        )
+        for ((mode, body) in bodies) {
+            assertEquals(
+                PushText("push_calendar_share_answered_title", "$body(Pavel)"),
+                wording.compose(
+                    "calendar_share_answered",
+                    mapOf("actorName" to "Pavel", "shareMode" to mode, "familyId" to "a__b")
+                ),
+                mode
+            )
+        }
+        assertEquals(
+            "push_calendar_share_answered_declined_body(push_actor_fallback)",
+            wording.compose("calendar_share_answered", mapOf("shareMode" to "declined"))?.body
+        )
+    }
+
+    @Test
+    fun aCalendarShareAnswerWithAModeItDoesNotKnowWordsNothing() {
+        for (mode in listOf(null, "", "everything", "BUSY", " busy")) {
+            val data = buildMap {
+                put("actorName", "Pavel")
+                mode?.let { put("shareMode", it) }
+            }
+            assertNull(wording.compose("calendar_share_answered", data), "$mode")
+        }
+    }
+
+    @Test
     fun theServersRequestReminderSaysWhatThePhonesOwnReminderSays() {
         val reminders = ReminderWording(Strings, Clock)
         for (name in listOf("Lana", null, " ")) {

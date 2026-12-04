@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_sharing_group">Календарі</string>
+    <string name="calendar_sharing_viewer_title">Календар: %1$s</string>
+    <string name="calendar_sharing_viewer_none">Вам не відкритий</string>
+    <string name="calendar_sharing_ask">Попросити доступ</string>
+    <string name="calendar_sharing_viewer_asked">Чекаємо на відповідь: %1$s</string>
+    <string name="calendar_sharing_withdraw">Відкликати</string>
+    <string name="calendar_sharing_viewer_declined">Відхилено</string>
+    <string name="calendar_sharing_viewer_closed">Доступ закрито: %1$s</string>
+    <string name="calendar_sharing_ask_again">Попросити знову</string>
+    <string name="calendar_sharing_ask_again_from">Знову попросити можна з %1$s</string>
+    <string name="calendar_sharing_viewer_unreadable">Зараз не завантажується</string>
+    <string name="calendar_sharing_layer">Показувати в моєму календарі</string>
+    <string name="calendar_sharing_top_bar">Показувати у верхній панелі</string>
+    <string name="calendar_sharing_stop">Припинити перегляд</string>
+    <string name="calendar_sharing_stop_title">Припинити перегляд цього календаря?</string>
+    <string name="calendar_sharing_stop_body">Щоб знову його бачити, доведеться знову попросити доступ.</string>
+    <string name="calendar_sharing_stop_confirm">Припинити</string>
+    <string name="calendar_sharing_owner_title">Доступ до мого календаря: %1$s</string>
+    <string name="calendar_sharing_owner_none">Не відкритий. Другий із батьків може попросити доступ.</string>
+    <string name="calendar_sharing_owner_requested">%1$s просить доступ</string>
+    <string name="calendar_sharing_mode_busy">Лише час зайнятості</string>
+    <string name="calendar_sharing_mode_titles">Усе</string>
+    <string name="calendar_sharing_sheet_request_title">%1$s просить доступ до вашого календаря</string>
+    <string name="calendar_sharing_sheet_everything">Усе: коли ви зайняті, і назви ваших подій.</string>
+    <string name="calendar_sharing_sheet_busy">Лише час зайнятості: коли ви зайняті, без назв.</string>
+    <string name="calendar_sharing_sheet_google">Враховуються й події, імпортовані з Google Календаря.</string>
+    <string name="calendar_sharing_sheet_settings">Змінити або закрити доступ можна будь-коли в налаштуваннях.</string>
+    <string name="calendar_sharing_answer_no">Ні</string>
+    <string name="calendar_sharing_close">Закрити доступ</string>
+    <string name="calendar_sharing_current">Поточний вибір</string>
+    <string name="calendar_sharing_request_row_title">Запит календаря</string>
+    <string name="calendar_titles_consent_title">Відкрити назви ваших подій?</string>
+    <string name="calendar_titles_consent_body">Назви подій можуть розкрити відомості про ваше здоровʼя, стосунки чи інших людей. Другий із батьків бачитиме назву кожної відкритої події. Повернутися лише до часу зайнятості можна будь-коли.</string>
+    <string name="calendar_titles_consent_agree">Даю згоду</string>
+    <string name="calendar_sharing_failed_request">Не вдалося надіслати запит. Спробуйте ще раз.</string>
+    <string name="calendar_sharing_failed_answer">Не вдалося зберегти відповідь. Спробуйте ще раз.</string>
+    <string name="calendar_sharing_failed_change">Не вдалося змінити доступ. Спробуйте ще раз.</string>
+    <string name="calendar_sharing_failed_consent">Не вдалося зберегти згоду. Спробуйте ще раз.</string>
+    <string name="calendar_sharing_too_soon">Знову попросити можна через тиждень після останньої відповіді.</string>
+    <string name="family_switcher_calendar_share_other">В іншій родині запит календаря чекає на вашу відповідь</string>
+    <string name="family_switcher_calendar_share_row">Запит календаря чекає на вашу відповідь</string>
+</resources>

@@ -2,6 +2,7 @@
 
 package com.coparently.app.di.koin
 
+import com.coparently.app.data.availability.AvailabilityPublisher
 import com.coparently.app.data.billing.BillingSwitch
 import com.coparently.app.data.billing.InfoPlistBillingSwitch
 import com.coparently.app.data.export.ExportVerifyAddress
@@ -298,7 +299,13 @@ actual val platformDataModule: Module = module {
                         runDailySchoolImport(get())
                     }
                 } finally {
-                    get<IosLocalReminders>().requestRearm()
+                    try {
+                        // The owner's calendar share, from what the sync and the imports brought
+                        // (design 2026-12-04); its own failure is logged and stops nothing.
+                        publishAvailability { getOrNull<AvailabilityPublisher>() }
+                    } finally {
+                        get<IosLocalReminders>().requestRearm()
+                    }
                 }
             },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -349,5 +356,20 @@ private suspend fun runDailySchoolImport(daily: DailySchoolImport) {
     runCatching { daily.runIfDue() }.onFailure { e ->
         if (e is CancellationException) throw e
         logger.w("DailySchoolImport", "The daily school import threw.", e)
+    }
+}
+
+/**
+ * The owner's calendar share published ([AvailabilityPublisher.publishAll], design 2026-12-04),
+ * with any failure logged rather than thrown, as [runDailySchoolImport], so `afterSync` never throws
+ * from here. The publisher is resolved by [publisher] inside the guard: Koin's `getOrNull` answers
+ * null for a type nothing binds, but throws its `InstanceCreationException` when the publisher is
+ * bound and one of its own dependencies is not (`AvailabilityFlags`, bound by the app's own module
+ * from the bundle, in a graph that module is not part of).
+ */
+private suspend fun publishAvailability(publisher: () -> AvailabilityPublisher?) {
+    runCatching { publisher()?.publishAll() }.onFailure { e ->
+        if (e is CancellationException) throw e
+        logger.w("AvailabilityPublisher", "Publishing the calendar share threw.", e)
     }
 }

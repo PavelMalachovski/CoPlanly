@@ -165,6 +165,35 @@ class PushNotificationTest {
     }
 
     @Test
+    fun aCalendarShareAnswer_saysEachMode_andAnUnknownOnePostsNothing() {
+        val answers = listOf(
+            "busy" to R.string.push_calendar_share_answered_busy_body,
+            "titles" to R.string.push_calendar_share_answered_titles_body,
+            "declined" to R.string.push_calendar_share_answered_declined_body
+        )
+        for ((tag, context) in listOf("en" to localized("en"), "de" to localized("de"))) {
+            for ((mode, body) in answers) {
+                val shown = postAndRead(
+                    context,
+                    payload(PushPayload.CALENDAR_SHARE_ANSWERED) + (PushPayload.SHARE_MODE to mode)
+                )
+                assertEquals(
+                    "$mode title ($tag)",
+                    context.getString(R.string.push_calendar_share_answered_title),
+                    shown.title
+                )
+                assertEquals("$mode body ($tag)", context.getString(body, ACTOR_NAME), shown.text)
+            }
+        }
+        // The six posts above can leave a cancel unsettled in the shade; start the "nothing" check empty.
+        clearAll()
+        val unknown = payload(PushPayload.CALENDAR_SHARE_ANSWERED) + (PushPayload.SHARE_MODE to "everything")
+        assertNull(PushNotifier(appContext).receive(unknown, SIGNED_IN))
+        assertNull(PushNotifier(appContext).receive(unknown - PushPayload.SHARE_MODE, SIGNED_IN))
+        assertNothingPosted()
+    }
+
+    @Test
     fun aGroupSwapWithoutACount_postsNothing() {
         val data = payload(PushPayload.DAY_SWAP_GROUP_OFFERED) + (PushPayload.DAY_COUNT to "several")
 
@@ -416,6 +445,8 @@ class PushNotificationTest {
         PushPayload.ANSWER_BY to ANSWER_BY.toString(),
         // The trial notices' end: the same instant, so it reads as the deadline does.
         PushPayload.ENDS_AT to ANSWER_BY.toString(),
+        // A calendar share's answer: everything, event names included.
+        PushPayload.SHARE_MODE to SHARE_MODE,
         PushPayload.AMOUNT to EXPENSE_AMOUNT,
         PushPayload.SHARE to EXPENSE_SHARE,
         PushPayload.CURRENCY to EXPENSE_CURRENCY,
@@ -461,6 +492,9 @@ class PushNotificationTest {
                 moneyIn(context, EXPENSE_SHARE)
             )
             PushWording.BodyArgs.ENDS_AT -> context.word(spec.body, answerByIn(context))
+            // The payload's mode is "titles", so the sentence that says names are shared.
+            PushWording.BodyArgs.SHARE_MODE ->
+                context.getString(R.string.push_calendar_share_answered_titles_body, ACTOR_NAME)
             PushWording.BodyArgs.NONE -> context.word(spec.body)
         }
         if (type !in PushWording.ANSWER_BY_TYPES) return body
@@ -499,6 +533,7 @@ class PushNotificationTest {
             PushWording.BodyArgs.DAY_COUNT -> listOf(DAY_COUNT.toString())
             PushWording.BodyArgs.EXPENSE -> listOf(ACTOR_NAME, SUBJECT)
             PushWording.BodyArgs.ENDS_AT -> listOf(ANSWER_BY_DAY)
+            PushWording.BodyArgs.SHARE_MODE -> listOf(ACTOR_NAME)
             PushWording.BodyArgs.NONE -> emptyList()
         }
         for (name in names) assertTrue("$label: \"$body\" shows \"$name\"", body.contains(name))
@@ -611,6 +646,7 @@ class PushNotificationTest {
         const val EXPENSE_AMOUNT = "1000.00"
         const val EXPENSE_SHARE = "500.00"
         const val EXPENSE_CURRENCY = "CZK"
+        const val SHARE_MODE = "titles"
         const val DATE = "2026-05-14"
         const val DATE_DAY = "14"
         const val DAY_COUNT = 3

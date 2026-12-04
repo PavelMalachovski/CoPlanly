@@ -75,6 +75,9 @@ Where something is *not* shared, we say so below.
   profile. It is replaced when you open the app in another zone, and deleted with your account.
 - If you agreed to it, when you gave consent to entering health details about your child, and
   to which version of the wording (see below).
+- If you agreed to it, when you gave consent to showing your co-parent the names of your events,
+  and to which version of the wording (see "Your calendar, shown to your co-parent, only if you
+  agree"). Your co-parent can read this record, as they read the rest of your profile.
 - How the stickers you receive address you — "dad", "mom" or a neutral "parent" — which the app
   asks once. It is used only to word your stickers (everywhere else the app uses your name), and
   your co-parent can see it.
@@ -295,6 +298,61 @@ it belongs to, who created it and when a calendar last fetched it. You can revok
 time; a link no calendar has fetched for **90 days** is deleted automatically, and every link into
 a family ends when the co-parents unlink or either account is deleted.
 
+### Your calendar, shown to your co-parent, only if you agree
+
+Your co-parent can ask to see **when you are busy** (Settings → Sync → Calendars), so that they can
+plan an event both of you must attend without asking you first. **Nothing is shared until you
+answer**, in the app, with one of three answers: **Busy times only**, **Everything** (busy times
+with the names of your events), or **No**. You can change or end your answer at any time in the
+same place.
+
+- **What your phone sends**, for the period from the start of today to 60 days ahead: the start
+  and end times of the events **you created as private** in CoPlanly; and, if you co-parent or
+  once co-parented in another family, the times of your commitments there — that family's shared
+  events you created, and its events marked important — always **without their names**, whatever
+  you chose. This includes a family that has ended, as long as its events are still on your phone.
+  With **Busy times only**, times that overlap are joined and no event name leaves your phone.
+  With **Everything**, each of your private events goes with its name (at most 100 characters).
+- **What it never sends**: events your co-parent already sees in your shared calendar, school
+  hours imported from a school system, events waiting for an answer or declined, deleted events,
+  events of your other family that you neither created nor must attend, an event's description,
+  place, notes, photographs or reminders, and anything before today. **Events imported from
+  Google Calendar are not included.** A private event is still never uploaded as an event: it does
+  not reach your shared calendar, the export, a calendar link, a family friend, a professional or
+  the history of saved versions.
+- **Where it is kept, and who reads it.** Your phone writes one document on our servers for your
+  co-parent, replacing the previous one, after each sync and when you save or delete an event, and
+  at least once a day while your phone syncs. **Only your co-parent can read it** — not a guest, a
+  family friend or a professional, and not you — and only while your answer stands and the two of
+  you are still linked. Their app draws it on their calendar and in the event form, with a line
+  saying when your phone last updated it; it keeps no copy of its own beyond the offline cache the
+  Firebase library keeps of what was recently read (see "Security"). If your phone stops syncing,
+  the last version stays readable until access ends.
+- **The record of the request.** We keep who asked whom, in which family, the answer, the time of
+  the request and of the answer (our server's clock), and, for **Everything**, which version of
+  the consent below you gave. A "No", or access you closed, is kept with who asked whom, the time
+  of the request and the time of the answer or closing, but without any of your calendar's times
+  or names: the time of the answer is what lets our server allow a new request only a week later,
+  so a request cannot be repeated to wear you down.
+- **Notifications.** When your co-parent asks, you are notified with their name; when you answer,
+  they are notified with your name and your answer. Narrowing or closing access notifies nobody.
+  No notification names an event.
+- **Names of events are sensitive.** An event's name can reveal your health, your relationships or
+  other people. Before your first **Everything**, the app says so and asks you to agree; we record
+  the version of that wording and the time on your profile; if the wording changes, you are asked
+  again before you next choose **Everything**. Names you write may mention people who do
+  not use CoPlanly; share them only if you are content for your co-parent to read them.
+- **Changing your mind.** Switching to **Busy times only** stops your co-parent reading the names
+  at once — our server refuses them the moment you switch, before your phone has rewritten the
+  document — and the document with names is deleted. **Closing access** deletes the document
+  straight away. Your co-parent can also stop viewing, which deletes it too.
+
+**Why:** so that two parents can plan around each other's time without having to ask. **Legal
+basis:** your **consent** (Art. 6(1)(a)), given by your answer and withdrawable at any time;
+for the names of your events, your **explicit consent** (Art. 9(2)(a)), because a name may reveal
+health or other special-category data, recorded with its version. Withdrawing does not affect what
+was lawful before (Art. 7(3)).
+
 ### The family subscription
 
 Once two parents are linked, their family has a free period of 14 days, after which creating and
@@ -386,8 +444,8 @@ background; turning the sync off stops it. It never creates, changes or
 deletes anything in your Google Calendar, and never reads a calendar somebody else shares with
 you.
 
-- **What is kept:** from each event, its title, description, start and end. Nothing else from
-  your Google account is stored.
+- **What is kept:** from each event, its title, description, start and end, and whether you
+  marked it as free time or declined it there. Nothing else from your Google account is stored.
 - **Where:** only in the app's encrypted database on **your phone**. Every imported event is
   marked **private**: it is not uploaded to our servers and is not shown to your co-parent, a
   family friend or anybody else — unless you open one yourself and switch "Private event" off,
@@ -530,8 +588,10 @@ decision about anyone (Art. 22): it drafts words that you read, change and choos
   service instead. The audio is not recorded, stored or sent to us or anyone else; only the text,
   once you choose to send it, becomes an ordinary chat message. The app asks for microphone
   access the first time you tap the microphone, and you can withdraw it in your phone's settings.
-- **Private events.** An event you mark private never leaves your device. It is not uploaded,
-  not synced, and not visible to your co-parent.
+- **Private events.** An event you mark private is not uploaded or synced as an event, and your
+  co-parent does not see it in your shared calendar. The one exception is your own choice: if you
+  let your co-parent see your calendar, its time — and, with **Everything**, its name — is sent to
+  them (see "Your calendar, shown to your co-parent, only if you agree").
 - **Your private journal.** Notes you write in the journal are stored only on your phone, in its
   encrypted database. They are never uploaded or synced, and your co-parent cannot see them. The
   only way they leave the phone is if you tick "My private journal" when you export the record
@@ -546,6 +606,7 @@ We do not sell personal data, and we do not use it for advertising.
 | --- | --- | --- |
 | **Your co-parent** | Everything you share — which is most of it | The purpose of the service |
 | **Guests and family friends you invite** | A guest: only the child's record you granted. A family friend: the family's shared events and the two parents' first names. Each until the grant expires, never photographs | Because you granted it |
+| **Your co-parent, if you let them see your calendar** | When you are busy over the next 60 days and, if you chose "Everything", the names of your private events; your commitments in another family, current or ended, always without names | Because you agreed, until you narrow or close it |
 | **Whoever holds a calendar link you created** | Custody days and shared events, read-only, until you revoke the link | Because you created and shared it |
 | **Anyone holding an export you made, or its record ID** | Whether it was registered, when, the period, the format and the size — never who made it | So the export can be verified |
 | **A professional both parents admit** | The calendar, custody schedule and parenting plan of that one family, read-only, until the grant expires | Because both of you consented |
@@ -598,6 +659,8 @@ daily on our servers, not by hand.
 | An invitation nobody accepted | Deleted **30 days** after it expired (**90 days** after it was made, if it had no expiry) |
 | An invitation a co-parent accepted | For as long as either of the two accounts exists; when its sender deletes their account, their name and the email addresses are removed from it |
 | A read-only calendar link | Until revoked; deleted after **90 days** without use |
+| When you are busy, as shown to your co-parent | Replaced each time your phone updates it; the version with event names deleted the moment you switch to busy times only, and the whole document deleted when you close access, your co-parent stops viewing, the two of you unlink, or either of you deletes their account |
+| A request to see a calendar, and its answer | Until it is withdrawn or stopped, the two of you unlink, or either of you deletes their account; a "No" or a closed access is kept, with the time of the request and of the answer but none of your calendar's times or names, so a new request can come only a week later |
 | A family's subscription record | While both parents' accounts exist; deleted when either deletes their account |
 | A purchase record | Until the parent who bought it deletes their account |
 | An address on the testers' free-access list | Until we end that access, or its owner asks us to remove it |
@@ -646,6 +709,8 @@ within which a claim arising from the family's affairs can generally still be br
   itself stays with the person who sent it, because it is their record that the two of you were
   once linked;
 - deletes every read-only calendar link into your families, whichever of you created it;
+- deletes every calendar share between you and a co-parent, in both directions, with the busy
+  times (and event names) published for it;
 - deletes your families' subscription records and the purchase records of subscriptions you
   bought. Deleting your account **does not cancel a Google Play subscription**: cancel it in Google
   Play first, or it renews;
@@ -700,9 +765,9 @@ Under the GDPR you have the right to:
   90-day deletion markers, the message thread kept for your co-parent, export receipts, and your
   messages being read for your co-parent's reply suggestions. We
   then stop unless our reasons override yours or the data is needed for a legal claim;
-- **withdraw a consent** at any time — to health details about your child, or to statistics and
-  crash reports, or to writing help — in Settings, without affecting what was done before
-  (Art. 7(3)).
+- **withdraw a consent** at any time — to health details about your child, to statistics and
+  crash reports, to writing help, or to showing your calendar to your co-parent (narrow it to busy
+  times, or close it) — in Settings, without affecting what was done before (Art. 7(3)).
 
 Most of these you can exercise directly in the app — everything you entered is visible and
 editable, and deletion is one screen away. For anything else, write to

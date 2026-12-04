@@ -1,13 +1,17 @@
 package com.coparently.app.presentation.common
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,16 +34,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.domain.family.names
 import com.coparently.app.domain.files.RecordPhotoKind
 import com.coparently.app.domain.files.ViewablePhoto
+import com.coparently.app.presentation.theme.IconSizes
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.resources.Res
 import com.coparently.app.resources.calendar_filter_member_toggle
@@ -46,6 +59,11 @@ import com.coparently.app.resources.calendar_settings
 import com.coparently.app.resources.children_avatar_open_photo
 import com.coparently.app.resources.children_avatars_description
 import com.coparently.app.resources.children_avatars_more
+import com.coparently.app.resources.coparent_calendar_remove_action
+import com.coparently.app.resources.coparent_calendar_remove_body
+import com.coparently.app.resources.coparent_calendar_remove_confirm
+import com.coparently.app.resources.coparent_calendar_remove_title
+import com.coparently.app.resources.coparent_calendar_toggle
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -100,23 +118,159 @@ val APP_HEADER_HEIGHT = 56.dp
  * tap on the avatar of a member with a photo this viewer may see opens it full screen; on the
  * Calendar a picture stays a picture, even for a family of one.
  *
+ * While the co-parent shares their calendar with this parent, [coParent] is drawn first, in a slot
+ * of its own ([CoParentSlot]; design `docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`,
+ * § Header). It takes one of the [MAX_VISIBLE] slots, so the children scroll or go to "+n" one slot
+ * sooner and the block keeps its width: the row stands still between the two tabs.
+ *
  * @param members The children, then the pets, in display order
  * @param onSettings Opens Settings, or null to draw no gear
  * @param filter The member filter the avatars toggle, or null for avatars that only show
+ * @param coParent The co-parent whose calendar this parent sees, or null to draw no co-parent
  */
 @Composable
 fun FamilyAvatarsAndGear(
     members: List<FamilyMember>,
     onSettings: (() -> Unit)?,
-    filter: MemberFilter? = null
+    filter: MemberFilter? = null,
+    coParent: CoParentAvatar? = null
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (filter != null && members.size >= 2) {
-            FilterAvatars(members, filter)
-        } else {
-            PictureAvatars(members, opensPhotos = filter == null)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(-OVERLAP),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            coParent?.let { CoParentSlot(it) }
+            val slots = if (coParent != null) MAX_VISIBLE - 1 else MAX_VISIBLE
+            if (filter != null && members.size >= 2) {
+                FilterAvatars(members, filter, slots)
+            } else {
+                PictureAvatars(members, opensPhotos = filter == null, slots = slots)
+            }
         }
         onSettings?.let { onClick -> SettingsDisc(onClick) }
+    }
+}
+
+/**
+ * The co-parent in the header while they share their calendar with this parent, the viewer.
+ *
+ * @property name The co-parent's name, as the rest of the app shows it
+ * @property photoUrl Their account picture, or null for their initial
+ * @property layerOn Whether their calendar is drawn on this parent's calendar
+ * @property onToggle Shows or hides their calendar (the Calendar), or null for a picture (Home)
+ * @property onRemove Takes them out of the header, after this parent confirmed
+ */
+data class CoParentAvatar(
+    val name: String,
+    val photoUrl: String?,
+    val layerOn: Boolean,
+    val onToggle: (() -> Unit)?,
+    val onRemove: () -> Unit
+)
+
+/**
+ * [avatar] in its slot: their picture in the ring, with a small clock so it is not read as a child.
+ *
+ * With [CoParentAvatar.onToggle] (the Calendar) a tap shows or hides their calendar, ringed in
+ * `primary` while it shows, and TalkBack reads "Lana's calendar, on"; without it (Home) it is a
+ * picture and a tap does nothing. On both, a long press asks once whether to take them out of the
+ * header ([ConfirmationDialog], the system's alert on the iPhone), because the avatar may irritate a
+ * parent; TalkBack and VoiceOver get the same as an action.
+ */
+@Composable
+private fun CoParentSlot(avatar: CoParentAvatar) {
+    var asking by remember { mutableStateOf(false) }
+    val description = stringResource(Res.string.coparent_calendar_toggle, avatar.name)
+    val removeLabel = stringResource(Res.string.coparent_calendar_remove_action)
+    val onToggle = avatar.onToggle
+    // One node for TalkBack and VoiceOver: the name, the switch on the Calendar, and the removal as
+    // the one custom action — the gestures' own long-click action and the initial are cleared, so
+    // the removal is not listed twice and the initial is not a stop of its own.
+    Box(
+        modifier = Modifier
+            .size(ITEM)
+            .clearAndSetSemantics {
+                contentDescription = description
+                if (onToggle != null) {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(avatar.layerOn)
+                    onClick {
+                        onToggle()
+                        true
+                    }
+                }
+                customActions = listOf(
+                    CustomAccessibilityAction(removeLabel) {
+                        asking = true
+                        true
+                    }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        // Only the avatar is clipped to its circle; the clock beside it is drawn whole.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CircleShape)
+                .coParentGestures(avatar, ask = { asking = true }),
+            contentAlignment = Alignment.Center
+        ) {
+            Ring(chosen = onToggle != null && avatar.layerOn) {
+                AccountAvatar(name = avatar.name, photoUrl = avatar.photoUrl, size = AVATAR)
+            }
+        }
+        BusyBadge(modifier = Modifier.align(Alignment.BottomStart))
+    }
+    if (asking) {
+        ConfirmationDialog(
+            title = stringResource(Res.string.coparent_calendar_remove_title, avatar.name),
+            message = stringResource(Res.string.coparent_calendar_remove_body),
+            confirmText = stringResource(Res.string.coparent_calendar_remove_confirm),
+            onConfirm = {
+                asking = false
+                avatar.onRemove()
+            },
+            onDismiss = { asking = false }
+        )
+    }
+}
+
+/**
+ * What a touch does to the co-parent's avatar: on the Calendar a tap toggles their calendar; on Home
+ * a tap does nothing. A long press [ask]s on both. What TalkBack hears is the slot's
+ * ([CoParentSlot]), which clears these gestures' own semantics.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.coParentGestures(avatar: CoParentAvatar, ask: () -> Unit): Modifier {
+    val onToggle = avatar.onToggle
+    return if (onToggle != null) {
+        combinedClickable(role = Role.Switch, onLongClick = ask, onClick = onToggle)
+    } else {
+        pointerInput(Unit) { detectTapGestures(onLongPress = { ask() }) }
+    }
+}
+
+/**
+ * The co-parent's clock: a small `surface` disc at the slot's start, clear of the avatar the next
+ * slot lays over its end. Decorative; the slot's description names the calendar.
+ */
+@Composable
+private fun BusyBadge(modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .size(IconSizes.Inline)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface),
+        contentAlignment = Alignment.Center
+    ) {
+        AppIcon(
+            imageVector = Icons.Default.Schedule,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.fillMaxSize().padding(Spacing.XXS)
+        )
     }
 }
 
@@ -157,11 +311,12 @@ data class MemberFilter(
     val onToggle: (FamilyMemberRef) -> Unit
 )
 
+/** The member filter's toggles, as many as [slots] take in sight and the rest scrolling. */
 @Composable
-private fun FilterAvatars(members: List<FamilyMember>, filter: MemberFilter) {
+private fun FilterAvatars(members: List<FamilyMember>, filter: MemberFilter, slots: Int) {
     Row(
         modifier = Modifier
-            .widthIn(max = ITEM * MAX_VISIBLE - OVERLAP * (MAX_VISIBLE - 1))
+            .widthIn(max = ITEM * slots - OVERLAP * (slots - 1))
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(-OVERLAP),
         verticalAlignment = Alignment.CenterVertically
@@ -181,10 +336,11 @@ private fun FilterAvatars(members: List<FamilyMember>, filter: MemberFilter) {
     }
 }
 
+/** The members as a picture: at most [slots] slots, the last a "+n" disc when they do not all fit. */
 @Composable
-private fun PictureAvatars(members: List<FamilyMember>, opensPhotos: Boolean) {
+private fun PictureAvatars(members: List<FamilyMember>, opensPhotos: Boolean, slots: Int) {
     if (members.isEmpty()) return
-    val shown = if (members.size > MAX_VISIBLE) members.take(MAX_VISIBLE - 1) else members
+    val shown = if (members.size > slots) members.take(slots - 1) else members
     val overflow = members.size - shown.size
     val photos = shown.map { memberPhoto(it).takeIf { opensPhotos } }
     val anyOpens = photos.any { it != null }

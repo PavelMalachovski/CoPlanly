@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings → Sync → Calendars: the co-parent's calendar shared by consent (design
+         docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md, § Asking and answering).
+         The viewer's row; %1$s = the co-parent's name. Never decline a name: cs, ru and uk use the colon form. -->
+    <string name="calendar_sharing_group">Calendars</string>
+    <string name="calendar_sharing_viewer_title">%1$s’s calendar</string>
+    <string name="calendar_sharing_viewer_none">Not shared with you</string>
+    <string name="calendar_sharing_ask">Ask for access</string>
+    <string name="calendar_sharing_viewer_asked">Waiting for %1$s</string>
+    <string name="calendar_sharing_withdraw">Withdraw</string>
+    <string name="calendar_sharing_viewer_declined">Declined</string>
+    <string name="calendar_sharing_viewer_closed">Closed by %1$s</string>
+    <string name="calendar_sharing_ask_again">Ask again</string>
+    <!-- %1$s = the date the seven-day hold ends, in the reader's medium style. -->
+    <string name="calendar_sharing_ask_again_from">You can ask again from %1$s</string>
+    <string name="calendar_sharing_viewer_unreadable">Can’t be read right now</string>
+    <string name="calendar_sharing_layer">Show on my calendar</string>
+    <string name="calendar_sharing_top_bar">Show in the top bar</string>
+    <string name="calendar_sharing_stop">Stop viewing</string>
+    <string name="calendar_sharing_stop_title">Stop viewing this calendar?</string>
+    <string name="calendar_sharing_stop_body">To see it again, you will have to ask for access again.</string>
+    <string name="calendar_sharing_stop_confirm">Stop</string>
+    <!-- The owner's row: this parent's own calendar, as the co-parent sees it. %1$s = the co-parent's name. -->
+    <string name="calendar_sharing_owner_title">My calendar for %1$s</string>
+    <string name="calendar_sharing_owner_none">Not shared. Your co-parent can ask to see it.</string>
+    <string name="calendar_sharing_owner_requested">%1$s asks to see it</string>
+    <string name="calendar_sharing_mode_busy">Busy times only</string>
+    <string name="calendar_sharing_mode_titles">Everything</string>
+    <!-- The answer sheet: the owner answers a request, or narrows, widens or closes a share. -->
+    <string name="calendar_sharing_sheet_request_title">%1$s asks to see your calendar</string>
+    <string name="calendar_sharing_sheet_everything">Everything: when you are busy, and the names of your events.</string>
+    <string name="calendar_sharing_sheet_busy">Busy times only: when you are busy, without names.</string>
+    <string name="calendar_sharing_sheet_google">Events imported from Google Calendar are included.</string>
+    <string name="calendar_sharing_sheet_settings">You can change or close this in Settings at any time.</string>
+    <string name="calendar_sharing_answer_no">No</string>
+    <string name="calendar_sharing_close">Close access</string>
+    <string name="calendar_sharing_current">Current choice</string>
+    <!-- The Requests row of a waiting calendar request; its line is calendar_sharing_sheet_request_title. -->
+    <string name="calendar_sharing_request_row_title">Calendar request</string>
+    <!-- The titles consent (Goal 3, CALENDAR_TITLES_CONSENT_VERSION 1): asked before "Everything". Bump the
+         version when this wording changes. -->
+    <string name="calendar_titles_consent_title">Share the names of your events?</string>
+    <string name="calendar_titles_consent_body">Event names can reveal your health, your relationships or other people. Your co-parent will read the name of every event you share. You can go back to busy times only at any time.</string>
+    <string name="calendar_titles_consent_agree">I agree</string>
+    <!-- Snackbars when a move did not land. -->
+    <string name="calendar_sharing_failed_request">Couldn’t send the request. Try again.</string>
+    <string name="calendar_sharing_failed_answer">Couldn’t save your answer. Try again.</string>
+    <string name="calendar_sharing_failed_change">Couldn’t change the access. Try again.</string>
+    <string name="calendar_sharing_failed_consent">Couldn’t record your consent. Try again.</string>
+    <string name="calendar_sharing_too_soon">You can ask again a week after the last answer.</string>
+    <!-- The family switcher's dot (design item 13) for a calendar request in a family not on screen. -->
+    <string name="family_switcher_calendar_share_other">A calendar request waits for your answer in another family</string>
+    <string name="family_switcher_calendar_share_row">A calendar request waits for your answer</string>
+</resources>

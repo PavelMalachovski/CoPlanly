@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_sharing_group">Kalender</string>
+    <string name="calendar_sharing_viewer_title">Kalender von %1$s</string>
+    <string name="calendar_sharing_viewer_none">Nicht mit dir geteilt</string>
+    <string name="calendar_sharing_ask">Zugang anfragen</string>
+    <string name="calendar_sharing_viewer_asked">Warten auf %1$s</string>
+    <string name="calendar_sharing_withdraw">Zurückziehen</string>
+    <string name="calendar_sharing_viewer_declined">Abgelehnt</string>
+    <string name="calendar_sharing_viewer_closed">Von %1$s beendet</string>
+    <string name="calendar_sharing_ask_again">Erneut anfragen</string>
+    <string name="calendar_sharing_ask_again_from">Du kannst ab %1$s erneut fragen</string>
+    <string name="calendar_sharing_viewer_unreadable">Gerade nicht lesbar</string>
+    <string name="calendar_sharing_layer">In meinem Kalender zeigen</string>
+    <string name="calendar_sharing_top_bar">In der oberen Leiste zeigen</string>
+    <string name="calendar_sharing_stop">Nicht mehr ansehen</string>
+    <string name="calendar_sharing_stop_title">Diesen Kalender nicht mehr ansehen?</string>
+    <string name="calendar_sharing_stop_body">Um ihn wieder zu sehen, musst du erneut Zugang anfragen.</string>
+    <string name="calendar_sharing_stop_confirm">Beenden</string>
+    <string name="calendar_sharing_owner_title">Mein Kalender für %1$s</string>
+    <string name="calendar_sharing_owner_none">Nicht geteilt. Der andere Elternteil kann darum bitten.</string>
+    <string name="calendar_sharing_owner_requested">%1$s bittet um Zugang</string>
+    <string name="calendar_sharing_mode_busy">Nur belegte Zeiten</string>
+    <string name="calendar_sharing_mode_titles">Alles</string>
+    <string name="calendar_sharing_sheet_request_title">%1$s möchte deinen Kalender sehen</string>
+    <string name="calendar_sharing_sheet_everything">Alles: wann du belegt bist und die Namen deiner Termine.</string>
+    <string name="calendar_sharing_sheet_busy">Nur belegte Zeiten: wann du belegt bist, ohne Namen.</string>
+    <string name="calendar_sharing_sheet_google">Aus Google Kalender importierte Termine zählen mit.</string>
+    <string name="calendar_sharing_sheet_settings">Du kannst das jederzeit in den Einstellungen ändern oder beenden.</string>
+    <string name="calendar_sharing_answer_no">Nein</string>
+    <string name="calendar_sharing_close">Zugang beenden</string>
+    <string name="calendar_sharing_current">Aktuelle Auswahl</string>
+    <string name="calendar_sharing_request_row_title">Kalenderanfrage</string>
+    <string name="calendar_titles_consent_title">Namen deiner Termine teilen?</string>
+    <string name="calendar_titles_consent_body">Terminnamen können etwas über deine Gesundheit, deine Beziehungen oder andere Menschen verraten. Der andere Elternteil liest den Namen jedes geteilten Termins. Du kannst jederzeit zu „Nur belegte Zeiten“ zurückwechseln.</string>
+    <string name="calendar_titles_consent_agree">Ich stimme zu</string>
+    <string name="calendar_sharing_failed_request">Die Anfrage konnte nicht gesendet werden. Versuche es erneut.</string>
+    <string name="calendar_sharing_failed_answer">Deine Antwort konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="calendar_sharing_failed_change">Der Zugang konnte nicht geändert werden. Versuche es erneut.</string>
+    <string name="calendar_sharing_failed_consent">Deine Zustimmung konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="calendar_sharing_too_soon">Du kannst eine Woche nach der letzten Antwort erneut fragen.</string>
+    <string name="family_switcher_calendar_share_other">In einer anderen Familie wartet eine Kalenderanfrage auf deine Antwort</string>
+    <string name="family_switcher_calendar_share_row">Eine Kalenderanfrage wartet auf deine Antwort</string>
+</resources>

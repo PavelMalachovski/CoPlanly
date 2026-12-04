@@ -1,0 +1,31 @@
+{
+  "about": "A grant with titles and the owner's consent version: closing it removes the mode and the version, which are the move's own.",
+  "document": {
+    "decidedAt": {
+      "$timestamp": 1778086400000
+    },
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "requestedAt": {
+      "$timestamp": 1778000000000
+    },
+    "status": "granted",
+    "titlesConsentVersion": 1,
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": 1778086400000,
+    "familyId": "uidA__uidB",
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "requestedAtMillis": 1778000000000,
+    "status": "granted",
+    "titlesConsentVersion": 1,
+    "viewerUid": "uidB"
+  }
+}

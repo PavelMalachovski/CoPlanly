@@ -19,6 +19,13 @@ package com.coparently.app.presentation.platform
  *   (`-PCOPLANLY_APPLE_SIGN_IN=true` on Android, the Info.plist key `CoplanlyAppleSignIn` on the iPhone)
  * @property billing Whether the family subscription is live in this build (`BuildConfig.BILLING`): on in
  *   debug builds, off in release until the first public release; off on the iPhone until StoreKit
+ * @property calendarSharing Whether a co-parent's calendar can be shared by consent
+ *   (`BuildConfig.CALENDAR_SHARING`, the Info.plist key `CoplanlyCalendarSharing` on the iPhone): on in
+ *   debug builds, off in release until the legal texts are in
+ * @property calendarSharingGoogle Whether Google Calendar imports count in a shared calendar
+ *   (`BuildConfig.CALENDAR_SHARING_GOOGLE`, `CoplanlyCalendarSharingGoogle`): on in debug builds, off in
+ *   release until the owner settles Google's Limited Use wording; off, the answer sheet does not
+ *   mention Google
  */
 data class AppBuildValues(
     val versionName: String,
@@ -29,4 +36,6 @@ data class AppBuildValues(
     val edupageImport: Boolean,
     val appleSignIn: Boolean,
     val billing: Boolean = false,
+    val calendarSharing: Boolean = false,
+    val calendarSharingGoogle: Boolean = false,
 )

@@ -730,6 +730,34 @@ service cloud.firestore {
              aiConsentShapeValid(request.resource.data);
     }
 
+    // `calendarTitlesConsent` records the parent's consent to showing the titles of their events
+    // to the co-parent (calendar sharing, Goal 3): exactly `{version, grantedAt}`, shaped and
+    // checked as `aiConsent` is, for the same reasons. It belongs to the person, not to one
+    // family, so it sits on the owner's own profile and only the owner writes it; a share granted
+    // in titles mode names the version it was given under (`titlesConsentVersion`). Withdrawal is
+    // deleting the field. Pinned in `firestore-tests/rules/calendar-shares.test.js`.
+    function calendarTitlesConsentShapeValid(data) {
+      return data.calendarTitlesConsent is map &&
+        data.calendarTitlesConsent.keys().hasOnly(['version', 'grantedAt']) &&
+        data.calendarTitlesConsent.keys().hasAll(['version', 'grantedAt']) &&
+        data.calendarTitlesConsent.version is int &&
+        data.calendarTitlesConsent.version >= 1 &&
+        ((data.calendarTitlesConsent.grantedAt is int && data.calendarTitlesConsent.grantedAt > 0) ||
+         (data.calendarTitlesConsent.grantedAt is timestamp &&
+          data.calendarTitlesConsent.grantedAt == request.time));
+    }
+
+    function calendarTitlesConsentCreateValid() {
+      return !('calendarTitlesConsent' in request.resource.data) ||
+             calendarTitlesConsentShapeValid(request.resource.data);
+    }
+
+    function calendarTitlesConsentUpdateValid() {
+      return !('calendarTitlesConsent' in request.resource.data) ||
+             !('calendarTitlesConsent' in request.resource.data.diff(resource.data).affectedKeys()) ||
+             calendarTitlesConsentShapeValid(request.resource.data);
+    }
+
     // `paymentIban`: the account this parent receives a settle-up payment on, which the co-parent's
     // phone turns into a payment code (`PaymentAccounts`). Written by its owner alone, like the
     // rest of the profile, and only as something an IBAN can be — the client checks the digits.
@@ -783,6 +811,7 @@ service cloud.firestore {
                       parentHealthKeyAbsent('allergies') &&
                       healthConsentValid(request.resource.data) &&
                       aiConsentCreateValid() &&
+                      calendarTitlesConsentCreateValid() &&
                       paymentIbanValid(request.resource.data) &&
                       parentRoleValid(request.resource.data) &&
                       timeZoneValid(request.resource.data) &&
@@ -825,6 +854,7 @@ service cloud.firestore {
                       parentHealthKeyNotWritten('allergies') &&
                       healthConsentValid(request.resource.data) &&
                       aiConsentUpdateValid() &&
+                      calendarTitlesConsentUpdateValid() &&
                       paymentIbanValid(request.resource.data) &&
                       parentRoleValid(request.resource.data) &&
                       timeZoneValid(request.resource.data) &&
@@ -1043,6 +1073,188 @@ service cloud.firestore {
 
       allow delete: if isAuthenticated() &&
                       request.auth.uid in resource.data.get('familyParents', []);
+    }
+
+    // ---- Calendar shares (4 December 2026) --------------------------------
+    // One parent letting the other see their own calendar: busy times only, or everything with
+    // titles (docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md, § Data).
+    // Id `{familyId}__{ownerUid}`, one per direction per family, so an `availability` rule reads
+    // the share in one `get()` built from its own id, as `isProfessionalOf` does.
+    //
+    // The share is the consent, and each parent moves it only their own way:
+    //   - the **viewer** asks (`requested`), and may ask again after a "No" or a closing, but only
+    //     seven days after it — a refusal holds for a week, so a request cannot nag, and is never
+    //     refused for ever;
+    //   - the **owner** answers (`granted` with a mode, or `declined`), narrows or widens a granted
+    //     share, or closes it (`closed`, which drops the mode). Closing is a state, not a delete,
+    //     so the week's hold survives it;
+    //   - the viewer may delete a request (withdrawing it) or a granted share (stopping the
+    //     viewing), never a declined or closed one, which would skip the hold; the owner may delete
+    //     any, which lets the viewer ask at once — her own choice. Unpair and account deletion
+    //     delete as admin.
+    // Every decision is stamped with the server's clock, so the hold cannot be shortened by a
+    // phone's.
+
+    // The two parents an id `{familyId}__{ownerUid}` names: the family id's own two uids.
+    function calendarShareIdParents(shareId) {
+      return shareId.split('__').size() == 3
+        ? [shareId.split('__')[0], shareId.split('__')[1]]
+        : [];
+    }
+
+    // A granted share's mode, as the owner writes it: busy times with no titles consent beside
+    // them, or titles with the version of the titles consent the owner agreed to (Goal 3). The
+    // consent itself lives on the owner's profile (`calendarTitlesConsent`); the version here is
+    // what this grant was given under.
+    function calendarShareModeValid(data) {
+      return data.get('mode', '') == 'busy'
+        ? !('titlesConsentVersion' in data)
+        : (data.get('mode', '') == 'titles' &&
+           data.get('titlesConsentVersion', 0) is int &&
+           data.get('titlesConsentVersion', 0) > 0);
+    }
+
+    // A share that shows nothing: no mode and no titles consent version.
+    function calendarShareModeless(data) {
+      return !('mode' in data) && !('titlesConsentVersion' in data);
+    }
+
+    // The owner's transitions, the spec's list and nothing more.
+    function calendarShareOwnerMove(before, after) {
+      return (before.status == 'requested' && after.status == 'granted' &&
+              calendarShareModeValid(after) && isLiveFamilyMember(after.familyId)) ||
+             (before.status == 'requested' && after.status == 'declined' &&
+              calendarShareModeless(after)) ||
+             (before.status == 'granted' && after.status == 'granted' &&
+              calendarShareModeValid(after) && isLiveFamilyMember(after.familyId)) ||
+             (before.status == 'granted' && after.status == 'closed' &&
+              calendarShareModeless(after));
+    }
+
+    match /calendar_shares/{shareId} {
+      // The two parents of the family the id names. A share not asked for yet reads as nothing to
+      // either, so a phone's listener by id starts cleanly; a stranger is refused even that, so
+      // the id is no oracle for whether a family shares.
+      allow read: if isAuthenticated() && (
+        resource == null
+          ? request.auth.uid in calendarShareIdParents(shareId)
+          : request.auth.uid in resource.data.get('familyParents', [])
+      );
+
+      // The viewer asks, in a family that is live, of its other parent.
+      allow create: if isAuthenticated() &&
+                      request.resource.data.keys().hasOnly(['familyId', 'ownerUid', 'viewerUid',
+                        'familyParents', 'status', 'requestedAt']) &&
+                      request.resource.data.keys().hasAll(['familyId', 'ownerUid', 'viewerUid',
+                        'familyParents', 'status', 'requestedAt']) &&
+                      request.resource.data.viewerUid == request.auth.uid &&
+                      request.resource.data.ownerUid is string &&
+                      request.resource.data.ownerUid != request.auth.uid &&
+                      isLiveFamilyMember(request.resource.data.familyId) &&
+                      request.resource.data.ownerUid in request.resource.data.familyId.split('__') &&
+                      shareId == request.resource.data.familyId + '__' + request.resource.data.ownerUid &&
+                      request.resource.data.familyParents == request.resource.data.familyId.split('__') &&
+                      request.resource.data.familyParents[0] < request.resource.data.familyParents[1] &&
+                      request.resource.data.status == 'requested' &&
+                      request.resource.data.requestedAt == request.time;
+
+      // The owner's answer and later decisions touch the status, the mode, the consent version and
+      // the decision time alone; the viewer's asking again touches the status and the request
+      // time alone, and only once seven days (604,800,000 ms) have passed since the decision.
+      allow update: if isAuthenticated() && (
+        (request.auth.uid == resource.data.ownerUid &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['status', 'mode', 'titlesConsentVersion', 'decidedAt']) &&
+         request.resource.data.decidedAt == request.time &&
+         calendarShareOwnerMove(resource.data, request.resource.data)) ||
+        (request.auth.uid == resource.data.viewerUid &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['status', 'requestedAt']) &&
+         resource.data.status in ['declined', 'closed'] &&
+         request.resource.data.status == 'requested' &&
+         request.resource.data.requestedAt == request.time &&
+         resource.data.get('decidedAt', null) is timestamp &&
+         request.time.toMillis() >= resource.data.decidedAt.toMillis() + 604800000 &&
+         isLiveFamilyMember(resource.data.familyId))
+      );
+
+      allow delete: if isAuthenticated() && (
+        request.auth.uid == resource.data.ownerUid ||
+        (request.auth.uid == resource.data.viewerUid &&
+         resource.data.status in ['requested', 'granted'])
+      );
+    }
+
+    // ---- Availability (4 December 2026) -----------------------------------
+    // The layer the owner's phone publishes for a granted share: `busy`, a flat list of epoch
+    // millis in start/end pairs, and in titles mode `titles`, one string per pair. Two flat fields
+    // rather than a codec string per interval, so these rules bound them without a loop; each
+    // title's own cut (100 characters) is `AvailabilityCodec`'s, and the document's size bounds the
+    // rest.
+    //
+    // **The read follows the share, not the document.** The viewer reads only while the share is
+    // granted, the family live, and either the share says "titles" or the document carries none —
+    // so narrowing to busy times makes a document with titles unreadable at once, before the
+    // owner's phone rewrites it (anti-goal 1). One `get()` of the share per read.
+
+    function calendarShareOf(shareId) {
+      return get(/databases/$(database)/documents/calendar_shares/$(shareId));
+    }
+
+    function availabilityShape(data) {
+      return data.keys().hasOnly(['familyId', 'ownerUid', 'viewerUid', 'familyParents', 'mode',
+               'busy', 'titles', 'windowFrom', 'windowTo', 'updatedAt']) &&
+             data.keys().hasAll(['familyId', 'ownerUid', 'viewerUid', 'familyParents', 'mode',
+               'busy', 'windowFrom', 'windowTo', 'updatedAt']) &&
+             data.busy is list &&
+             data.busy.size() <= 2000 &&
+             data.busy.size() % 2 == 0 &&
+             (data.mode == 'busy'
+               ? !('titles' in data)
+               : (data.mode == 'titles' &&
+                  data.titles is list &&
+                  data.titles.size() * 2 == data.busy.size())) &&
+             data.windowFrom is int &&
+             data.windowTo is int &&
+             data.updatedAt == request.time;
+    }
+
+    match /availability/{shareId} {
+      // The viewer alone, while the share is granted. A layer not written yet reads as nothing
+      // under the same terms, so the viewer's listener starts cleanly when access is granted.
+      allow read: if isAuthenticated() &&
+                    exists(/databases/$(database)/documents/calendar_shares/$(shareId)) &&
+                    calendarShareOf(shareId).data.status == 'granted' &&
+                    calendarShareOf(shareId).data.viewerUid == request.auth.uid &&
+                    isLiveFamilyMember(calendarShareOf(shareId).data.familyId) &&
+                    (resource == null ||
+                     (resource.data.get('viewerUid', '') == request.auth.uid &&
+                      (calendarShareOf(shareId).data.get('mode', '') == 'titles' ||
+                       !('titles' in resource.data))));
+
+      // The owner alone, while the share is granted, in the share's mode, naming the share's
+      // parents (account deletion and unpair find the layer by them) and the share's viewer.
+      allow create, update: if isAuthenticated() &&
+                              request.resource.data.ownerUid == request.auth.uid &&
+                              availabilityShape(request.resource.data) &&
+                              shareId == request.resource.data.familyId + '__' +
+                                request.resource.data.ownerUid &&
+                              isLiveFamilyMember(request.resource.data.familyId) &&
+                              exists(/databases/$(database)/documents/calendar_shares/$(shareId)) &&
+                              calendarShareOf(shareId).data.status == 'granted' &&
+                              calendarShareOf(shareId).data.ownerUid == request.auth.uid &&
+                              request.resource.data.mode == calendarShareOf(shareId).data.mode &&
+                              request.resource.data.viewerUid == calendarShareOf(shareId).data.viewerUid &&
+                              request.resource.data.familyParents ==
+                                calendarShareOf(shareId).data.familyParents;
+
+      // Either parent: the owner on closing, the viewer on stopping. A layer already gone deletes
+      // as nothing for the same two.
+      allow delete: if isAuthenticated() && (
+        resource == null
+          ? request.auth.uid in calendarShareIdParents(shareId)
+          : request.auth.uid in resource.data.get('familyParents', [])
+      );
     }
 
     // ---- Events --------------------------------------------------------
@@ -2481,7 +2693,8 @@ service cloud.firestore {
         'split_ratio_agreed',
         'records_shared',
         'request_last_chance',
-        'expense_added'
+        'expense_added',
+        'calendar_share_requested', 'calendar_share_answered'
       ];
     }
 
@@ -2545,6 +2758,10 @@ service cloud.firestore {
                       isValidLength(request.resource.data.get('data', {}).get('amount', ''), 0, 24) &&
                       isValidLength(request.resource.data.get('data', {}).get('share', ''), 0, 24) &&
                       isValidLength(request.resource.data.get('data', {}).get('currency', ''), 0, 8) &&
+                      // A calendar share's answer (`calendar_share_answered`): "busy" or "titles"
+                      // for the mode granted, "declined" for a "No", which the receiving phone
+                      // words. Never a title. Bounded like every key a client writes.
+                      isValidLength(request.resource.data.get('data', {}).get('shareMode', ''), 0, 10) &&
                       isPushFamily(request.resource.data.get('data', {}).get('familyId', ''),
                                    request.resource.data.targetUserId);
       allow update, delete: if false;

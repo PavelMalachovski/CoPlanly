@@ -77,7 +77,10 @@ object PushRouting {
         PushPayload.REQUEST_LAST_CHANCE,
         PushPayload.REQUEST_DEADLINE_PASSED,
         PushPayload.REQUEST_NO_ANSWER,
-        PushPayload.REQUEST_REMINDER -> PushChannel.SCHEDULE
+        PushPayload.REQUEST_REMINDER,
+        // A calendar share is about the schedule each parent keeps: muted with the schedule.
+        PushPayload.CALENDAR_SHARE_REQUESTED,
+        PushPayload.CALENDAR_SHARE_ANSWERED -> PushChannel.SCHEDULE
         PushPayload.SPLIT_RATIO_PROPOSED,
         PushPayload.SPLIT_RATIO_ACCEPTED,
         PushPayload.SPLIT_RATIO_DECLINED,

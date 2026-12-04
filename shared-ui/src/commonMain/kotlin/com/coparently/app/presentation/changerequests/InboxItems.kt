@@ -148,6 +148,16 @@ sealed interface InboxItem {
         override val key: String get() = "plan"
     }
 
+    /**
+     * The co-parent's request to see this parent's calendar (design 2026-12-04): a compact row that
+     * opens the answer sheet in place, so it is answered without a trip to Settings.
+     *
+     * @property share The waiting share, this parent its owner.
+     */
+    data class CalendarShare(val share: com.coparently.app.domain.availability.CalendarShare) : InboxItem {
+        override val key: String get() = "cal_${share.familyId}"
+    }
+
     /** The whole history, as one group. */
     data class History(val entries: List<HistoryEntry>) : InboxItem {
         override val key: String get() = "history"
@@ -285,6 +295,7 @@ object InboxItems {
         waiting.support?.let { add(InboxItem.Support(it, mine = it.proposedBy == scope.myUid)) }
         waiting.professionals.forEach { add(InboxItem.Professional(it, mine = scope.myUid in it.consents)) }
         if (waiting.planQuestions.isNotEmpty()) add(InboxItem.Plan(waiting.planQuestions.size))
+        waiting.calendarShare?.let { add(InboxItem.CalendarShare(it)) }
     }
 }
 
@@ -300,7 +311,7 @@ val InboxItem.timedRequest: TimedRequest?
         is InboxItem.Swap -> timed
         is InboxItem.Request -> timed
         is InboxItem.Header, is InboxItem.History,
-        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan -> null
+        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare -> null
     }
 
 /**
@@ -315,5 +326,5 @@ fun InboxItem.isMadeBy(myUid: String): Boolean = when (this) {
     is InboxItem.Request -> request.requestedBy == myUid
     is InboxItem.Support -> mine
     is InboxItem.Professional -> mine
-    is InboxItem.Header, is InboxItem.History, is InboxItem.Plan -> false
+    is InboxItem.Header, is InboxItem.History, is InboxItem.Plan, is InboxItem.CalendarShare -> false
 }

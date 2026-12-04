@@ -3,6 +3,8 @@ package com.coparently.app.di.koin
 import com.coparently.app.presentation.ai.AiConsentViewModel
 import com.coparently.app.presentation.auth.AuthErrors
 import com.coparently.app.presentation.auth.AuthViewModel
+import com.coparently.app.presentation.availability.CalendarSharingDependencies
+import com.coparently.app.presentation.availability.CalendarSharingViewModel
 import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.calendar.CalendarViewModel
 import com.coparently.app.presentation.changerequests.ChangeRequestViewModel
@@ -17,6 +19,8 @@ import com.coparently.app.presentation.chat.ChatViewModel
 import com.coparently.app.presentation.chat.DictationViewModel
 import com.coparently.app.presentation.chat.ReplySuggestionViewModel
 import com.coparently.app.presentation.childinfo.ChildInfoViewModel
+import com.coparently.app.presentation.common.CoParentCalendarSource
+import com.coparently.app.presentation.common.CoParentHeaderViewModel
 import com.coparently.app.presentation.common.ConnectivityViewModel
 import com.coparently.app.presentation.common.FamilyKindSource
 import com.coparently.app.presentation.common.FamilyMembersSource
@@ -88,7 +92,9 @@ import org.koin.dsl.module
  * `single` each, as in the app's `presentationModule` they came from: [ParentsSource] and
  * [FamilyKindSource] share one upstream across every screen, which is the point of them. Beside
  * them, the ViewModels the whole tree shares from the activity's level: the offline banner's, the
- * family switcher's, the family view's and the parent palette's.
+ * family switcher's, the family view's and the parent palette's, and the header's co-parent
+ * ([CoParentHeaderViewModel]), which Home and the Calendar each hold. [CoParentCalendarSource] is a
+ * `single` for the same reason as [ParentsSource]: one set of listeners for every screen.
  */
 val commonUiModule: Module = module {
     singleOf(::FamilyKindSource)
@@ -96,6 +102,8 @@ val commonUiModule: Module = module {
     // All three arguments from the graph, the family slots' source included, rather than its
     // default (`FamilySlotsSource.None`), which only a test relies on.
     single { ParentsSource(get(), get(), get()) }
+    singleOf(::CoParentCalendarSource)
+    viewModelOf(::CoParentHeaderViewModel)
     viewModelOf(::ConnectivityViewModel)
     viewModelOf(::FamilySwitcherViewModel)
     viewModelOf(::FamilyViewViewModel)
@@ -446,6 +454,16 @@ val billingUiModule: Module = module {
 }
 
 /**
+ * A co-parent's calendar shared by consent (design 2026-12-04): Settings' Calendars group, the
+ * Requests row's answer sheet and the titles consent. Its sources are [commonUiModule]'s
+ * [CoParentCalendarSource] and the data layer's `availabilityDataModule`.
+ */
+val calendarSharingUiModule: Module = module {
+    factoryOf(::CalendarSharingDependencies)
+    viewModelOf(::CalendarSharingViewModel)
+}
+
+/**
  * Every module of the UI both apps run, grouped by feature as [dataModules] is. The app's
  * `appModules` includes them, with [platformUiModule]; the iPhone app's will (phase 3). The
  * ViewModels move here group by group (Task 10's slices); a screen still in the app resolves a moved
@@ -485,7 +503,8 @@ val uiModules: List<Module> = listOf(
     exportUiModule,
     schoolUiModule,
     widgetUiModule,
-    billingUiModule
+    billingUiModule,
+    calendarSharingUiModule
 )
 
 /**

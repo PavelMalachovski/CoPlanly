@@ -41,11 +41,13 @@ import com.coparently.app.presentation.changerequests.ChangeRequestViewModel
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.AppTopBar
 import com.coparently.app.presentation.common.BrandHeader
+import com.coparently.app.presentation.common.CoParentHeaderViewModel
 import com.coparently.app.presentation.common.HeadingLines
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.ScreenBar
 import com.coparently.app.presentation.common.TwoPanes
 import com.coparently.app.presentation.common.asString
+import com.coparently.app.presentation.common.rememberCoParentAvatar
 import com.coparently.app.presentation.common.rememberParentNames
 import com.coparently.app.presentation.common.rememberToday
 import com.coparently.app.presentation.common.rememberTwoPane
@@ -100,6 +102,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * @param putOffAsks Which pop-up asks this parent already dealt with; the Requests row records them too
  * @param paymentsViewModel The family on screen's payments, for the Money card's settle-up
  * @param requestsSeen When this parent last opened the requests from "See all", for "N new"
+ * @param coParentHeader The co-parent whose calendar this parent sees, a picture in the header
  */
 @Composable
 // One callback per navigation target this dashboard links to; the body is one linear column of
@@ -120,7 +123,8 @@ fun HomeScreen(
     changeRequestViewModel: ChangeRequestViewModel = koinViewModel(),
     putOffAsks: PutOffAsksViewModel = koinViewModel(),
     paymentsViewModel: PaymentsViewModel = koinViewModel(),
-    requestsSeen: RequestsSeenViewModel = koinViewModel()
+    requestsSeen: RequestsSeenViewModel = koinViewModel(),
+    coParentHeader: CoParentHeaderViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val members by viewModel.members.collectAsState()
@@ -173,7 +177,13 @@ fun HomeScreen(
             // The wordmark row, the Calendar header's twin: the avatars and the gear stand still
             // between the two tabs. No family switcher here since 24 November 2026 (owner): it is
             // the Family tab's alone.
-            BrandHeader(members = members, onSettingsClick = onOpenSettings)
+            // The co-parent who shares their calendar comes first, a picture here and the toggle of
+            // their calendar on the Calendar, so the row is the same on both tabs.
+            BrandHeader(
+                members = members,
+                onSettingsClick = onOpenSettings,
+                coParent = rememberCoParentAvatar(toggles = false, viewModel = coParentHeader)
+            )
         }
     ) { padding ->
         when (val state = uiState) {

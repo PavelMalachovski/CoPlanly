@@ -21,7 +21,7 @@
 | Is data encrypted at rest on the device? | **Yes, for the app's database** | Room opens through SQLCipher; the passphrase is wrapped by an Android Keystore key (SEC-2). The Firebase SDK's offline cache and Coil's image cache are plaintext files under Android's file-based encryption only — the privacy policy says so (September 2026). Play does not ask this question — the row is here because the privacy policy makes the claim and something has to say what backs it |
 | Do you provide a way for users to request that their data is deleted? | **Yes** | Settings → Account → Delete account, backed by the `deleteAccount` callable, which also removes the Storage files of every record it deletes (September 2026). The web route Play requires is `web/delete-account/`, at https://coparently-a39c9.web.app/delete-account/ |
 | Is some data kept after a deletion request? | **Yes, for a bounded time** | A record deleted *individually* is a tombstone for 90 days (`TOMBSTONE_RETENTION_DAYS`) before the sweep removes it. An *account* deletion hard-deletes at once, tombstones included. Copies already downloaded to the co-parent's phone stay there — the privacy policy says so |
-| Is data collection required, or can users choose? | **Required** for the account and shared content; **optional** for the medical profile, photos, Google Calendar, and — since REL-5 — analytics and crash reporting |
+| Is data collection required, or can users choose? | **Required** for the account and shared content; **optional** for the medical profile, photos, Google Calendar, sharing one's calendar with the co-parent, and — since REL-5 — analytics and crash reporting |
 | Have you committed to Play's Families policy? | **No.** Target audience **18+ only**, **not** in the Families programme, no child imagery or "kids" wording in the listing. Settled by the terms of service (adults only) and the sign-in screen's age line (`LEGAL-REVIEW-2026-09.md` L-12) |
 
 ## Data types
@@ -41,7 +41,7 @@ our processor are declared.
 | User IDs | Yes | No | No | Account management |
 | Photos | Yes | No | Yes | App functionality — receipts, event images, a photo of each child, medical and pet photos, photos in the document vault and sent in chat |
 | Files and docs | Yes | No | Yes | App functionality — the family document vault and PDFs sent in chat (MON-23). Always shared with the co-parent by design; optional to use |
-| Calendar events | Yes | No | No | App functionality |
+| Calendar events | Yes | No | No for shared events; **Yes** for a private event's time and name | App functionality — the family's shared events; and, since December 2026, **calendar events shared with another user, optional**: when a parent lets the co-parent see her calendar, the times of her private events (and their names, only with a separate explicit consent) for the next 60 days reach our servers for the co-parent alone (`availability`, see the note below) |
 | Messages (in-app) | Yes | No | No | App functionality |
 | Other user-generated content | Yes | No | **Yes** | App functionality — stickers between the parents (`stickers`, October 2026: one of seven fixed phrases, no free text, read by receiver and sender only); free text that is not a message or an event: each parent's parenting-plan answers (`parenting_plans`), the reason on a change request (`change_requests`), and notes on expenses, children's and pets' records. Added September 2026 (`docs/AUDIT-2026-09-play-final.md` F-7); the private journal is **not** in it — it never leaves the phone |
 | Health info | Yes | No | Yes | App functionality — the **child's** medical profile, only after the parent's explicit consent (a dialog, recorded with its version and time; withdrawable in Settings). The parent's own medical profile was removed in September 2026 (`LEGAL-REVIEW-2026-09.md` L-1, L-2) |
@@ -130,8 +130,22 @@ On an iPhone a push is delivered by Apple's push service as our processor; event
 reminders there are local notifications, with nothing sent. The Play listing concerns the Android
 build, whose answers this does not change beyond the time zone.
 
-**Private events never leave the device.** Events marked private are excluded from every sync
-path. They are not collected in Play's sense.
+**Private events are never uploaded as events — unless the parent shares her calendar.** Events
+marked private are excluded from every sync path, and are not collected in Play's sense while the
+parent shares nothing.
+
+**Calendar sharing with the co-parent (December 2026, behind `CALENDAR_SHARING`, off in
+release until switched on).** A parent may answer the co-parent's request with *Busy times only*
+or *Everything*. Her phone then writes, for the next 60 days, the start and end of her private
+events (and, with *Everything* and a separate explicit-consent screen, their names, at most 100
+characters each) and her commitments in another family, live or ended (always without names), to
+`availability/{familyId}__{ownerUid}`, which only the co-parent can read, and only while access
+stands; the request and answer are in `calendar_shares`. That is **Calendar events → collected,
+optional, purpose App functionality**. Declare it **not shared**: the co-parent is another user of
+the same family, as for every shared record, not a third party. Google Calendar imports are left
+out while `CALENDAR_SHARING_GOOGLE` is off (the release default); turning that flag on revisits the
+Google note below. The titles consent (`users/{uid}.calendarTitlesConsent`, a version and a time)
+adds no data type.
 
 **Google Calendar is read, never written, and what is read stays on the phone** (October 2026).
 Connecting it asks Google only to see the events on calendars the parent owns

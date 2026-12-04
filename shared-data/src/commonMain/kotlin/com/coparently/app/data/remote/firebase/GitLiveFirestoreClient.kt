@@ -137,6 +137,10 @@ class GitLiveFirestoreClient(private val firestore: FirebaseFirestore) : Firesto
         override fun set(path: DocumentPath, data: Map<String, Any?>) {
             transaction.set(reference(path), plainToGitLive(data))
         }
+
+        override fun delete(path: DocumentPath) {
+            transaction.delete(reference(path))
+        }
     }
 
     companion object {

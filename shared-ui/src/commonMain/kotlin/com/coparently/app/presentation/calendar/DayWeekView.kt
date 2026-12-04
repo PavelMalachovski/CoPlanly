@@ -186,6 +186,9 @@ private val CONTACT_WINDOW_EDGE_WIDTH = 3.dp
  * Hourly view for day/week calendar views.
  * Horizontal swiping between days/weeks uses a [HorizontalPager], so the content
  * follows the finger with fling physics instead of a fixed swipe threshold.
+ *
+ * [coParentBusy], while the co-parent's calendar layer is drawn, adds a narrow column of their busy
+ * time at each day's trailing edge ([CoParentBusyColumn]); null lays the days out exactly as before.
  */
 @Suppress("LongParameterList", "LongMethod") // screen-level composable: callbacks are its API surface
 @Composable
@@ -209,7 +212,8 @@ fun DayWeekView(
     deleteTargetBounds: () -> Rect? = { null },
     onOfferDay: ((LocalDate) -> Unit)? = null,
     holidays: Map<LocalDate, com.coparently.app.domain.holidays.Holiday> = emptyMap(),
-    familyMembers: List<FamilyMember> = emptyList()
+    familyMembers: List<FamilyMember> = emptyList(),
+    coParentBusy: CoParentBusyLayer? = null
 ) {
     // The pager is anchored at a fixed date; each page offsets it by daysCount.
     // External date changes (Today button, month picker) re-anchor the pager.
@@ -296,7 +300,8 @@ fun DayWeekView(
                 onDragOverDeleteButton = onDragOverDeleteButton,
                 onOfferDay = onOfferDay,
                 holidays = holidays,
-                familyMembers = familyMembers
+                familyMembers = familyMembers,
+                coParentBusy = coParentBusy
             )
         }
     }
@@ -329,7 +334,8 @@ private fun DayWeekPage(
     onDragOverDeleteButton: ((Boolean) -> Unit)? = null,
     onOfferDay: ((LocalDate) -> Unit)? = null,
     holidays: Map<LocalDate, com.coparently.app.domain.holidays.Holiday> = emptyMap(),
-    familyMembers: List<FamilyMember> = emptyList()
+    familyMembers: List<FamilyMember> = emptyList(),
+    coParentBusy: CoParentBusyLayer? = null
 ) {
     val dims = dimensions()
     // The reader's clock (L-7): a 12-hour label carries its day-period marker, and only then is
@@ -699,6 +705,14 @@ private fun DayWeekPage(
                         val spacingPx = with(density) { daySpacing.toPx() }
                         val totalSpacingPx = spacingPx * (currentDates.size - 1)
                         val columnWidth = (containerWidthPx - totalSpacingPx) / currentDates.size
+                        // The co-parent's busy column at each day's trailing edge, reserved only
+                        // while their layer is drawn: without it the events keep the whole column.
+                        val busyWidth = if (coParentBusy != null) {
+                            minOf(with(density) { busyColumnWidth(daysCount).toPx() }, columnWidth / 2)
+                        } else {
+                            0f
+                        }
+                        val eventsWidth = columnWidth - busyWidth
                         val totalScroll = firstVisibleHour * hourCellHeightPx + scrollOffset
                         val firstHour = hours.first()
 
@@ -742,7 +756,7 @@ private fun DayWeekPage(
                             // Multi-day/overnight events are clamped to this day and laid out
                             // in side-by-side lanes when they overlap in time.
                             layoutDayEvents(events, date).forEach { seg ->
-                                val laneWidth = columnWidth / seg.laneCount
+                                val laneWidth = eventsWidth / seg.laneCount
                                 val x = dayColumnX + seg.lane * laneWidth
                                 val y = yOffsetFor(seg.segStart)
 
@@ -758,7 +772,10 @@ private fun DayWeekPage(
                                     EventChip(
                                         event = seg.event,
                                         onClick = { onEventClick(seg.event) },
-                                        columnWidthPx = laneWidth,
+                                        // The lane's share of the whole day column, not of
+                                        // what the busy column leaves: a drag measures days in
+                                        // it, which must not change while the layer is drawn.
+                                        columnWidthPx = columnWidth / seg.laneCount,
                                         hourHeightPx = hourCellHeightPx,
                                         baseDate = date,
                                         baseHour = seg.segStart.hour,
@@ -785,6 +802,24 @@ private fun DayWeekPage(
                                         }
                                     )
                                 }
+                            }
+
+                            // The co-parent's busy time (design 2026-12-04), in the column reserved
+                            // beside the events: never under or over one, so no gesture of the
+                            // parent's own events reaches it, and the empty hour slots beside it
+                            // still create an event.
+                            coParentBusy?.let { layer ->
+                                CoParentBusyColumn(
+                                    layer = layer,
+                                    date = date,
+                                    place = BusyColumnPlace(
+                                        left = dayColumnX + eventsWidth,
+                                        width = busyWidth,
+                                        hourHeightPx = hourCellHeightPx,
+                                        scrollPx = totalScroll + firstHour * hourCellHeightPx,
+                                        showLabel = daysCount == 1
+                                    )
+                                )
                             }
 
                             // Current-time indicator (red line + dot) on today's column

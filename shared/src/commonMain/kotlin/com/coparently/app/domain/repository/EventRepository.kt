@@ -8,7 +8,8 @@ import kotlinx.datetime.LocalDateTime
  * Repository interface for managing events.
  * Part of the domain layer in Clean Architecture.
  */
-// One query per question the screens ask; the calendar grid's range (December 2026) is the 11th.
+// One query per question the screens ask; the calendar grid's range (December 2026) is the 11th,
+// the calendar share's every-family range the 12th.
 @Suppress("TooManyFunctions")
 interface EventRepository {
     /**
@@ -27,6 +28,15 @@ interface EventRepository {
      * Gets events for a specific date range.
      */
     fun getEventsByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>>
+
+    /**
+     * Every event this phone holds in a date range, in every family, recurring ones expanded into
+     * their occurrences, and nothing left out for being waiting or declined: what the owner's
+     * calendar share publishes (`AvailabilityPublisher`), whose own rule (`AvailabilitySources`)
+     * decides what counts. By default [getEventsByDateRange], for a fake.
+     */
+    fun getEventsByDateRangeInEveryFamily(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> =
+        getEventsByDateRange(start, end)
 
     /**
      * The events the parents' own calendar grid draws in a date range: [getEventsByDateRange]'s,

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.changerequests.ClockState
 import com.coparently.app.domain.changerequests.RequestClock
 import com.coparently.app.domain.model.ChangeRequest
+import com.coparently.app.presentation.availability.CalendarShareRequestEntry
 import com.coparently.app.presentation.changerequests.AgreementScreen
 import com.coparently.app.presentation.changerequests.CardClock
 import com.coparently.app.presentation.changerequests.CardClockDetails
@@ -107,7 +108,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun RequestActionCard(item: InboxItem, ctx: HomeRequestsContext) {
     CompositionLocalProvider(LocalCardClock provides ctx.clockFor(item)) {
         when (item) {
-            is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan -> AgreementRow(item, ctx)
+            is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare ->
+                AgreementRow(item, ctx)
             else -> ActionCardBody(item, ctx)
         }
     }
@@ -265,7 +267,7 @@ private fun answerOf(item: InboxItem, ctx: HomeRequestsContext): Answer? = when 
     is InboxItem.Split -> Answer(Res.string.change_request_accept, Res.string.change_request_decline) { accept ->
         ctx.answers.answerSplit(accept)
     }
-    is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan,
+    is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare,
     is InboxItem.Header, is InboxItem.History -> null
 }
 
@@ -279,7 +281,8 @@ private fun answerOf(item: InboxItem, ctx: HomeRequestsContext): Answer? = when 
 internal fun WaitingForThemRow(item: InboxItem, ctx: HomeRequestsContext) {
     CompositionLocalProvider(LocalCardClock provides ctx.clockFor(item)) {
         when (item) {
-            is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan -> AgreementRow(item, ctx)
+            is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare ->
+                AgreementRow(item, ctx)
             else -> WaitingRowBody(item, ctx)
         }
     }
@@ -333,12 +336,15 @@ private fun withdraw(item: InboxItem, ctx: HomeRequestsContext) {
         is InboxItem.AwaitingEvent -> ctx.answers.withdrawEvent(item.event.id)
         is InboxItem.Proposal -> ctx.answers.withdrawProposal()
         is InboxItem.Split -> ctx.answers.withdrawSplit()
-        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan,
+        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare,
         is InboxItem.Header, is InboxItem.History -> Unit
     }
 }
 
-/** Child support, a professional's access or the plan: the inbox's compact row, opening its screen. */
+/**
+ * Child support, a professional's access or the plan: the inbox's compact row, opening its screen;
+ * a calendar request's row opens its answer sheet in place.
+ */
 @Composable
 private fun AgreementRow(item: InboxItem, ctx: HomeRequestsContext) {
     when (item) {
@@ -361,6 +367,11 @@ private fun AgreementRow(item: InboxItem, ctx: HomeRequestsContext) {
             coParentName = ctx.coParentName,
             onOpen = { ctx.onOpenAgreement(AgreementScreen.PARENTING_PLAN) }
         )
+        // Answered in place: the row opens the answer sheet over Home (design 2026-12-04).
+        is InboxItem.CalendarShare -> CalendarShareRequestEntry(
+            share = item.share,
+            coParentName = ctx.parentNames.labelForUid(item.share.viewerUid)
+        )
         else -> Unit
     }
 }
@@ -372,7 +383,7 @@ private fun kindIcon(item: InboxItem): ImageVector = when (item) {
     is InboxItem.AwaitingEvent -> Icons.Default.Event
     is InboxItem.Proposal -> Icons.Default.CalendarMonth
     is InboxItem.Split -> Icons.Default.Payments
-    is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan,
+    is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare,
     is InboxItem.Header, is InboxItem.History -> Icons.Default.Event
 }
 
@@ -436,7 +447,7 @@ internal fun requestTitle(item: InboxItem, ctx: HomeRequestsContext): String {
         is InboxItem.AwaitingEvent -> dashKeptWithItsWord(item.event.title)
         is InboxItem.Proposal -> stringResource(Res.string.custody_proposal_inbox_title)
         is InboxItem.Split -> stringResource(Res.string.split_request_title)
-        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan,
+        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare,
         is InboxItem.Header, is InboxItem.History -> ""
     }
 }
@@ -489,7 +500,7 @@ internal fun RequestSummary(item: InboxItem, ctx: HomeRequestsContext) {
             )
         }
         is InboxItem.Split -> SplitLines(item, ctx, mine)
-        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan,
+        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare,
         is InboxItem.Header, is InboxItem.History -> Unit
     }
 }

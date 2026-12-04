@@ -51,7 +51,13 @@ enum class PushDestination(val key: String) {
      * The family's subscription screen: the trial notices' tap (MON-11, design 2026-12-04), which
      * says what the family's state is and offers the plans where the phone sells them.
      */
-    SUBSCRIPTION("subscription");
+    SUBSCRIPTION("subscription"),
+
+    /**
+     * Settings, where a parent sees whose calendar is shared with them and how (design 2026-12-04):
+     * the tap of a calendar share's answer. Settings itself, not scrolled to the group.
+     */
+    CALENDAR_SHARING("calendar_sharing");
 
     /** The intent extra, and reading it back. */
     companion object {
@@ -91,6 +97,8 @@ enum class PushDestination(val key: String) {
             PushPayload.DAY_SWAP_OFFERED,
             PushPayload.DAY_SWAP_GROUP_OFFERED,
             PushPayload.RECORDS_SHARED,
+            // A calendar share is asked for on Home, where its row waits with the three answers.
+            PushPayload.CALENDAR_SHARE_REQUESTED,
             // A sticker is drawn on Home, where its card waits to be seen.
             PushPayload.STICKER_RECEIVED -> HOME
             PushPayload.CUSTODY_PROPOSAL_ACCEPTED,
@@ -108,6 +116,7 @@ enum class PushDestination(val key: String) {
             PushPayload.CALENDAR_FRIEND_ACCEPTED -> FRIENDS
             PushPayload.TRIAL_ENDING_SOON,
             PushPayload.TRIAL_ENDS_TODAY -> SUBSCRIPTION
+            PushPayload.CALENDAR_SHARE_ANSWERED -> CALENDAR_SHARING
             else -> null
         }
 

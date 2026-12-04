@@ -65,6 +65,7 @@ import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
+import com.coparently.app.presentation.calendar.components.CoParentCalendarLine
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
 import com.coparently.app.presentation.calendar.components.DaySwapSheet
@@ -80,11 +81,13 @@ import com.coparently.app.presentation.calendar.components.SwapSheetOffer
 import com.coparently.app.presentation.changerequests.RequestsState
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
+import com.coparently.app.presentation.common.CoParentHeaderViewModel
 import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
 import com.coparently.app.presentation.common.LocalDatePickerDialog
 import com.coparently.app.presentation.common.ScreenBackStep
 import com.coparently.app.presentation.common.UiText
 import com.coparently.app.presentation.common.asString
+import com.coparently.app.presentation.common.rememberCoParentAvatar
 import com.coparently.app.presentation.common.rememberParentNames
 import com.coparently.app.presentation.common.rememberToday
 import com.coparently.app.presentation.common.rememberUiTextResolver
@@ -215,7 +218,8 @@ fun CalendarScreen(
     eventViewModel: EventViewModel = koinViewModel(),
     calendarViewModel: CalendarViewModel = koinViewModel(),
     changeRequestViewModel: com.coparently.app.presentation.changerequests.ChangeRequestViewModel = koinViewModel(),
-    syncRequester: SyncRequester = koinInject()
+    syncRequester: SyncRequester = koinInject(),
+    coParentHeader: CoParentHeaderViewModel = koinViewModel()
 ) {
     val dims = dimensions()
     val haptic = LocalHapticFeedback.current
@@ -231,6 +235,9 @@ fun CalendarScreen(
     // Not `remember { LocalDate.now() }`: that captures the date at first composition and
     // never revisits it, so an app left open overnight goes on highlighting yesterday.
     val today by rememberToday()
+    // The co-parent who shares their calendar: first among the header's avatars, the toggle of their
+    // calendar, and a long press takes them out of the header (Home's twin, a picture there).
+    val coParentAvatar = rememberCoParentAvatar(toggles = true, viewModel = coParentHeader)
 
     // What the screen says it is showing: the header title, and the day DAY/WEEK render.
     val anchorDate = CalendarSelection.anchorDate(viewMode, displayedMonth, selectedDate, today)
@@ -253,6 +260,11 @@ fun CalendarScreen(
     // this one value, so no two of them can name the same slot differently.
     val parents by calendarViewModel.parents.collectAsState()
     val parentNames = rememberParentNames(parents)
+    // The co-parent's busy time while their calendar is shared and shown (design 2026-12-04): a
+    // column in Day and Week, a mark in Month, a freshness line under the bar. Null draws nothing,
+    // and the grid lays out exactly as it does without the feature.
+    val coParentLayer by coParentHeader.layer.collectAsState()
+    val coParentBusy = rememberCoParentBusyLayer(coParentLayer, parentNames.coParentLabel())
 
     var showDatePicker by remember { mutableStateOf(false) }
     // Whether the Day view on screen was opened by tapping a month cell, which Back undoes.
@@ -688,7 +700,9 @@ fun CalendarScreen(
                             // The member filter (FAM-3): the avatars stand for the strip that sat over
                             // the grid, and appear at two members as it did.
                             members = familyMembers,
-                            selectedMembers = activeMemberFilter
+                            selectedMembers = activeMemberFilter,
+                            // The co-parent who shares their calendar, its toggle, first among them.
+                            coParent = coParentAvatar
                         ),
                         swapMonth = displayedMonth.takeIf { swapHeaderShown },
                         backStep = returnToMonth.takeIf { viewMode == CalendarViewMode.DAY && dayOpenedFromMonth }
@@ -937,6 +951,13 @@ fun CalendarScreen(
                             // 2 December 2026), so the bar carries none there.
                             onAddEvent = addEventOnScreenDay.takeUnless { swapHeaderShown || !barCarriesAdd }
                         )
+                        coParentBusy?.let { busy ->
+                            CoParentCalendarLine(
+                                name = busy.name,
+                                updatedAtMillis = coParentLayer?.updatedAtMillis,
+                                nowMillis = rememberNowMillis()
+                            )
+                        }
                         // Calendar content based on view mode
                         Crossfade(
                             targetState = viewMode,
@@ -991,7 +1012,8 @@ fun CalendarScreen(
                                             holidays = holidays,
                                             // FAM-5: the members the filter strip already lists, so a chip
                                             // can say who it is about; no listener of its own.
-                                            familyMembers = familyMembers
+                                            familyMembers = familyMembers,
+                                            coParentBusy = coParentBusy
                                         )
                                     }
                                     CalendarViewMode.MONTH -> {
@@ -1028,7 +1050,8 @@ fun CalendarScreen(
                                                 calendarViewModel.showMonth(newMonth)
                                             },
                                             holidays = holidays,
-                                            schoolVacationDays = schoolVacationDays
+                                            schoolVacationDays = schoolVacationDays,
+                                            coParentBusy = coParentBusy
                                         )
                                     }
                                 }

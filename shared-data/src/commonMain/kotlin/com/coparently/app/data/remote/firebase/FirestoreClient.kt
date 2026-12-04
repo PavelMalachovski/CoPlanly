@@ -111,6 +111,13 @@ interface FirestoreTransaction {
 
     /** Replaces the document at [path] with [data] when the transaction commits. */
     fun set(path: DocumentPath, data: Map<String, Any?>)
+
+    /**
+     * Deletes the document at [path] when the transaction commits. Nothing need be read first: a
+     * document the caller may not read (a calendar share's owner and her own `availability`
+     * layer) is deleted unread, and a missing one deletes as nothing.
+     */
+    fun delete(path: DocumentPath)
 }
 
 /**

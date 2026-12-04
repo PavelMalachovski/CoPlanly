@@ -95,4 +95,14 @@
          (domain/events/AllDayEvent.kt): Home, the today card, the event preview, the widget. -->
     <string name="event_all_day">Celý den</string>
     <string name="event_form_description_coparent_hint">%1$s to uvidí při odpovědi</string>
+    <string name="coparent_conflict_busy">%1$s: obsazeno %2$s–%3$s</string>
+    <string name="coparent_conflict_busy_titled">%1$s: %4$s, %2$s–%3$s</string>
+    <string name="coparent_conflict_not_shared">Kalendář: %1$s · po %2$s není sdílen</string>
+    <string name="coparent_conflict_not_published">Kalendář: %1$s · zatím nebyl sdílen</string>
+    <plurals name="coparent_conflict_more">
+        <item quantity="one">a ještě %1$d</item>
+        <item quantity="few">a ještě %1$d</item>
+        <item quantity="many">a ještě %1$d</item>
+        <item quantity="other">a ještě %1$d</item>
+    </plurals>
 </resources>

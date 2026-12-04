@@ -297,6 +297,28 @@ describe('deleteAccountDataImpl', () => {
     assert.strictEqual(removed.stickers, 1);
   });
 
+  it('account deletion deletes calendar shares and availability in both directions', async () => {
+    const seed = family();
+    seed.calendar_shares = [
+      {id: `x__${ALICE}`, familyParents: [ALICE, 'x'], ownerUid: ALICE, viewerUid: 'x'},
+      {id: `x__y`, familyParents: ['x', ALICE], ownerUid: 'x', viewerUid: ALICE},
+      {id: 'other', familyParents: ['carol', 'dave'], ownerUid: 'carol', viewerUid: 'dave'},
+    ];
+    seed.availability = [
+      {id: `x__${ALICE}a`, familyParents: [ALICE, 'x'], ownerUid: ALICE, viewerUid: 'x'},
+      {id: 'x__ya', familyParents: ['x', ALICE], ownerUid: 'x', viewerUid: ALICE},
+      {id: 'other', familyParents: ['carol', 'dave'], ownerUid: 'carol', viewerUid: 'dave'},
+    ];
+    const db = fakeDb(seed);
+
+    const removed = await myFunctions.deleteAccountDataImpl(db, ALICE);
+
+    assert.deepStrictEqual(db._store.calendar_shares.map((d) => d.id), ['other']);
+    assert.deepStrictEqual(db._store.availability.map((d) => d.id), ['other']);
+    assert.strictEqual(removed.calendar_shares, 2);
+    assert.strictEqual(removed.availability, 2);
+  });
+
   // 25 October 2026: child support and payments name both parents, so they go with either account;
   // those between two other people stay.
   it('deletes the child support agreements and payments naming the departing parent', async () => {

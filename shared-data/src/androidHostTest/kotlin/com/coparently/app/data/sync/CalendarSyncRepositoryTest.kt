@@ -1,5 +1,6 @@
 package com.coparently.app.data.sync
 
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.local.dao.EventDao
 import com.coparently.app.data.local.entity.EventEntity
 import com.coparently.app.data.remote.google.CalendarEvents
@@ -47,12 +48,16 @@ class CalendarSyncRepositoryTest {
         coEvery { eventDao.getEventById(any()) } returns null
     }
 
+    /** How many times an import asked for the calendar share to be published again. */
+    private var availabilityRefreshes = 0
+
     private fun repository() = CalendarSyncRepository(
         eventDao,
         googleCalendarApi,
         credentialProvider,
         userRepository,
-        mockk(relaxed = true)
+        mockk(relaxed = true),
+        AvailabilityRefresh { availabilityRefreshes++ }
     )
 
     @Test
@@ -148,6 +153,28 @@ class CalendarSyncRepositoryTest {
         assertTrue(complete is SyncResult.Success)
         assertTrue((cutShort as SyncResult.Success).truncated, "a cut-short import must say so")
         assertFalse((complete as SyncResult.Success).truncated, "a complete import must not")
+    }
+
+    @Test
+    fun `a finished import asks for the calendar share to be published, a refused one does not`() = runTest {
+        // The rows go to Room past EventRepositoryImpl, so "Import now" asks for itself (design
+        // 2026-12-04: the owner's busy time is published after a Google Calendar import).
+        credentialProvider = GrantingCredentials(GoogleCredential("token"))
+        coEvery { userRepository.getCurrentUserId() } returns "u1"
+        coEvery { userRepository.getUserById("u1") } returns User(
+            id = "u1", email = "p@example.com", name = "Pavel", role = "dad", colorCode = "#2196F3"
+        )
+        coEvery { eventDao.insertEvents(any()) } returns Unit
+        coEvery {
+            googleCalendarApi.listEvents(any(), any(), any(), any(), any())
+        } returns imported(googleEvent("e1", "Pickup"))
+
+        assertTrue(repository().syncFromGoogle().toList().last() is SyncResult.Success)
+        assertEquals(1, availabilityRefreshes)
+
+        coEvery { userRepository.getCurrentUserId() } returns null
+        assertTrue(repository().syncFromGoogle().toList().last() is SyncResult.Error)
+        assertEquals(1, availabilityRefreshes)
     }
 
     @Test
@@ -316,6 +343,35 @@ class CalendarSyncRepositoryTest {
 
         assertTrue(result is SyncResult.Success)
         coVerify(exactly = 1) { eventDao.insertEvents(any()) }
+    }
+
+    @Test
+    fun `reimportKeepsFamilyAndUpdatesAvailability`() = runTest {
+        signedIn()
+        val existing = EventEntity(
+            id = "e1",
+            title = "Pickup",
+            startDateTime = KotlinLocalDateTime(2026, 9, 14, 9, 0),
+            eventType = "google",
+            parentOwner = "dad",
+            createdAt = KotlinLocalDateTime(2026, 9, 1, 9, 0),
+            updatedAt = KotlinLocalDateTime(2026, 9, 1, 9, 0),
+            updatedAtMillis = 1L,
+            createdByFirebaseUid = "u1",
+            familyId = "u1__u2"
+        )
+        assertNull(existing.availability)
+        coEvery { eventDao.getEventById("e1") } returns existing
+        coEvery { googleCalendarApi.listEvents(any(), any(), any(), any(), any()) } returns
+            imported(googleEvent("e1", "Pickup").copy(free = true))
+        val inserted = slot<List<EventEntity>>()
+        coEvery { eventDao.insertEvents(capture(inserted)) } returns Unit
+
+        repository().syncFromGoogle().toList()
+
+        val written = inserted.captured.single()
+        assertEquals(CalendarSyncRepository.GOOGLE_FREE, written.availability)
+        assertEquals("u1__u2", written.familyId)
     }
 
     /** A timed Google event, fixed in time so two imports of it read the same. */

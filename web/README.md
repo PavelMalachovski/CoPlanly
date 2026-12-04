@@ -116,7 +116,7 @@ Every factual claim on the page mirrors `deleteAccountDataImpl` in `functions/in
 all three do.** The one most likely to drift is the list of collections: the callable deletes
 `events`, `event_versions` (the revisions the user saved — MON-4), `child_info`, `pets`,
 `expenses`, `budgets`, `change_requests`, `request_deadlines` (the clocks of requests the user sent or was asked to answer — the co-parent's copy goes too, since each names both), `conversations`, `messages`, `custody_models`,
-`family_settings`, `parenting_plans`, `calendar_friends`, `calendar_feeds`, `friend_profiles`, `google_oauth`,
+`family_settings`, `parenting_plans`, `calendar_friends`, `calendar_feeds`, `calendar_shares`, `availability`, `friend_profiles`, `google_oauth`,
 `invitations`, `notification_queue` and `users`, plus the Storage files `AUTHORED_FILES` maps
 (the record photo folders under `event_images/`, `receipts/`, `medical_photos/` and `pet_photos/`
 — the family's folder of each authored record and the departing parent's own `solo_` folders),

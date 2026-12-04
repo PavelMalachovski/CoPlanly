@@ -182,6 +182,56 @@ class PushWordingGoldenTest {
     }
 
     @Test
+    fun theCalendarSharePushesAreTheirOwnStringsInEveryLanguage() {
+        // A calendar share's ask and answer (design 2026-12-04) came after the move: their oracle is
+        // their own strings, read by this phone in its language, the asker or answerer by name (or
+        // the co-parent fallback), the answer's sentence chosen by its mode.
+        forEveryReader { context, label ->
+            val push = context.pushWording()
+            for (name in listOf("Pavel", "Jiří")) {
+                val asked = mapOf(PushPayload.ACTOR to name, PushPayload.FAMILY_ID to "a__b")
+                assertEquals(
+                    PushText(
+                        context.getString(R.string.push_calendar_share_requested_title),
+                        context.getString(R.string.push_calendar_share_requested_body, name)
+                    ),
+                    push.compose(PushPayload.CALENDAR_SHARE_REQUESTED, asked),
+                    "$label: $name asks"
+                )
+                val answers = listOf(
+                    "busy" to R.string.push_calendar_share_answered_busy_body,
+                    "titles" to R.string.push_calendar_share_answered_titles_body,
+                    "declined" to R.string.push_calendar_share_answered_declined_body
+                )
+                for ((mode, body) in answers) {
+                    assertEquals(
+                        PushText(
+                            context.getString(R.string.push_calendar_share_answered_title),
+                            context.getString(body, name)
+                        ),
+                        push.compose(PushPayload.CALENDAR_SHARE_ANSWERED, asked + (PushPayload.SHARE_MODE to mode)),
+                        "$label: $name answers $mode"
+                    )
+                }
+            }
+            val fallback = context.getString(R.string.push_actor_fallback)
+            assertEquals(
+                context.getString(R.string.push_calendar_share_requested_body, fallback),
+                push.compose(PushPayload.CALENDAR_SHARE_REQUESTED, emptyMap())?.body,
+                "$label: nobody named"
+            )
+            assertEquals(
+                null,
+                push.compose(
+                    PushPayload.CALENDAR_SHARE_ANSWERED,
+                    mapOf(PushPayload.ACTOR to "Pavel", PushPayload.SHARE_MODE to "everything")
+                ),
+                "$label: a mode this build does not know"
+            )
+        }
+    }
+
+    @Test
     fun aSwapOfferWithoutChildNamesIsWordedAsBefore() {
         // `childNames` came after the move (meeting of 25 November 2026, item 3): an offer without
         // the field — an older sender's, or one whose field holds no name — keeps the legacy text.
@@ -495,7 +545,9 @@ class PushWordingGoldenTest {
         val NEWER_THAN_THE_MOVE = setOf(
             PushPayload.REQUEST_REMINDER,
             PushPayload.TRIAL_ENDING_SOON,
-            PushPayload.TRIAL_ENDS_TODAY
+            PushPayload.TRIAL_ENDS_TODAY,
+            PushPayload.CALENDAR_SHARE_REQUESTED,
+            PushPayload.CALENDAR_SHARE_ANSWERED
         )
 
         /**

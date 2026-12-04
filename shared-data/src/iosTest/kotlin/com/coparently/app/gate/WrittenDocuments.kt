@@ -171,6 +171,10 @@ internal class RecordingFirestoreClient(
             paths += path
             delegate.set(path, data)
         }
+
+        override fun delete(path: DocumentPath) {
+            delegate.delete(path)
+        }
     }
 
     private companion object {

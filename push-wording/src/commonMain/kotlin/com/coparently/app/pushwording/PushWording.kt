@@ -176,17 +176,32 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
             // The trial notices say when the free period ends as a deadline is said (weekday, day
             // and time on this phone's clock); with no readable instant they say nothing, since
             // "ends in 3 days" from a daily sweep was off by up to a day.
-            BodyArgs.ENDS_AT -> data[PushFields.ENDS_AT]?.toLongOrNull()?.let(clock::answerBy)
-                ?.let { strings.string(spec.body, it) }
+            BodyArgs.ENDS_AT -> endsAtBody(spec, data)
             // An unparseable count composes nothing rather than announcing "0 days" — the same
             // rule as an unrecognised type. Only this build's own writer produces it.
-            BodyArgs.DAY_COUNT -> data[PushFields.DAY_COUNT]?.toIntOrNull()?.let { count ->
-                strings.plural(spec.body, count, count)
-            }
+            BodyArgs.DAY_COUNT -> dayCountBody(spec, data)
             BodyArgs.EXPENSE -> expenseBody(actor, data)
+            // A calendar share's answer says which of its three it was; a mode this build does not
+            // know — a newer build's, or none — words nothing, as an unknown type does.
+            BodyArgs.SHARE_MODE -> shareModeBody(actor, data)
             BodyArgs.NONE -> strings.string(spec.body)
         }
     }
+
+    /** [spec]'s body with the free period's end on this phone's clock, or null when [data] names no readable end. */
+    private fun endsAtBody(spec: PushTextSpec, data: Map<String, String>): String? =
+        data[PushFields.ENDS_AT]?.toLongOrNull()?.let(clock::answerBy)?.let { strings.string(spec.body, it) }
+
+    /** [spec]'s plural body for the day count in [data], or null when the count cannot be read. */
+    private fun dayCountBody(spec: PushTextSpec, data: Map<String, String>): String? =
+        data[PushFields.DAY_COUNT]?.toIntOrNull()?.let { count -> strings.plural(spec.body, count, count) }
+
+    /**
+     * A calendar share answer's sentence for the mode in [data], naming [actor]; null for a mode
+     * not in [SHARE_MODE_BODIES].
+     */
+    private fun shareModeBody(actor: String, data: Map<String, String>): String? =
+        data[PushFields.SHARE_MODE]?.let(SHARE_MODE_BODIES::get)?.let { strings.string(it, actor) }
 
     /**
      * A new expense: who added what for how much, and what it costs the reader when it is split with
@@ -248,6 +263,12 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
 
         /** When the family's free period ends, from its epoch millis, on this phone's clock. */
         ENDS_AT,
+
+        /**
+         * The actor, in the sentence a calendar share's answer picks by its `shareMode`
+         * ([SHARE_MODE_BODIES]); [PushTextSpec.body] is the first of them.
+         */
+        SHARE_MODE,
 
         /** Nothing. */
         NONE
@@ -458,6 +479,20 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
                 "push_trial_ends_today_body",
                 BodyArgs.ENDS_AT
             ),
+            // A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and
+            // the other answers. Client types, queued by the asking and the answering phone. The
+            // answer's body is one of three by `shareMode` (SHARE_MODE_BODIES); it names the
+            // answer, never an event's title.
+            "calendar_share_requested" to PushTextSpec(
+                "push_calendar_share_requested_title",
+                "push_calendar_share_requested_body",
+                BodyArgs.ACTOR
+            ),
+            "calendar_share_answered" to PushTextSpec(
+                "push_calendar_share_answered_title",
+                "push_calendar_share_answered_busy_body",
+                BodyArgs.SHARE_MODE
+            ),
             "pairing_accepted" to PushTextSpec(
                 "push_pairing_accepted_title",
                 "push_pairing_accepted_body",
@@ -483,6 +518,17 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
                 "push_coparent_account_deleted_body",
                 BodyArgs.ACTOR_AND_DEADLINE
             )
+        )
+
+        /**
+         * A calendar share answer's sentence by its `shareMode`: busy times only, everything with
+         * the events' titles, or a "No". Each takes the answering parent's name. A mode absent from
+         * here words nothing ([BodyArgs.SHARE_MODE]).
+         */
+        val SHARE_MODE_BODIES: Map<String, String> = mapOf(
+            "busy" to "push_calendar_share_answered_busy_body",
+            "titles" to "push_calendar_share_answered_titles_body",
+            "declined" to "push_calendar_share_answered_declined_body"
         )
 
         /** Every type [compose] words: the framed ones in [PUSH_TEXT], and the chat message. */

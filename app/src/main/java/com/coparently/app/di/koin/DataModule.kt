@@ -4,6 +4,7 @@ import android.content.Context
 import com.coparently.app.BuildConfig
 import com.coparently.app.data.ai.FunctionsAiAssistRepository
 import com.coparently.app.data.analytics.AnalyticsManager
+import com.coparently.app.data.availability.AvailabilityFlags
 import com.coparently.app.data.billing.BillingSwitch
 import com.coparently.app.data.crashlytics.CrashlyticsManager
 import com.coparently.app.data.dictation.OnDeviceSpeechDictation
@@ -84,6 +85,9 @@ val dataModule = module {
     single<ExportVerifyAddress> { ExportVerifyAddress { BuildConfig.EXPORT_VERIFY_URL } }
     // Whether the family subscription is live in this build (`-PCOPLANLY_BILLING`).
     single<BillingSwitch> { BillingSwitch { BuildConfig.BILLING } }
+    // Whether a co-parent's calendar is published, and Google's events in it
+    // (`-PCOPLANLY_CALENDAR_SHARING`, `-PCOPLANLY_CALENDAR_SHARING_GOOGLE`).
+    single { AvailabilityFlags(BuildConfig.CALENDAR_SHARING, BuildConfig.CALENDAR_SHARING_GOOGLE) }
     singleOf(::RecordPhotoImageLoader)
     singleOf(::FirebaseStorageBucket)
     // The Storage SDK and the picker's `ContentResolver`, which the shared files in `:shared-data`

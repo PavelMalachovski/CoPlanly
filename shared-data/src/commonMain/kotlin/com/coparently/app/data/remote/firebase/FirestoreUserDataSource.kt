@@ -1,6 +1,8 @@
 package com.coparently.app.data.remote.firebase
 
 import com.coparently.app.data.platform.logger
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Remote data source for users using Firestore.
@@ -52,6 +54,13 @@ class FirestoreUserDataSource(
         )
         return snapshot.data
     }
+
+    /**
+     * `users/{uid}`, live: its fields, null while the document does not exist. The flow fails with
+     * the listener's error.
+     */
+    fun observeUser(uid: String): Flow<Map<String, Any?>?> =
+        firestore.observe(DocumentPath(usersCollection, uid)).map { it.data }
 
     /**
      * Writes [userData] into the user profile, creating the document if it does not exist.

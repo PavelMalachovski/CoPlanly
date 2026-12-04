@@ -139,4 +139,14 @@
     <string name="push_trial_ending_soon_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free.</string>
     <string name="push_trial_ends_today_title">Free period ends within a day</string>
     <string name="push_trial_ends_today_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free; creating and changing need a subscription.</string>
+
+    <!-- A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and the
+         other answers by its mode (busy times only, everything, or no). Client pushes; %1$s = the
+         asking or answering parent's first name, never declined. -->
+    <string name="push_calendar_share_requested_title">Calendar request</string>
+    <string name="push_calendar_share_requested_body">%1$s asks to see your calendar</string>
+    <string name="push_calendar_share_answered_title">Calendar sharing</string>
+    <string name="push_calendar_share_answered_busy_body">%1$s shares their busy times with you, without event names</string>
+    <string name="push_calendar_share_answered_titles_body">%1$s shares their calendar with you, event names included</string>
+    <string name="push_calendar_share_answered_declined_body">%1$s declined to share their calendar</string>
 </resources>

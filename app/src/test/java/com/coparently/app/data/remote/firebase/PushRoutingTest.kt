@@ -108,6 +108,21 @@ class PushRoutingTest {
     }
 
     @Test
+    fun `a calendar share's ask opens Home and its answer Settings, on the schedule channel`() {
+        assertEquals(PushDestination.HOME, PushRouting.destinationOf(PushPayload.CALENDAR_SHARE_REQUESTED))
+        assertEquals(
+            PushDestination.CALENDAR_SHARING,
+            PushRouting.destinationOf(PushPayload.CALENDAR_SHARE_ANSWERED)
+        )
+        for (type in listOf(PushPayload.CALENDAR_SHARE_REQUESTED, PushPayload.CALENDAR_SHARE_ANSWERED)) {
+            assertEquals(PushChannel.SCHEDULE, PushRouting.channelOf(type), type)
+            assertTrue(type in PushWording.PUSH_TEXT, "$type is worded")
+            assertTrue(type in PushPayload.CLIENT_TYPES, "the asking and the answering phone queue $type")
+        }
+        assertEquals(PushDestination.CALENDAR_SHARING, PushDestination.fromKey("calendar_sharing"))
+    }
+
+    @Test
     fun `money, schedule and chat each have their own channel, so one can be muted alone`() {
         assertEquals(PushChannel.CHAT, PushRouting.channelOf(PushPayload.CHAT_MESSAGE))
         val familyTypes = setOf(

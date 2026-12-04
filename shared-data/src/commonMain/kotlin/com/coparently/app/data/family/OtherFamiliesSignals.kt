@@ -9,6 +9,8 @@ import com.coparently.app.data.repository.longOrNull
 import com.coparently.app.data.repository.markMap
 import com.coparently.app.data.requests.RequestClocks
 import com.coparently.app.data.support.SupportRead
+import com.coparently.app.domain.availability.CalendarShare
+import com.coparently.app.domain.availability.ShareStatus
 import com.coparently.app.domain.changerequests.ClocksAt
 import com.coparently.app.domain.changerequests.RequestDeadlineId
 import com.coparently.app.domain.changerequests.RequestKind
@@ -72,7 +74,10 @@ enum class FamilySignal {
     PROFESSIONAL,
 
     /** The co-parent's parenting plan answers wait on this parent's word (board SW-7). */
-    PLAN
+    PLAN,
+
+    /** The co-parent asked to see this parent's calendar, awaiting their answer (design 2026-12-04). */
+    CALENDAR_SHARE
 }
 
 /**
@@ -97,7 +102,8 @@ enum class FamilySignal {
  *   each read by id, and the family's `professional_grants` naming this parent, one query keyed by
  *   the family: child support proposed by the co-parent ([hasPendingSupport]), a grant waiting
  *   for this parent's consent ([hasProfessionalWaiting]) and plan answers waiting on them
- *   ([hasPlanWaiting]).
+ *   ([hasPlanWaiting]); and the share of this parent's own calendar, read by id, while the
+ *   co-parent's request to see it waits ([hasCalendarRequest]).
  *
  * Four properties are the point of the class:
  *
@@ -206,7 +212,7 @@ constructor(
         }.distinctUntilChanged()
     }
 
-    /** One family's three agreement listeners (board SW-7), as the kinds they raise. */
+    /** One family's agreement listeners (board SW-7, and a calendar request), as the kinds they raise. */
     private fun agreements(myUid: String, family: FamilyOption): Flow<Set<FamilySignal>> {
         val support = agreementSources.supportStore.observe(family.familyId)
             .map { hasPendingSupport(it, myUid) }
@@ -221,14 +227,25 @@ constructor(
                 .map { hasPlanWaiting(it, myUid, family.partnerUid) }
                 .bounded(FamilySignal.PLAN)
         }
-        return combine(support, professional, plan) { s, p, q ->
+        return combine(support, professional, plan, calendarRequest(myUid, family)) { s, p, q, c ->
             buildSet {
                 if (s) add(FamilySignal.SUPPORT)
                 if (p) add(FamilySignal.PROFESSIONAL)
                 if (q) add(FamilySignal.PLAN)
+                if (c) add(FamilySignal.CALENDAR_SHARE)
             }
         }
     }
+
+    /** The share of this parent's calendar in [family], by id; nothing while sharing is off. */
+    private fun calendarRequest(myUid: String, family: FamilyOption): Flow<Boolean> =
+        if (!agreementSources.availabilityFlags.sharing || family.partnerUid.isBlank()) {
+            flowOf(false)
+        } else {
+            agreementSources.calendarShareStore.observe(family.familyId, myUid)
+                .map { hasCalendarRequest(it, myUid, family.partnerUid) }
+                .bounded(FamilySignal.CALENDAR_SHARE)
+        }
 
     /**
      * The family's request clocks. Until they answer, and if they cannot, the default holds none,
@@ -411,3 +428,10 @@ constructor(
         }
     }
 }
+
+/**
+ * Whether [share] is [coParentUid] asking to see [myUid]'s calendar, still unanswered
+ * (design 2026-12-04): the inbox's rule (`withAgreements`), so the dot agrees with it.
+ */
+internal fun hasCalendarRequest(share: CalendarShare?, myUid: String, coParentUid: String): Boolean =
+    share?.ownerUid == myUid && share?.viewerUid == coParentUid && share?.status == ShareStatus.REQUESTED

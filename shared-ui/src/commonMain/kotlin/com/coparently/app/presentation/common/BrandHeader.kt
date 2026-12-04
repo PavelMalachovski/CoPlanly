@@ -37,19 +37,22 @@ import org.jetbrains.compose.resources.stringResource
  * @param members The family's children and pets, in the order they are shown
  * @param onSettingsClick Opens Settings; null draws no gear (a screen with nowhere to send it)
  * @param modifier Modifier for the row
+ * @param coParent The co-parent whose calendar this parent sees, first in the row as a picture, or
+ *   null to draw none
  */
 @Composable
 fun BrandHeader(
     members: List<FamilyMember>,
     onSettingsClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    coParent: CoParentAvatar? = null
 ) {
     AppHeaderRow(
         modifier = modifier,
         leading = {
             Box(modifier = Modifier.weight(1f)) { Wordmark() }
         },
-        trailing = { FamilyAvatarsAndGear(members = members, onSettings = onSettingsClick) }
+        trailing = { FamilyAvatarsAndGear(members = members, onSettings = onSettingsClick, coParent = coParent) }
     )
 }
 

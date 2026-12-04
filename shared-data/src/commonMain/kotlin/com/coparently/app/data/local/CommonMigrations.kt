@@ -20,9 +20,19 @@ val MIGRATION_46_47: Migration = object : Migration(46, 47) {
 }
 
 /**
+ * 47 → 48: whether a Google event was marked free or declined (`events.availability`, `"free"` or
+ * null). A nullable column with no default: every event stored before it counts as busy.
+ */
+val MIGRATION_47_48: Migration = object : Migration(47, 48) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE events ADD COLUMN availability TEXT")
+    }
+}
+
+/**
  * Every migration written in common code, from version 47 on, in order. Both builders add it:
  * Android's `coPlanlyDatabaseBuilder` after the legacy chain (`DatabaseMigrations`), and the
  * iPhone's `buildCoPlanlyDatabase` on its own — an iPhone database created at 46 by a build of
  * this branch's predecessor is brought up the same way.
  */
-val COMMON_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_46_47)
+val COMMON_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_46_47, MIGRATION_47_48)

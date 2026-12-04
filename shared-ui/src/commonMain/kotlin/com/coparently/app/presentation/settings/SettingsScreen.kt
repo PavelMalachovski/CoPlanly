@@ -83,6 +83,9 @@ import com.coparently.app.domain.holidays.HolidayCountry
 import com.coparently.app.domain.money.SupportedCurrency
 import com.coparently.app.domain.telemetry.TelemetryConsent
 import com.coparently.app.presentation.ai.AiConsentSettingsEntry
+import com.coparently.app.presentation.availability.CalendarSharingSettings
+import com.coparently.app.presentation.availability.CalendarSharingState
+import com.coparently.app.presentation.availability.CalendarSharingViewModel
 import com.coparently.app.presentation.chat.SendHold
 import com.coparently.app.presentation.common.AdaptiveOptionRow
 import com.coparently.app.presentation.common.AdaptiveSwitch
@@ -96,6 +99,7 @@ import com.coparently.app.presentation.common.FamilySwitcherViewModel
 import com.coparently.app.presentation.common.GroupLabel
 import com.coparently.app.presentation.common.ScreenBar
 import com.coparently.app.presentation.common.SectionGroup
+import com.coparently.app.presentation.common.SectionGroupScope
 import com.coparently.app.presentation.common.SectionRow
 import com.coparently.app.presentation.common.SignedInAsRow
 import com.coparently.app.presentation.common.UiState
@@ -277,6 +281,10 @@ fun SettingsScreen(
     signInMethodsViewModel: SignInMethodsViewModel = koinViewModel()
 ) {
     val haptic = LocalHapticFeedback.current
+    // Settings' Calendars group (design 2026-12-04) is drawn only while it is shown, and splits the
+    // Sync card around itself then; hidden, the card is the one it always was.
+    val calendarSharing: CalendarSharingViewModel = koinViewModel()
+    val sharingShown = calendarSharing.state.collectAsState().value is CalendarSharingState.Shown
     val telemetryConsent by telemetryConsentViewModel.consent.collectAsState()
     val healthConsent by healthConsentViewModel.consent.collectAsState()
     val healthConsentWithdrawing by healthConsentViewModel.withdrawing.collectAsState()
@@ -444,6 +452,8 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.L)
         ) {
             // ── SYNC ───────────────────────────────────────────────────────────
+            // The read-only calendar feed (MON-17) only with a family: a link serves one family's calendar.
+            val calendarFeed = onNavigateToCalendarFeed?.takeIf { familySwitcher.selectedFamilyId != null }
             Column {
                 GroupLabel(stringResource(Res.string.settings_group_sync))
                 SectionGroup {
@@ -555,41 +565,26 @@ fun SettingsScreen(
                             )
                         }
                     }
-                    // Read-only links for a parent on an iPhone (MON-17). Only with a family: a
-                    // link serves one family's calendar, and a row that could only answer "pair
-                    // first" would be design item 8's empty promise.
-                    onNavigateToCalendarFeed
-                        ?.takeIf { familySwitcher.selectedFamilyId != null }
-                        ?.let { navigate ->
-                            Divider()
-                            SectionRow(
-                                icon = Icons.Default.Link,
-                                title = stringResource(Res.string.calendar_feed_settings_title),
-                                supporting = stringResource(Res.string.calendar_feed_settings_description),
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    navigate()
-                                },
-                                trailing = { Chevron() }
-                            )
+                    // With the Calendars group hidden the card keeps the rows it always had.
+                    if (!sharingShown) {
+                        FeedAndSchoolRows(calendarFeed, onNavigateToSchoolImport, leadingDivider = true)
+                    }
+                }
+                if (sharingShown) {
+                    // Calendars (design 2026-12-04): the co-parent's calendar and this parent's own, a
+                    // labelled run of its own inside Sync, directly under Google Calendar's row, which
+                    // is what fills this parent's calendar — and above the feed and the school import,
+                    // so it does not read as belonging to either.
+                    CalendarSharingSettings(
+                        parentNames = rememberParentNames(parents),
+                        snackbarHostState = snackbarHostState,
+                        modifier = Modifier.padding(top = Spacing.L),
+                        viewModel = calendarSharing
+                    )
+                    if (calendarFeed != null || onNavigateToSchoolImport != null) {
+                        SectionGroup(modifier = Modifier.padding(top = Spacing.L)) {
+                            FeedAndSchoolRows(calendarFeed, onNavigateToSchoolImport, leadingDivider = false)
                         }
-                    // The school import (MON-8): Bakaláři today. It opens the connections screen,
-                    // in every build — the import is real, so the row is no longer a promise.
-                    // EduPage had an inert "Coming soon" row below this one; it was removed before
-                    // the first release (owner decision, September 2026), and EduPage returns as a
-                    // row only when its import exists (design item 8).
-                    onNavigateToSchoolImport?.let { navigate ->
-                        Divider()
-                        SectionRow(
-                            icon = Icons.Default.School,
-                            title = stringResource(Res.string.settings_school_import_title),
-                            supporting = stringResource(Res.string.settings_school_import_description),
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                navigate()
-                            },
-                            trailing = { Chevron() }
-                        )
                     }
                 }
             }
@@ -1107,6 +1102,52 @@ fun SettingsScreen(
                 }
             },
             onDismiss = { showThemePicker = false }
+        )
+    }
+}
+
+/**
+ * The Sync group's two links after Google Calendar: the read-only calendar feed (MON-17), only with a
+ * family, since a link serves one family's calendar and a row that could only answer "pair first"
+ * would be design item 8's empty promise; and the school import (MON-8), which opens the connections
+ * screen in every build. EduPage had an inert "Coming soon" row below it; it was removed before the
+ * first release (owner decision, September 2026).
+ *
+ * @param onCalendarFeed Opens the calendar feed, or null when the row is not drawn.
+ * @param onSchoolImport Opens the school import, or null when the row is not drawn.
+ * @param leadingDivider Whether rows sit above these in the same card.
+ */
+@Composable
+private fun SectionGroupScope.FeedAndSchoolRows(
+    onCalendarFeed: (() -> Unit)?,
+    onSchoolImport: (() -> Unit)?,
+    leadingDivider: Boolean
+) {
+    val haptic = LocalHapticFeedback.current
+    onCalendarFeed?.let { navigate ->
+        if (leadingDivider) Divider()
+        SectionRow(
+            icon = Icons.Default.Link,
+            title = stringResource(Res.string.calendar_feed_settings_title),
+            supporting = stringResource(Res.string.calendar_feed_settings_description),
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                navigate()
+            },
+            trailing = { Chevron() }
+        )
+    }
+    onSchoolImport?.let { navigate ->
+        if (leadingDivider || onCalendarFeed != null) Divider()
+        SectionRow(
+            icon = Icons.Default.School,
+            title = stringResource(Res.string.settings_school_import_title),
+            supporting = stringResource(Res.string.settings_school_import_description),
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                navigate()
+            },
+            trailing = { Chevron() }
         )
     }
 }

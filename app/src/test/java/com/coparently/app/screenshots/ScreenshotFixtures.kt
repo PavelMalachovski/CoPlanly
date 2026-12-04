@@ -5,6 +5,7 @@ import com.coparently.app.domain.custody.ContactWindow
 import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.domain.holidays.Holiday
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.common.CoParentAvatar
 import com.coparently.app.presentation.common.FamilyMember
 import com.coparently.app.presentation.common.NamedParent
 import com.coparently.app.presentation.common.ParentNames
@@ -146,3 +147,18 @@ object ScreenshotFixtures {
         FamilyMember(FamilyMemberRef.Pet("p1"), "Rex")
     )
 }
+
+/**
+ * The co-parent who shares their calendar, as the header draws them: the fixture's co-parent, with
+ * no account picture, so their initial.
+ *
+ * @param layerOn Whether their calendar is shown, which rings the Calendar's toggle in `primary`
+ * @param toggles Whether a tap toggles it (the Calendar) or it is a picture (Home)
+ */
+internal fun coParentAvatar(layerOn: Boolean, toggles: Boolean): CoParentAvatar = CoParentAvatar(
+    name = "Pavel",
+    photoUrl = null,
+    layerOn = layerOn,
+    onToggle = if (toggles) ({}) else null,
+    onRemove = {}
+)

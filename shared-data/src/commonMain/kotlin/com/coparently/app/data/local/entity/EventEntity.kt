@@ -128,5 +128,12 @@ data class EventEntity(
      * column existed. Pairing backfills it.
      */
     val familyId: String? = null,
-    val deletedAtMillis: Long? = null
+    val deletedAtMillis: Long? = null,
+    /**
+     * `"free"` for a Google Calendar event the parent marked "free" or declined, else null
+     * (schema 48). Set by the Google import alone, kept on this phone, never uploaded: it is
+     * Google's answer about the parent's own calendar, and what the co-parent calendar sharing
+     * reads to leave such an event out.
+     */
+    val availability: String? = null
 )

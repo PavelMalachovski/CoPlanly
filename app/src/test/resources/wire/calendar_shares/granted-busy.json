@@ -1,0 +1,30 @@
+{
+  "about": "The older shape: a busy-times grant, which carries no titlesConsentVersion (as every share did before titles could be shared). It reads as no consent version, and closing it keeps the parties and the request time.",
+  "document": {
+    "decidedAt": {
+      "$timestamp": 1778086400000
+    },
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "busy",
+    "ownerUid": "uidA",
+    "requestedAt": {
+      "$timestamp": 1778000000000
+    },
+    "status": "granted",
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": 1778086400000,
+    "familyId": "uidA__uidB",
+    "mode": "busy",
+    "ownerUid": "uidA",
+    "requestedAtMillis": 1778000000000,
+    "status": "granted",
+    "titlesConsentVersion": null,
+    "viewerUid": "uidB"
+  }
+}

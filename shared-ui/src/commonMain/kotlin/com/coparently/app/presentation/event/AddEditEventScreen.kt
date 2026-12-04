@@ -98,6 +98,7 @@ import com.coparently.app.presentation.common.AnswerByPickSaver
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.BarAction
+import com.coparently.app.presentation.common.CoParentHeaderViewModel
 import com.coparently.app.presentation.common.EventTypeIcons
 import com.coparently.app.presentation.common.FamilyMemberChips
 import com.coparently.app.presentation.common.FamilyMemberRefListSaver
@@ -348,6 +349,10 @@ fun AddEditEventScreen(
     val calendarFriends by friendViewModel.friends.collectAsState()
     // Whose day the start date is, for a new event's owner (autoEventOwner).
     val ownerViewModel: EventOwnerViewModel = koinViewModel()
+    // The co-parent's shared calendar, for the warning under the Important switch (design
+    // 2026-12-04, § Event form). It only warns; Save never reads it.
+    val coParentCalendar: CoParentHeaderViewModel = koinViewModel()
+    val coParentForm by coParentCalendar.form.collectAsState()
     val parentNames = rememberParentNames(viewModel.parents.collectAsState().value)
     // The signed-in parent - the one source of truth for "who am I" already threaded into this
     // screen (see ParentsSource). Nothing here learns the signed-in slot any other way.
@@ -1569,6 +1574,15 @@ fun AddEditEventScreen(
                     }
                 }
             }
+            // While the event is important: whether the co-parent's shared calendar shows them busy
+            // then, ends before the event does, or has not been shared yet. Never a block on Save.
+            ImportantEventCoParentWarning(
+                calendar = coParentForm,
+                isImportant = isImportant,
+                start = formStartDateTime(startDate, startTime, allDay),
+                end = formEndDateTime(startDate, endTime, endDaySpan, keepNoEnd, allDay),
+                eventDay = startDate
+            )
 
             FamilyMemberChips(
                 members = familyMembers,

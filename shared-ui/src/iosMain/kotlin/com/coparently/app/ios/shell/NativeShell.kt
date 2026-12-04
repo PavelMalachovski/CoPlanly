@@ -288,6 +288,8 @@ internal class NativeShell(
             PushDestination.FRIENDS -> shown.navigateOnSelected(Screen.Friends.route) { launchSingleTop = true }
             PushDestination.SUBSCRIPTION ->
                 shown.navigateOnSelected(Screen.Subscription.route) { launchSingleTop = true }
+            PushDestination.CALENDAR_SHARING ->
+                shown.navigateOnSelected(Screen.Settings.route) { launchSingleTop = true }
         }
     }
 

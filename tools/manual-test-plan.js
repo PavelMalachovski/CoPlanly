@@ -383,6 +383,15 @@ const RULES = [
       'S/values*/calendar_strings.xml', 'S/values*/home_requests_strings.xml'],
   },
   {
+    sections: ['3.51'],
+    why: 'sharing a co-parent\'s calendar: asking and answering, the published busy time, the busy column, month mark and freshness line, the co-parent\'s avatar in the headers or the important-event warning',
+    paths: ['K/presentation/availability/**', 'K/data/availability/**', 'K/domain/availability/**',
+      'K/presentation/common/CoParentCalendar.kt', 'K/presentation/common/CoParentHeaderViewModel.kt',
+      'K/presentation/common/FamilyAvatars.kt', 'K/presentation/calendar/CoParentBusy*.kt',
+      'K/presentation/calendar/components/CalendarMonthBar.kt', 'K/presentation/event/CoParentConflict.kt',
+      'K/ios/CalendarSharingFlags.kt', 'S/values*/calendar_sharing_strings.xml'],
+  },
+  {
     sections: ['3.50'],
     why: 'the family subscription: the trial, the paywall, buying and restoring in Google Play, the comp list or what stays free',
     paths: ['K/presentation/billing/**', 'K/data/billing/**', 'K/domain/billing/**',

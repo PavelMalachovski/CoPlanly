@@ -81,6 +81,7 @@ import com.coparently.app.resources.calendar_day_desc_today
 import com.coparently.app.resources.calendar_day_desc_with_parent
 import com.coparently.app.resources.calendar_day_long_click_label
 import com.coparently.app.resources.calendar_weekday_header_description
+import com.coparently.app.resources.coparent_busy_cell
 import com.coparently.app.resources.day_swap_cell_goes_to
 import com.coparently.app.resources.day_swap_cell_goes_to_you
 import com.coparently.app.resources.day_swap_cell_waiting_to
@@ -146,6 +147,9 @@ private const val DAYS_PER_WEEK = 7
  *   kept moving. Additive to [onDayLongClick]'s tap-to-extend rather than a replacement: the
  *   drag is the gesture people reach for, the tap is the one that survives a pager stealing the
  *   drag, and it is the only one a screen reader can perform at all.
+ * @param coParentBusy The co-parent's busy time while their calendar layer is drawn (design
+ *   2026-12-04), or null. A day with some is marked by a short dashed `outline` line along its
+ *   tile's top edge — the bottom is the school-vacation line — and its description says so.
  */
 // Callbacks are this screen-level composable's API surface; the body carries the pager's
 // anchor/settle wiring beside the grid itself.
@@ -167,9 +171,14 @@ fun MonthView(
     onDayLongClick: ((LocalDate) -> Unit)? = null,
     onSwapDragTo: ((LocalDate) -> Unit)? = null,
     selectingSwap: Boolean = false,
-    onSwapTap: ((LocalDate) -> Unit)? = null
+    onSwapTap: ((LocalDate) -> Unit)? = null,
+    coParentBusy: CoParentBusyLayer? = null
 ) {
     val firstDayOfWeek = remember { DayOfWeek.MONDAY }
+    // Built once per layer rather than asked per cell, since every cell recomposes with the grid.
+    val busyDaySet = remember(coParentBusy) {
+        coParentBusy?.let { busyDays(it.intervals, it.zone) }.orEmpty()
+    }
 
     // Where each in-month cell sits, in root coordinates. A drag is delivered to the cell the
     // finger went down on and keeps being delivered there, so the cell under the finger *now*
@@ -304,7 +313,8 @@ fun MonthView(
                         // screen pages to (`SwapTap`). Outside it, tap keeps doing what the August
                         // design decided it does.
                         selectingSwap = selectingSwap,
-                        onSwapTap = onSwapTap
+                        onSwapTap = onSwapTap,
+                        busyName = coParentBusy?.name?.takeIf { day.date in busyDaySet }
                     )
                 }
             )
@@ -454,7 +464,8 @@ private fun DayCell(
     onSwapDragTo: ((LocalDate) -> Unit)? = null,
     dayBounds: MutableMap<LocalDate, Rect> = mutableMapOf(),
     selectingSwap: Boolean = false,
-    onSwapTap: ((LocalDate) -> Unit)? = null
+    onSwapTap: ((LocalDate) -> Unit)? = null,
+    busyName: String? = null
 ) {
     val dims = dimensions()
     val date = day.date
@@ -514,6 +525,15 @@ private fun DayCell(
     // fight the five this cell stacks. The hours are in the description and in Day view, one tap
     // away. On a borrowed day the marker is scaled like the band: a window is part of the pattern,
     // and the pattern crosses the month boundary.
+    // The co-parent's busy time (design 2026-12-04): a dashed `outline` line along the top edge, the
+    // one edge nothing else marks, inset by the tile's padding. A line, never a fill or a hue, and
+    // scaled on a borrowed day like the vacation line: it is information, not something to act on.
+    val busyMarkColor = busyName?.let {
+        MaterialTheme.colorScheme.outline.copy(alpha = adjacentScale(fill.isAdjacentMonth))
+    }
+    val busyMarkInset = dims.paddingSmall / 2
+    val busyLabel = busyName?.let { stringResource(Res.string.coparent_busy_cell, it) }
+
     val contactWindows = getContactWindows(date)
     val windowMarkerColor = contactWindows.firstOrNull()?.let {
         ParentColors.fill(it.parent).copy(alpha = adjacentScale(fill.isAdjacentMonth))
@@ -599,6 +619,10 @@ private fun DayCell(
             append(it)
         }
         windowLabels.forEach {
+            append(", ")
+            append(it)
+        }
+        busyLabel?.let {
             append(", ")
             append(it)
         }
@@ -730,6 +754,8 @@ private fun DayCell(
                 if (swapHatch != null && swapEdge != null) {
                     drawSwapMark(swapHatch, swapEdge, dashed = swapMark?.pending == true)
                 }
+                // The co-parent's busy mark over the swap's edge, which would otherwise hide it.
+                busyMarkColor?.let { drawCoParentBusyMark(it, busyMarkInset.toPx()) }
             }
             // Long-press offers the day to the co-parent. A day from a neighbouring month is
             // excluded: it is shown for context, not to be acted on, and its dimmed number and

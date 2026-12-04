@@ -2,6 +2,7 @@
 
 package com.coparently.app.data.sync
 
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.local.dao.EventDao
 import com.coparently.app.data.local.entity.EventEntity
 import com.coparently.app.data.platform.CrashReporter
@@ -42,13 +43,19 @@ import kotlin.uuid.Uuid
  * In `:shared-data` since MON-24 phase 2 (Task 8g), on kotlinx-datetime: the same wall clocks in
  * this device's zone, the same stored rows. A main-thread network call, which only Android can
  * report, is told apart through [isNetworkOnMainThread].
+ *
+ * The rows are written to Room directly, past `EventRepositoryImpl`, so a finished import asks for
+ * the owner's calendar share to be published again itself ([availabilityRefresh], design
+ * 2026-12-04: "after a Google Calendar import"), whether Settings' "Import now" or the automatic
+ * import ran it. The default does nothing, for a test that builds this by hand.
  */
 class CalendarSyncRepository(
     private val eventDao: EventDao,
     private val googleCalendarApi: GoogleCalendarApi,
     private val credentialProvider: CredentialProvider,
     private val userRepository: UserRepository,
-    private val crashReporter: CrashReporter
+    private val crashReporter: CrashReporter,
+    private val availabilityRefresh: AvailabilityRefresh = AvailabilityRefresh { }
 ) {
     /**
      * Syncs events from Google Calendar to local database (pull).
@@ -100,10 +107,7 @@ class CalendarSyncRepository(
             emit(SyncResult.Progress(SyncStage.FOUND, found = imported.events.size))
 
             val eventsToInsert = imported.events.map { it.toEventEntity(ownerSlot, ownerUid, ownerFamilyId) }
-            val rows = rowsToWrite(eventsToInsert)
-            if (rows.isNotEmpty()) {
-                eventDao.insertEvents(rows)
-            }
+            storeImport(eventsToInsert)
 
             // Says which window was read and whether anything was left behind. "Synced N events"
             // on its own is what a truncated import used to say too, which is how a half-finished
@@ -155,6 +159,25 @@ class CalendarSyncRepository(
     }
 
     /**
+     * Writes what [imported] changes ([rowsToWrite]) to Room, then asks for the owner's calendar
+     * share to be published again: only once the rows are written, and only for an import that got
+     * this far, so never for a failed one.
+     */
+    private suspend fun storeImport(imported: List<EventEntity>) {
+        val rows = rowsToWrite(imported)
+        if (rows.isNotEmpty()) {
+            eventDao.insertEvents(rows)
+        }
+        requestAvailabilityRefresh()
+    }
+
+    /** Asks for the calendar share's publish; a refresh never fails the import. */
+    private fun requestAvailabilityRefresh() {
+        runCatching { availabilityRefresh.requestRefresh() }
+            .onFailure { logger.w("CalendarSync", "The calendar share's refresh could not be asked for", it) }
+    }
+
+    /**
      * What an import writes: a new event as imported, and an event this phone already holds with
      * only what Google owns brought up to date — or nothing, when Google changed none of it.
      *
@@ -181,7 +204,8 @@ class CalendarSyncRepository(
             isRecurring = imported.isRecurring,
             recurrencePattern = imported.recurrencePattern,
             updatedAt = imported.updatedAt,
-            updatedAtMillis = imported.updatedAtMillis
+            updatedAtMillis = imported.updatedAtMillis,
+            availability = imported.availability
         )
     }
 
@@ -192,7 +216,8 @@ class CalendarSyncRepository(
         val start: kotlinx.datetime.LocalDateTime,
         val end: kotlinx.datetime.LocalDateTime?,
         val isRecurring: Boolean,
-        val recurrencePattern: String?
+        val recurrencePattern: String?,
+        val availability: String?
     ) {
         companion object {
             fun of(row: EventEntity) = GoogleFields(
@@ -201,7 +226,8 @@ class CalendarSyncRepository(
                 row.startDateTime,
                 row.endDateTime,
                 row.isRecurring,
-                row.recurrencePattern
+                row.recurrencePattern,
+                row.availability
             )
         }
     }
@@ -276,7 +302,8 @@ class CalendarSyncRepository(
             // This is a behaviour change — imports used to sync — and `EventRepositoryImpl`
             // already removes a remote copy when an event turns private, so an event imported
             // by an older build leaves Firestore the first time it is edited here.
-            isPrivate = true
+            isPrivate = true,
+            availability = if (free) GOOGLE_FREE else null
         )
     }
 
@@ -294,9 +321,12 @@ class CalendarSyncRepository(
         return if (last < startDayClose) startDayClose else last
     }
 
-    private companion object {
+    companion object {
+        /** `EventEntity.availability` of a Google event marked free or declined. */
+        const val GOOGLE_FREE = "free"
+
         /** Where an imported all-day event's last day closes; `AllDayEvent` reads it as such. */
-        val LAST_MINUTE_OF_DAY: LocalTime = LocalTime(23, 59)
+        private val LAST_MINUTE_OF_DAY: LocalTime = LocalTime(23, 59)
     }
 }
 

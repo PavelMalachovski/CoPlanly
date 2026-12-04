@@ -49,8 +49,8 @@ class RecordingFirestoreClient : FirestoreClient {
         /** An integer increment. */
         data class Increment(val path: DocumentPath, val field: String, val by: Long) : Operation
 
-        /** A delete. */
-        data class Delete(val path: DocumentPath) : Operation
+        /** A delete; [inTransaction] when a transaction made it. */
+        data class Delete(val path: DocumentPath, val inTransaction: Boolean = false) : Operation
 
         /** A transaction began. */
         data object Transaction : Operation
@@ -183,6 +183,11 @@ class RecordingFirestoreClient : FirestoreClient {
             override fun set(path: DocumentPath, data: Map<String, Any?>) {
                 operations += Operation.Set(path, data, SetMerge.Overwrite, inTransaction = true)
                 store(path, data, SetMerge.Overwrite)
+            }
+
+            override fun delete(path: DocumentPath) {
+                operations += Operation.Delete(path, inTransaction = true)
+                documents.remove(path)
             }
         }.block()
     }

@@ -202,12 +202,21 @@ targets:
         # turns it on, as Android's `APPLE_SIGN_IN` build flag. The sheet also needs the
         # `com.apple.developer.applesignin` entitlement (CoPlanly.entitlements), which a device build
         # signs with the team's profile; a simulator build signs it locally.
+        # A co-parent's calendar shared by consent (design 2026-12-04, § Release: two flags): the
+        # `CoplanlyCalendarSharing` and `CoplanlyCalendarSharingGoogle` Info.plist keys the shared code
+        # reads (`CalendarSharingFlags.kt`), on in Debug and off in Release, as Android's
+        # `CALENDAR_SHARING` and `CALENDAR_SHARING_GOOGLE` build flags: the feature until the legal
+        # texts are in, Google's events in it until the owner settles Google's Limited Use wording.
       configs:
         Debug:
           ONLY_ACTIVE_ARCH: YES
           COPLANLY_APPLE_SIGN_IN: "YES"
+          COPLANLY_CALENDAR_SHARING: "YES"
+          COPLANLY_CALENDAR_SHARING_GOOGLE: "YES"
         Release:
           COPLANLY_APPLE_SIGN_IN: "NO"
+          COPLANLY_CALENDAR_SHARING: "NO"
+          COPLANLY_CALENDAR_SHARING_GOOGLE: "NO"
     scheme:
       testTargets:
         - CoPlanlyUITests

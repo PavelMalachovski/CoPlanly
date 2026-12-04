@@ -3302,3 +3302,73 @@ track (a sideloaded build cannot buy), and `BILLING_ENABLED=true` on the project
 - **If it fails:** `functions/billing.js`, `functions/play-api.js` and the billing functions in
   `functions/index.js`; on the phone `presentation/billing/` and `app/…/presentation/platform/
   AndroidStoreBilling.kt`.
+
+### 3.51 Sharing a co-parent's calendar · 2P, Android and an iPhone, a debug build (both flags are off in release), Google Calendar connected on Alice's phone
+
+Sharing a co-parent's calendar (`docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`).
+CI runs the asking, the answers, the layer's reads and refusals and the unpair between two parents
+on the emulators (`TwoParentAvailabilityTest`); the checks of what only phones show follow. Alice
+is the owner, Bob the viewer; both phones paired, pushes on. A debug build has
+`CALENDAR_SHARING` and `CALENDAR_SHARING_GOOGLE` on (on the iPhone `CoplanlyCalendarSharing` and
+`CoplanlyCalendarSharingGoogle`, YES in Debug); for the release check build with
+`-PCOPLANLY_CALENDAR_SHARING=true` alone.
+
+- [ ] **Asking and answering on two phones** (2P). Bob: Settings → Sync → Calendars → "Alice's
+      calendar" → **Ask for access**; the row reads "Waiting for Alice". Alice gets "Calendar
+      request — Bob asks to see your calendar" (schedule channel); a tap opens Home, where the
+      Requests block counts it in "N for you", the Home tab's badge rises, and the compact row
+      "Calendar request" opens the answer sheet with Everything, Busy times only and No. No pop-up
+      and no chat card appear. With Alice's second family on screen, the switcher's dot says a
+      calendar request waits in the other family. Alice picks **Busy times only**: Bob is told
+      "Alice shares their busy times with you, without event names", and his row reads "Busy times
+      only".
+- [ ] **Busy times as drawn** (2P). Alice creates a private event tomorrow 14:00–16:00 titled
+      "Doctor". Within a sync (pull to refresh on Alice's phone, then on Bob's): Bob's Day view shows
+      a neutral dashed block at the day's trailing edge reading "Busy", Week view a narrow strip, and
+      the month tile a short dashed mark along its **top** edge (the school-vacation line, if any,
+      stays at the bottom); never pink, blue or teal. A tap on the block shows the time and nothing
+      opens; it cannot be dragged. Under the month bar: "Alice's calendar · updated … ago". No
+      "Doctor" anywhere on Bob's phone.
+- [ ] **Google imports show as busy** (2P, the debug build, Google Calendar connected on Alice's
+      phone). In Google Calendar Alice adds three events: an ordinary one, one marked "Free" and one
+      invitation she declines. After her import and a sync, Bob sees the ordinary one as busy and
+      neither of the other two. Built with `-PCOPLANLY_CALENDAR_SHARING_GOOGLE=false` (the release
+      default), none of the three shows — nor an imported event Alice has made a shared event of
+      her other family — and the answer sheet does not mention Google Calendar.
+- [ ] **Widening needs the consent** (2P). Alice: Settings → "My calendar for Bob" → Everything.
+      The consent screen comes first ("Share the names of your events?"); cancel writes nothing and
+      the mode stays busy. Agree: Bob is not pushed for a widening; after the next sync his Day block
+      reads "Doctor". A second widening later does not ask again.
+- [ ] **A narrowing seen on the other phone** (2P). With Bob's Day view open on tomorrow, Alice
+      switches to **Busy times only** — and, for the sharper case, does it with her phone offline
+      after the switch has been sent. Bob's titles go at once (the layer reads as unavailable, then
+      "Busy" after Alice's next publish), never "Doctor" for a moment after the switch reached the
+      server. Alice closes access: Bob's blocks, mark and line go, his row reads "Closed by Alice",
+      and "Ask again" stays disabled with the date a week on. No push either way.
+- [ ] **Another family's events stay busy and untitled** (3A, or 2P with Alice in two families).
+      An event of Alice's other family that she created, and one marked important there, show on
+      Bob's phone as "Busy" even in Everything mode; an event that family's other parent created
+      (not important) and a school-hours import do not show at all.
+- [ ] **The co-parent's avatar in both headers** (2P). While access is granted Alice's avatar sits
+      first in Bob's header on Home and on the Calendar, with a small clock badge, and the row does
+      not move between the two tabs. On the Calendar a tap toggles the layer (ringed while on); on
+      Home a tap does nothing. A long press asks "Remove Alice from the top bar?" (the system alert
+      on the iPhone); confirming removes it from both headers and turns the layer off; Settings'
+      "Show in the top bar" brings it back. A long press on a child's avatar does nothing new.
+- [ ] **TalkBack and VoiceOver** (1P, Bob's phone, Android with TalkBack and the iPhone with
+      VoiceOver). A Day block reads "Alice: busy 14:00–16:00" (with the title in Everything mode);
+      the month cell's description adds that Alice is busy; the header avatar reads "Alice's
+      calendar, on" (or off) on the Calendar, and offers the removal as an action on both tabs.
+- [ ] **The important-event warning** (2P). Bob creates an event tomorrow 15:00–15:30 and turns on
+      the important switch: the form says "Alice is busy 14:00–16:00" (with the title in
+      Everything mode); Save stays enabled and saves. An event past the 60-day window says Alice's
+      calendar is not shared after its last day; one that overlaps nothing says nothing.
+- [ ] **Unpair and deletion end it** (2P, destructive — last). Alice unpairs: Bob's layer, avatar
+      and Settings rows go at once and do not come back after a sync; in the Firestore console no
+      `calendar_shares` or `availability` document names the ended family. (Account deletion is
+      §7.)
+- **If it fails:** `firestore.rules` (`calendar_shares`, `availability`), `functions/index.js`
+  (unpair, `deleteAccountDataImpl`); on the phones `data/availability/` (`AvailabilityPublisher`,
+  `CalendarShareStore`, `AvailabilitySource`), `domain/availability/`, `presentation/availability/`,
+  `presentation/common/CoParentCalendar.kt` and `FamilyAvatars.kt`, `presentation/calendar/
+  CoParentBusy*.kt` and `presentation/event/CoParentConflict.kt`.

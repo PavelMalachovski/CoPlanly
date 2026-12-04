@@ -356,6 +356,20 @@ class GitLiveFirestoreClientAndroidTest {
     }
 
     @Test
+    fun `a transaction deletes through the SDK's transaction without reading`() = runTest {
+        val transaction = mockk<Transaction>()
+        every { firestore.runTransaction(any<Transaction.Function<Any?>>()) } answers {
+            Tasks.forResult(firstArg<Transaction.Function<Any?>>().apply(transaction))
+        }
+        every { transaction.delete(document) } returns transaction
+
+        client.transaction { delete(PATH) }
+
+        verify(exactly = 1) { transaction.delete(document) }
+        verify(exactly = 0) { transaction.get(any()) }
+    }
+
+    @Test
     fun `a Firestore failure is classified by its code`() {
         val failure = FirebaseFirestoreException("gone", FirebaseFirestoreException.Code.NOT_FOUND)
 
