@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
-    <ID>ArgumentListWrapping:AvailabilitySourcesTest.kt$AvailabilitySourcesTest$( c(start = 50, end = 150, isPrivate = true), c(start = 900, end = 1_500, isPrivate = true), c(start = 1_000, end = 1_200, isPrivate = true), c(start = -10, end = 0, isPrivate = true), c(start = 10, end = 20, isPrivate = true), from = 100, to = 1_000 )</ID>
     <ID>ArgumentListWrapping:EntitlementRuleTest.kt$EntitlementRuleTest$(Entitlement.Subscribed(sub, 1), EntitlementRule.evaluate(billing, paired = true, nowMillis = 1_000L))</ID>
     <ID>ArgumentListWrapping:EntitlementRuleTest.kt$EntitlementRuleTest$(billing, paired = true, nowMillis = 1_000L)</ID>
     <ID>ArgumentListWrapping:EntitlementRuleTest.kt$EntitlementRuleTest$(sub, 1)</ID>
@@ -15,7 +14,6 @@
     <ID>CyclomaticComplexMethod:AddEditPetScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AddEditPetScreen( petId: String?, onNavigateBack: () -&gt; Unit, viewModel: PetsViewModel = koinViewModel() )</ID>
     <ID>CyclomaticComplexMethod:AddExpenseScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AddExpenseScreen( onBack: () -&gt; Unit, expenseId: String? = null, viewModel: ExpenseViewModel = koinViewModel() )</ID>
     <ID>CyclomaticComplexMethod:AuthScreen.kt$@Composable fun AuthScreen( onAuthSuccess: () -&gt; Unit, onViewModelReady: ((AuthViewModel) -&gt; Unit)? = null, viewModel: AuthViewModel = koinViewModel() )</ID>
-    <ID>CyclomaticComplexMethod:AvailabilitySources.kt$AvailabilitySources$fun select( candidates: List&lt;AvailabilityCandidate&gt;, ownerUid: String, shareFamilyId: String, includeGoogle: Boolean, windowFrom: Long, windowTo: Long ): List&lt;BusyInterval&gt;</ID>
     <ID>CyclomaticComplexMethod:ConflictResolver.kt$ConflictResolver$private fun countNonNullFields(childInfo: ChildInfoEntity): Int</ID>
     <ID>CyclomaticComplexMethod:DayWeekView.kt$private fun layoutDayEvents(events: List&lt;Event&gt;, date: LocalDate): List&lt;EventSegment&gt;</ID>
     <ID>CyclomaticComplexMethod:MessagesList.kt$@Composable // Already over detekt's LongMethod threshold before this task added the clickable chevron (the // codebase's own baseline records that); explicit like the other screen composables that carry // the same suppression rather than relying on a baseline entry keyed to an exact signature. @Suppress("LongMethod") fun MessageItem( message: Message, isCurrentUser: Boolean, startsGroup: Boolean = true, endsGroup: Boolean = true, onEventLinkClick: ((String) -&gt; Unit)? = null, onOpenInbox: (() -&gt; Unit)? = null, onRetryFailed: (() -&gt; Unit)? = null )</ID>
@@ -44,13 +42,10 @@
     <ID>LongMethod:SchoolInfoEditor.kt$@Composable fun SchoolInfoEditor( schoolInfo: SchoolInfo?, onSave: (SchoolInfo?) -&gt; Unit, modifier: Modifier = Modifier )</ID>
     <ID>LongParameterList:AddEditEventScreen.kt$( eventId: String?, initialDate: LocalDate? = null, initialHour: Int? = null, onSave: () -&gt; Unit, onCancel: () -&gt; Unit, onRequestChange: ((String) -&gt; Unit)? = null, viewModel: EventViewModel = koinViewModel(), friendViewModel: com.coparently.app.presentation.friends.FriendViewModel = koinViewModel() )</ID>
     <ID>LongParameterList:AddExpenseScreen.kt$( agreedRatio: SplitRatio, shared: Boolean, onSharedChange: (Boolean) -&gt; Unit, overrideMomPercent: Int?, onOverrideChange: (Int?) -&gt; Unit, enabled: Boolean )</ID>
-    <ID>LongParameterList:AvailabilitySources.kt$AvailabilitySources$( candidates: List&lt;AvailabilityCandidate&gt;, ownerUid: String, shareFamilyId: String, includeGoogle: Boolean, windowFrom: Long, windowTo: Long )</ID>
-    <ID>LongParameterList:AvailabilitySourcesTest.kt$AvailabilitySourcesTest$( start: Long = 100, end: Long = 200, title: String = "T", isPrivate: Boolean = false, by: String? = owner, family: String? = "fam-other", type: String = "general", important: Boolean = false, visible: Boolean = true, googleFree: Boolean = false, deleted: Boolean = false )</ID>
     <ID>LongParameterList:CalendarFilters.kt$( allEventTypes: List&lt;String&gt;, hiddenEventTypes: Set&lt;String&gt;, showHolidays: Boolean, parentFilter: ParentFilter, parentNames: ParentNames, friendName: String?, onParentFilterChange: (ParentFilter) -&gt; Unit, onToggleType: (String) -&gt; Unit, onAddCustomType: (name: String, icon: String?) -&gt; Unit, onShowHolidaysChange: (Boolean) -&gt; Unit, onDismiss: () -&gt; Unit, sheetState: SheetState )</ID>
     <ID>LongParameterList:ExpenseAnalytics.kt$( title: String, titleColor: androidx.compose.ui.graphics.Color, expenses: List&lt;Expense&gt;, currency: String, modifier: Modifier = Modifier, photoUrl: String? = null )</ID>
     <ID>LongParameterList:MessagesList.kt$( message: Message, isCurrentUser: Boolean, startsGroup: Boolean = true, endsGroup: Boolean = true, onEventLinkClick: ((String) -&gt; Unit)? = null, onOpenInbox: (() -&gt; Unit)? = null, onRetryFailed: (() -&gt; Unit)? = null )</ID>
     <ID>LongParameterList:ParentLabels.kt$( slot: String, me: NamedParent?, coParent: NamedParent?, youFallback: String, coParentFallback: String, unknownFallback: String )</ID>
-    <ID>LoopWithTooManyJumpStatements:AvailabilitySources.kt$AvailabilitySources$for</ID>
     <ID>LoopWithTooManyJumpStatements:RecurrenceExpander.kt$RecurrenceExpander$while</ID>
     <ID>LoopWithTooManyJumpStatements:SyncService.kt$SyncService$for</ID>
     <ID>MagicNumber:AdaptiveDimensions.kt$0.8f</ID>
@@ -135,7 +130,6 @@
     <ID>MaxLineLength:EntitlementRuleTest.kt$EntitlementRuleTest$assertEquals(Entitlement.Subscribed(sub, 1), EntitlementRule.evaluate(billing, paired = true, nowMillis = 1_000L))</ID>
     <ID>MaximumLineLength:DatabaseMigrations.kt$DatabaseMigrations.&lt;no name provided&gt;$ </ID>
     <ID>MaximumLineLength:EntitlementRuleTest.kt$EntitlementRuleTest$ </ID>
-    <ID>NestedBlockDepth:AvailabilityCodec.kt$AvailabilityCodec$fun encode(mode: ShareMode, intervals: List&lt;BusyInterval&gt;): EncodedAvailability</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.foundation.layout.*</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.material3.*</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.runtime.*</ID>
