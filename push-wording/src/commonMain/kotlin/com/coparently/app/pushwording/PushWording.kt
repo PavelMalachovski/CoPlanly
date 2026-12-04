@@ -176,21 +176,32 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
             // The trial notices say when the free period ends as a deadline is said (weekday, day
             // and time on this phone's clock); with no readable instant they say nothing, since
             // "ends in 3 days" from a daily sweep was off by up to a day.
-            BodyArgs.ENDS_AT -> data[PushFields.ENDS_AT]?.toLongOrNull()?.let(clock::answerBy)
-                ?.let { strings.string(spec.body, it) }
+            BodyArgs.ENDS_AT -> endsAtBody(spec, data)
             // An unparseable count composes nothing rather than announcing "0 days" — the same
             // rule as an unrecognised type. Only this build's own writer produces it.
-            BodyArgs.DAY_COUNT -> data[PushFields.DAY_COUNT]?.toIntOrNull()?.let { count ->
-                strings.plural(spec.body, count, count)
-            }
+            BodyArgs.DAY_COUNT -> dayCountBody(spec, data)
             BodyArgs.EXPENSE -> expenseBody(actor, data)
             // A calendar share's answer says which of its three it was; a mode this build does not
             // know — a newer build's, or none — words nothing, as an unknown type does.
-            BodyArgs.SHARE_MODE ->
-                data[PushFields.SHARE_MODE]?.let(SHARE_MODE_BODIES::get)?.let { strings.string(it, actor) }
+            BodyArgs.SHARE_MODE -> shareModeBody(actor, data)
             BodyArgs.NONE -> strings.string(spec.body)
         }
     }
+
+    /** [spec]'s body with the free period's end on this phone's clock, or null when [data] names no readable end. */
+    private fun endsAtBody(spec: PushTextSpec, data: Map<String, String>): String? =
+        data[PushFields.ENDS_AT]?.toLongOrNull()?.let(clock::answerBy)?.let { strings.string(spec.body, it) }
+
+    /** [spec]'s plural body for the day count in [data], or null when the count cannot be read. */
+    private fun dayCountBody(spec: PushTextSpec, data: Map<String, String>): String? =
+        data[PushFields.DAY_COUNT]?.toIntOrNull()?.let { count -> strings.plural(spec.body, count, count) }
+
+    /**
+     * A calendar share answer's sentence for the mode in [data], naming [actor]; null for a mode
+     * not in [SHARE_MODE_BODIES].
+     */
+    private fun shareModeBody(actor: String, data: Map<String, String>): String? =
+        data[PushFields.SHARE_MODE]?.let(SHARE_MODE_BODIES::get)?.let { strings.string(it, actor) }
 
     /**
      * A new expense: who added what for how much, and what it costs the reader when it is split with
