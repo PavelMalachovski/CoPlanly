@@ -181,7 +181,8 @@ class CalendarSyncRepository(
             isRecurring = imported.isRecurring,
             recurrencePattern = imported.recurrencePattern,
             updatedAt = imported.updatedAt,
-            updatedAtMillis = imported.updatedAtMillis
+            updatedAtMillis = imported.updatedAtMillis,
+            availability = imported.availability
         )
     }
 
@@ -192,7 +193,8 @@ class CalendarSyncRepository(
         val start: kotlinx.datetime.LocalDateTime,
         val end: kotlinx.datetime.LocalDateTime?,
         val isRecurring: Boolean,
-        val recurrencePattern: String?
+        val recurrencePattern: String?,
+        val availability: String?
     ) {
         companion object {
             fun of(row: EventEntity) = GoogleFields(
@@ -201,7 +203,8 @@ class CalendarSyncRepository(
                 row.startDateTime,
                 row.endDateTime,
                 row.isRecurring,
-                row.recurrencePattern
+                row.recurrencePattern,
+                row.availability
             )
         }
     }
@@ -276,7 +279,8 @@ class CalendarSyncRepository(
             // This is a behaviour change — imports used to sync — and `EventRepositoryImpl`
             // already removes a remote copy when an event turns private, so an event imported
             // by an older build leaves Firestore the first time it is edited here.
-            isPrivate = true
+            isPrivate = true,
+            availability = if (free) GOOGLE_FREE else null
         )
     }
 
@@ -294,9 +298,12 @@ class CalendarSyncRepository(
         return if (last < startDayClose) startDayClose else last
     }
 
-    private companion object {
+    companion object {
+        /** `EventEntity.availability` of a Google event marked free or declined. */
+        const val GOOGLE_FREE = "free"
+
         /** Where an imported all-day event's last day closes; `AllDayEvent` reads it as such. */
-        val LAST_MINUTE_OF_DAY: LocalTime = LocalTime(23, 59)
+        private val LAST_MINUTE_OF_DAY: LocalTime = LocalTime(23, 59)
     }
 }
 

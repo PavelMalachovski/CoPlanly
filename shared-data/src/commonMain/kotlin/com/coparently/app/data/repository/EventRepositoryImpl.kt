@@ -562,6 +562,7 @@ class EventRepositoryImpl(
             isImportant = isImportant,
             friendParticipates = friendParticipates,
             familyId = familyId,
+            availability = availability,
             forMembers = FamilyMemberRef.parse(
                 runCatching {
                     StoredJson.decodeOrNull(StoredJson.strings, forMembersJson)
@@ -606,6 +607,7 @@ class EventRepositoryImpl(
             isImportant = isImportant,
             friendParticipates = friendParticipates,
             familyId = familyId,
+            availability = availability,
             forMembersJson = StoredJson.encode(StoredJson.strings, FamilyMemberRef.store(forMembers))
         )
     }

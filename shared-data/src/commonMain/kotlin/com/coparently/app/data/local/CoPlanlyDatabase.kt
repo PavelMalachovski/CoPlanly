@@ -70,7 +70,7 @@ import com.coparently.app.data.local.entity.UserEntity
         FamilyDocumentCacheEntity::class,
         KnownFamilyEntity::class
     ],
-    version = 47,
+    version = 48,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

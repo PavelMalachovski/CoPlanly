@@ -318,6 +318,35 @@ class CalendarSyncRepositoryTest {
         coVerify(exactly = 1) { eventDao.insertEvents(any()) }
     }
 
+    @Test
+    fun `reimportKeepsFamilyAndUpdatesAvailability`() = runTest {
+        signedIn()
+        val existing = EventEntity(
+            id = "e1",
+            title = "Pickup",
+            startDateTime = KotlinLocalDateTime(2026, 9, 14, 9, 0),
+            eventType = "google",
+            parentOwner = "dad",
+            createdAt = KotlinLocalDateTime(2026, 9, 1, 9, 0),
+            updatedAt = KotlinLocalDateTime(2026, 9, 1, 9, 0),
+            updatedAtMillis = 1L,
+            createdByFirebaseUid = "u1",
+            familyId = "u1__u2"
+        )
+        assertNull(existing.availability)
+        coEvery { eventDao.getEventById("e1") } returns existing
+        coEvery { googleCalendarApi.listEvents(any(), any(), any(), any(), any()) } returns
+            imported(googleEvent("e1", "Pickup").copy(free = true))
+        val inserted = slot<List<EventEntity>>()
+        coEvery { eventDao.insertEvents(capture(inserted)) } returns Unit
+
+        repository().syncFromGoogle().toList()
+
+        val written = inserted.captured.single()
+        assertEquals(CalendarSyncRepository.GOOGLE_FREE, written.availability)
+        assertEquals("u1__u2", written.familyId)
+    }
+
     /** A timed Google event, fixed in time so two imports of it read the same. */
     private fun googleEvent(id: String, title: String) = GoogleCalendarEvent(
         id = id,

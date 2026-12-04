@@ -1282,6 +1282,48 @@ class CoPlanlyDatabaseMigrationTest {
         }
     }
 
+    /**
+     * 47-to-48 adds `events.availability` (schema 48): every stored event comes through untouched
+     * and counts as busy (null). A common migration, so opened through Room as 46-to-47 is.
+     */
+    @Test
+    fun migration47To48_addsAnEmptyAvailability() {
+        val db = helper.createDatabase(TEST_DB, VERSION_47)
+        db.execSQL(
+            """
+            INSERT INTO events (id, title, startDateTime, eventType, parentOwner, isRecurring,
+                                createdAt, updatedAt, syncedToFirestore, sharedWithJson,
+                                permissions, isPrivate, acceptance, isImportant, forMembersJson)
+            VALUES ('g1', 'Dentist', '2026-08-02T15:00:00', 'google', 'mom', 0,
+                    '2026-08-01T09:00:00', '2026-08-01T09:00:00', 0, '[]', 'read_write', 1,
+                    'NOT_REQUIRED', 0, '[]')
+            """.trimIndent()
+        )
+        db.close()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val migrated = Room.databaseBuilder(context, CoPlanlyDatabase::class.java, TEST_DB)
+            .addMigrations(*DatabaseMigrations.ALL_MIGRATIONS)
+            .addMigrations(*COMMON_MIGRATIONS)
+            .build()
+        try {
+            val writable = migrated.openHelper.writableDatabase
+            assertEquals(VERSION_48, writable.version)
+            writable.query("SELECT title, availability FROM events WHERE id = 'g1'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Dentist", it.getString(0))
+                assertTrue("no event was free before the column", it.isNull(1))
+            }
+            writable.execSQL("UPDATE events SET availability = 'free' WHERE id = 'g1'")
+            writable.query("SELECT availability FROM events WHERE id = 'g1'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("free", it.getString(0))
+            }
+        } finally {
+            migrated.close()
+        }
+    }
+
     private companion object {
         const val TEST_DB = "coplanly-migration-test.db"
         const val VERSION_11 = 11
@@ -1311,6 +1353,7 @@ class CoPlanlyDatabaseMigrationTest {
         const val VERSION_45 = 45
         const val VERSION_46 = 46
         const val VERSION_47 = 47
+        const val VERSION_48 = 48
 
         /** 2026-08-01T12:00:00 at UTC+05:30, i.e. 06:30:00Z. */
         const val NOON_AT_PLUS_FIVE_THIRTY_MILLIS = 1_785_565_800_000L

@@ -19,6 +19,9 @@ import kotlin.time.Instant
  * @property end When it ends; for an all-day event Google's date is the day **after** the last.
  * @property recurrence The `RRULE`/`EXDATE` lines of a recurring event, or null when the key is
  *   absent — which, with `singleEvents=true`, is every instance.
+ * @property free The parent marked it "free" (`transparency` is `transparent`) or declined it (the
+ *   attendee with `self` true answered `declined`). Read leniently: a field of another shape
+ *   counts as busy and never fails the import.
  */
 data class GoogleCalendarEvent(
     val id: String?,
@@ -26,7 +29,8 @@ data class GoogleCalendarEvent(
     val description: String?,
     val start: GoogleEventTime?,
     val end: GoogleEventTime?,
-    val recurrence: List<String>?
+    val recurrence: List<String>?,
+    val free: Boolean = false
 )
 
 /**
