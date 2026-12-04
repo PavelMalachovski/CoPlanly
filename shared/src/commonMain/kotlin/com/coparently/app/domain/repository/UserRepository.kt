@@ -124,6 +124,24 @@ interface UserRepository {
     suspend fun setAiConsent(version: Int?): Boolean
 
     /**
+     * Records the signed-in parent's consent to showing their events' titles to a co-parent they
+     * share their calendar with (calendar sharing, Goal 3) at [version], or deletes it when
+     * [version] is null (a withdrawal). The only writer of `users/{uid}.calendarTitlesConsent`: a
+     * merge of that one key, `{version, grantedAt}` with the **server's** timestamp, as
+     * [setAiConsent] writes its own.
+     *
+     * @return Whether the write reached the server; false while signed out or when it failed
+     */
+    suspend fun setCalendarTitlesConsent(version: Int?): Boolean
+
+    /**
+     * The version of the signed-in parent's titles consent as their profile holds it, live: null
+     * while signed out, never given, withdrawn, or when the profile cannot be read. Follows the
+     * account across a sign-in change.
+     */
+    fun observeCalendarTitlesConsent(): Flow<Int?>
+
+    /**
      * Deletes a user by ID.
      */
     suspend fun deleteUser(id: String)

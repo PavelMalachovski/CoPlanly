@@ -2,6 +2,7 @@
 
 package com.coparently.app.data.repository
 
+import com.coparently.app.data.availability.CalendarTitlesConsentField
 import com.coparently.app.data.local.dao.UserDao
 import com.coparently.app.data.local.entity.UserEntity
 import com.coparently.app.data.platform.logger
@@ -22,9 +23,13 @@ import com.coparently.app.domain.model.User
 import com.coparently.app.domain.repository.UserRepository
 import com.coparently.app.domain.serialization.StoredJson
 import com.coparently.app.domain.time.IsoText
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -593,6 +598,40 @@ class UserRepositoryImpl(
             .onFailure { logger.e(TAG, "Failed to write the AI consent to Firestore", it) }
             .isSuccess
     }
+
+    /**
+     * No Room write, as [setAiConsent]: the titles consent is read from the profile by the phone
+     * that grants a share in titles mode (`CalendarShareStore`), inside the transaction that grants
+     * it. A merge of the one key, so no profile field moves with it.
+     */
+    override suspend fun setCalendarTitlesConsent(version: Int?): Boolean {
+        val uid = firebaseAuthService.getCurrentUid() ?: return false
+        val value: Any = version?.let {
+            mapOf(
+                CalendarTitlesConsentField.VERSION to it,
+                CalendarTitlesConsentField.GRANTED_AT to ServerValue.ServerTimestamp
+            )
+        } ?: ServerValue.Delete
+        return firestoreUserDataSource.updateUser(uid, mapOf(CalendarTitlesConsentField.KEY to value))
+            .onFailure { logger.e(TAG, "Failed to write the calendar titles consent to Firestore", it) }
+            .isSuccess
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeCalendarTitlesConsent(): Flow<Int?> = observeCurrentUserId()
+        .flatMapLatest { uid ->
+            if (uid == null) {
+                flowOf(null)
+            } else {
+                firestoreUserDataSource.observeUser(uid)
+                    .map { CalendarTitlesConsentField.versionIn(it) }
+                    .catch { failure ->
+                        logger.w(TAG, "The calendar titles consent could not be read", failure)
+                        emit(null)
+                    }
+            }
+        }
+        .distinctUntilChanged()
 
     override suspend fun deleteUser(id: String) {
         userDao.deleteUserById(id)

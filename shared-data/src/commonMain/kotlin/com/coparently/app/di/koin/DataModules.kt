@@ -1,6 +1,7 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.data.ai.AiConsentManager
+import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.billing.BillingRepository
 import com.coparently.app.data.billing.FamilyEntitlementSource
 import com.coparently.app.data.chat.ChatAttachmentOutbox
@@ -481,6 +482,14 @@ val billingDataModule: Module = module {
 }
 
 /**
+ * A co-parent's calendar shared by consent (design 2026-12-04): the share, asked for, answered,
+ * narrowed and closed.
+ */
+val availabilityDataModule: Module = module {
+    singleOf(::CalendarShareStore)
+}
+
+/**
  * Every module of this layer both apps use. The app's `appModules` includes them, with
  * [platformDataModule]; the iPhone app's will.
  */
@@ -502,7 +511,8 @@ val dataModules: List<Module> = listOf(
     useCaseDataModule,
     aiDataModule,
     consentDataModule,
-    billingDataModule
+    billingDataModule,
+    availabilityDataModule
 )
 
 /**
