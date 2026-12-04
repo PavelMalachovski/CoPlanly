@@ -116,6 +116,15 @@ object PushPayload {
     const val ENDS_AT = "endsAt"
 
     /**
+     * A calendar share's answer ([CALENDAR_SHARE_ANSWERED], design 2026-12-04): `busy` (busy times
+     * only), `titles` (everything, the events' titles included) or `declined` (a "No"). Written by
+     * the answering phone; the receiving phone picks its sentence by it, and words nothing for a
+     * mode it does not know. Never a title: the push names the answer alone. `firestore.rules`
+     * bounds it at 10 characters, like every key a client writes.
+     */
+    const val SHARE_MODE = "shareMode"
+
+    /**
      * Which kind of request a [REQUEST_REMINDER] is about: `RequestKind.wire` (`swap`, `change`,
      * `event`, `proposal`, `split`). Server-written only (iPhone phase 4 part C). The sentence does
      * not name it; it is there for the tap and for a later wording.
@@ -299,6 +308,21 @@ object PushPayload {
      */
     const val STICKER_RECEIVED = "sticker_received"
 
+    /**
+     * A parent asks to see the co-parent's calendar (design 2026-12-04): queued by the asking phone
+     * to the co-parent, whose calendar it is. Carries [ACTOR] (the asker's first name) and
+     * [FAMILY_ID]; the tap opens Home, where the request waits with its three answers.
+     */
+    const val CALENDAR_SHARE_REQUESTED = "calendar_share_requested"
+
+    /**
+     * The co-parent answered a [CALENDAR_SHARE_REQUESTED]: queued by the answering phone to the
+     * parent who asked. Carries [ACTOR] (the answerer's first name), [SHARE_MODE] and [FAMILY_ID];
+     * the tap opens Settings, where the shared calendar is shown or stopped. A narrowing or a
+     * closing later sends no push.
+     */
+    const val CALENDAR_SHARE_ANSWERED = "calendar_share_answered"
+
     // ---- types only a Cloud Function may produce -------------------------------
 
     /** Queued by `acceptPairingInvitation`. */
@@ -416,7 +440,9 @@ object PushPayload {
         RECORDS_SHARED,
         REQUEST_LAST_CHANCE,
         EXPENSE_ADDED,
-        STICKER_RECEIVED
+        STICKER_RECEIVED,
+        CALENDAR_SHARE_REQUESTED,
+        CALENDAR_SHARE_ANSWERED
     )
 
     /** The type for a change-request action, or null for one nothing announces. */

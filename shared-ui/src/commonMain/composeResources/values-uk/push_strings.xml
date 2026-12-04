@@ -137,4 +137,14 @@
     <string name="push_trial_ending_soon_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними.</string>
     <string name="push_trial_ends_today_title">Безкоштовний період завершиться протягом доби</string>
     <string name="push_trial_ends_today_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними; для створення і змін потрібна підписка.</string>
+
+    <!-- A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and the
+         other answers by its mode (busy times only, everything, or no). Client pushes; %1$s = the
+         asking or answering parent's first name, never declined. -->
+    <string name="push_calendar_share_requested_title">Запит календаря</string>
+    <string name="push_calendar_share_requested_body">%1$s просить доступ до вашого календаря</string>
+    <string name="push_calendar_share_answered_title">Доступ до календаря</string>
+    <string name="push_calendar_share_answered_busy_body">%1$s відкриває вам час зайнятості, без назв подій</string>
+    <string name="push_calendar_share_answered_titles_body">%1$s відкриває вам календар із назвами подій</string>
+    <string name="push_calendar_share_answered_declined_body">%1$s не відкриває вам свій календар</string>
 </resources>

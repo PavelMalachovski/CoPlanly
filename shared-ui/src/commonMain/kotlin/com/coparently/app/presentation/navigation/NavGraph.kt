@@ -507,6 +507,9 @@ internal fun PushDestinationEffect(
                 // The trial notices (MON-11): the family's subscription screen, a detail screen.
                 PushDestination.SUBSCRIPTION ->
                     navController.navigate(Screen.Subscription.route) { launchSingleTop = true }
+                // A calendar share's answer: Settings, where the shared calendar is shown.
+                PushDestination.CALENDAR_SHARING ->
+                    navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 PushDestination.SUPPORT -> {
                     // Child support over the Family tab, like Expenses.
                     tabSwitcher.select(BottomNavDestination.FAMILY)

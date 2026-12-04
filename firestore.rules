@@ -2758,9 +2758,9 @@ service cloud.firestore {
                       isValidLength(request.resource.data.get('data', {}).get('amount', ''), 0, 24) &&
                       isValidLength(request.resource.data.get('data', {}).get('share', ''), 0, 24) &&
                       isValidLength(request.resource.data.get('data', {}).get('currency', ''), 0, 8) &&
-                      // A calendar share's answer (`calendar_share_answered`): the mode granted,
-                      // "busy" or "titles", or nothing for a "No", which the receiving phone words.
-                      // Never a title. Bounded like every key a client writes.
+                      // A calendar share's answer (`calendar_share_answered`): "busy" or "titles"
+                      // for the mode granted, "declined" for a "No", which the receiving phone
+                      // words. Never a title. Bounded like every key a client writes.
                       isValidLength(request.resource.data.get('data', {}).get('shareMode', ''), 0, 10) &&
                       isPushFamily(request.resource.data.get('data', {}).get('familyId', ''),
                                    request.resource.data.targetUserId);

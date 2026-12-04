@@ -208,8 +208,8 @@ describe('SEC-3: notification payloads', () => {
 
   describe('a calendar share\'s two pushes (4 December 2026)', () => {
     // A parent asking to see the co-parent's calendar, and the co-parent's answer, are queued by
-    // the asking and the answering phone. The answer names its mode in `shareMode` ("busy" or
-    // "titles", or nothing for a "No"), bounded like every key a client writes; never a title.
+    // the asking and the answering phone. The answer names its mode in `shareMode` ("busy",
+    // "titles", or "declined" for a "No"), bounded like every key a client writes; never a title.
     it('a calendar share push is a client type with a bounded shareMode', async () => {
       const db = env.authenticatedContext(ALICE).firestore();
       await assertSucceeds(db.collection('notification_queue').add(queued({
@@ -225,7 +225,7 @@ describe('SEC-3: notification payloads', () => {
       })));
       await assertSucceeds(db.collection('notification_queue').add(queued({
         type: 'calendar_share_answered',
-        shareMode: '',
+        shareMode: 'declined',
       })));
       await assertFails(db.collection('notification_queue').add(queued({
         type: 'calendar_share_answered',
