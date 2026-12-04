@@ -22,6 +22,7 @@ const aiAssist = require('./ai-assist');
 const redeemGuard = require('./redeem-guard');
 const appleAuth = require('./apple-auth');
 const billing = require('./billing');
+const trialNotices = require('./trial-notices');
 const playApi = require('./play-api');
 
 /**
@@ -4018,6 +4019,35 @@ exports.sweepFamilyBilling = regional.runWith({timeoutSeconds: 540}).pubsub
       return null;
     });
 
+/**
+ * Runs [trialNotices.sweepTrialNoticesImpl] while billing is on; null, and nothing sent, while it
+ * is off.
+ *
+ * @param {!Object} db Firestore.
+ * @param {number} nowMillis The clock.
+ * @param {!Object=} deps `{liveFamily}`, the live check (tests pass their own).
+ * @return {!Promise<?Object>} The sweep's counts, or null while billing is off.
+ */
+async function runTrialNoticesImpl(db, nowMillis, deps) {
+  if (!billingEnabled()) return null;
+  return trialNotices.sweepTrialNoticesImpl(db, nowMillis, deps || {liveFamily});
+}
+
+exports.runTrialNoticesImpl = runTrialNoticesImpl;
+
+/**
+ * Daily at 08:00 UTC (09:00 in Prague in winter): both parents of a family in its free period are
+ * told three days before it ends and on its last day (design 2026-12-04). A separate schedule from
+ * [sweepFamilyBilling], which runs at night.
+ */
+exports.sweepTrialNotices = regional.runWith({timeoutSeconds: 300}).pubsub
+    .schedule('0 8 * * *').timeZone('UTC')
+    .onRun(async () => {
+      const out = await runTrialNoticesImpl(admin.firestore(), Date.now());
+      if (out) console.log(`sweepTrialNotices: ${JSON.stringify(out)}`);
+      return null;
+    });
+
 /** A comp-list entry changed: the families of that address are worked out again. */
 exports.onBillingCompWritten = regional.firestore
     .document('billing_comps/{email}')
@@ -7259,6 +7289,19 @@ if (onFirestoreEmulator()) {
     }
     const at = data && Number.isSafeInteger(data.atMillis) ? data.atMillis : Date.now();
     return sweepRequestClocksImpl(admin.firestore(), at);
+  });
+
+  /**
+   * **Emulator only**: runs [runTrialNoticesImpl] at once, at `atMillis` when a safe integer, for
+   * `FamilyBillingTest`, where waiting for 08:00 UTC and for a trial's last days is not possible.
+   * Exported only when [onFirestoreEmulator], like [sweepRequestClocksOnEmulator].
+   */
+  exports.sweepTrialNoticesOnEmulator = regional.https.onCall(async (data) => {
+    if (!onFirestoreEmulator()) {
+      throw new functions.https.HttpsError('failed-precondition', 'Emulator only', {reason: 'not-emulator'});
+    }
+    const at = data && Number.isSafeInteger(data.atMillis) ? data.atMillis : Date.now();
+    return runTrialNoticesImpl(admin.firestore(), at);
   });
 }
 
