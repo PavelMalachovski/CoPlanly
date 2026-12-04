@@ -414,6 +414,8 @@ class PushNotificationTest {
         PushPayload.DATE to DATE,
         PushPayload.DAY_COUNT to DAY_COUNT.toString(),
         PushPayload.ANSWER_BY to ANSWER_BY.toString(),
+        // The trial notices' end: the same instant, so it reads as the deadline does.
+        PushPayload.ENDS_AT to ANSWER_BY.toString(),
         PushPayload.AMOUNT to EXPENSE_AMOUNT,
         PushPayload.SHARE to EXPENSE_SHARE,
         PushPayload.CURRENCY to EXPENSE_CURRENCY,
@@ -458,6 +460,7 @@ class PushNotificationTest {
                 moneyIn(context, EXPENSE_AMOUNT),
                 moneyIn(context, EXPENSE_SHARE)
             )
+            PushWording.BodyArgs.ENDS_AT -> context.word(spec.body, answerByIn(context))
             PushWording.BodyArgs.NONE -> context.word(spec.body)
         }
         if (type !in PushWording.ANSWER_BY_TYPES) return body
@@ -495,6 +498,7 @@ class PushNotificationTest {
             PushWording.BodyArgs.DATE -> listOf(DATE_DAY)
             PushWording.BodyArgs.DAY_COUNT -> listOf(DAY_COUNT.toString())
             PushWording.BodyArgs.EXPENSE -> listOf(ACTOR_NAME, SUBJECT)
+            PushWording.BodyArgs.ENDS_AT -> listOf(ANSWER_BY_DAY)
             PushWording.BodyArgs.NONE -> emptyList()
         }
         for (name in names) assertTrue("$label: \"$body\" shows \"$name\"", body.contains(name))
