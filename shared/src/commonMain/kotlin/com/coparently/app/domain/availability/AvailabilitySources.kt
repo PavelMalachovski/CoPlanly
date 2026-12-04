@@ -51,7 +51,8 @@ object AvailabilitySources {
      * [AvailabilityScope.includeGoogle] and not marked free), and shared events of the owner's
      * other families, which the owner created or which are important, untitled. This family's
      * shared events are already on the viewer's calendar and are dropped, as are school hours,
-     * waiting, declined and deleted events.
+     * waiting, declined and deleted events. A Google import the owner marked free (or declined) is
+     * never busy, on any path: not even once it has been made a shared event of another family.
      */
     fun select(candidates: List<AvailabilityCandidate>, scope: AvailabilityScope): List<BusyInterval> =
         candidates
@@ -60,13 +61,13 @@ object AvailabilitySources {
             .sortedWith(compareBy({ it.startMillis }, { it.endMillis }))
 
     private fun AvailabilityCandidate.counts(scope: AvailabilityScope): Boolean {
-        if (deleted || !visible || eventType == SCHOOL) return false
+        if (deleted || !visible || googleFree || eventType == SCHOOL) return false
         return if (isPrivate) isOwnPrivate(scope) else isOtherFamilyCommitment(scope)
     }
 
     private fun AvailabilityCandidate.isOwnPrivate(scope: AvailabilityScope): Boolean {
         if (createdByUid != scope.ownerUid) return false
-        return eventType != GOOGLE || (scope.includeGoogle && !googleFree)
+        return eventType != GOOGLE || scope.includeGoogle
     }
 
     private fun AvailabilityCandidate.isOtherFamilyCommitment(scope: AvailabilityScope): Boolean {

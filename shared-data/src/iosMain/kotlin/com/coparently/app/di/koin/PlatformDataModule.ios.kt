@@ -302,7 +302,7 @@ actual val platformDataModule: Module = module {
                     try {
                         // The owner's calendar share, from what the sync and the imports brought
                         // (design 2026-12-04); its own failure is logged and stops nothing.
-                        publishAvailability(getOrNull<AvailabilityPublisher>())
+                        publishAvailability { getOrNull<AvailabilityPublisher>() }
                     } finally {
                         get<IosLocalReminders>().requestRearm()
                     }
@@ -361,11 +361,14 @@ private suspend fun runDailySchoolImport(daily: DailySchoolImport) {
 
 /**
  * The owner's calendar share published ([AvailabilityPublisher.publishAll], design 2026-12-04),
- * with a failure logged rather than thrown, as [runDailySchoolImport]. [publisher] is null in a
- * graph the app's own module (which binds `AvailabilityFlags` from the bundle) is not part of.
+ * with any failure logged rather than thrown, as [runDailySchoolImport], so `afterSync` never throws
+ * from here. The publisher is resolved by [publisher] inside the guard: Koin's `getOrNull` answers
+ * null for a type nothing binds, but throws its `InstanceCreationException` when the publisher is
+ * bound and one of its own dependencies is not (`AvailabilityFlags`, bound by the app's own module
+ * from the bundle, in a graph that module is not part of).
  */
-private suspend fun publishAvailability(publisher: AvailabilityPublisher?) {
-    runCatching { publisher?.publishAll() }.onFailure { e ->
+private suspend fun publishAvailability(publisher: () -> AvailabilityPublisher?) {
+    runCatching { publisher()?.publishAll() }.onFailure { e ->
         if (e is CancellationException) throw e
         logger.w("AvailabilityPublisher", "Publishing the calendar share threw.", e)
     }

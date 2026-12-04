@@ -81,6 +81,14 @@ class AvailabilitySourcesTest {
     }
 
     @Test
+    fun aFreeGoogleImportNeverCountsEvenWhenShared() {
+        // An import the owner marked free, later made a shared event of another family that she
+        // created or that is important: still not busy.
+        val shared = base.copy(isPrivate = false, eventType = "google", googleFree = true)
+        assertTrue(select(shared, shared.copy(createdByUid = "x", isImportant = true)).isEmpty())
+    }
+
+    @Test
     fun dropsGoogleImportsWhenGoogleIsOff() {
         assertTrue(select(base.copy(isPrivate = true, eventType = "google"), google = false).isEmpty())
         assertEquals(1, select(base.copy(isPrivate = true, eventType = "google"), google = true).size)

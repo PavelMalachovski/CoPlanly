@@ -2,6 +2,7 @@
 
 package com.coparently.app.data.sync
 
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.local.dao.EventDao
 import com.coparently.app.data.local.entity.EventEntity
 import com.coparently.app.data.platform.CrashReporter
@@ -42,13 +43,19 @@ import kotlin.uuid.Uuid
  * In `:shared-data` since MON-24 phase 2 (Task 8g), on kotlinx-datetime: the same wall clocks in
  * this device's zone, the same stored rows. A main-thread network call, which only Android can
  * report, is told apart through [isNetworkOnMainThread].
+ *
+ * The rows are written to Room directly, past `EventRepositoryImpl`, so a finished import asks for
+ * the owner's calendar share to be published again itself ([availabilityRefresh], design
+ * 2026-12-04: "after a Google Calendar import"), whether Settings' "Import now" or the automatic
+ * import ran it. The default does nothing, for a test that builds this by hand.
  */
 class CalendarSyncRepository(
     private val eventDao: EventDao,
     private val googleCalendarApi: GoogleCalendarApi,
     private val credentialProvider: CredentialProvider,
     private val userRepository: UserRepository,
-    private val crashReporter: CrashReporter
+    private val crashReporter: CrashReporter,
+    private val availabilityRefresh: AvailabilityRefresh = AvailabilityRefresh { }
 ) {
     /**
      * Syncs events from Google Calendar to local database (pull).
@@ -104,6 +111,7 @@ class CalendarSyncRepository(
             if (rows.isNotEmpty()) {
                 eventDao.insertEvents(rows)
             }
+            requestAvailabilityRefresh()
 
             // Says which window was read and whether anything was left behind. "Synced N events"
             // on its own is what a truncated import used to say too, which is how a half-finished
@@ -164,6 +172,12 @@ class CalendarSyncRepository(
      * deletion waited to be sent (isolation audit, October 2026). The row's family, privacy,
      * audience, synced flag, tombstone and everything the parent set in the app are kept.
      */
+    /** Asks for the calendar share's publish; a refresh never fails the import. */
+    private fun requestAvailabilityRefresh() {
+        runCatching { availabilityRefresh.requestRefresh() }
+            .onFailure { logger.w("CalendarSync", "The calendar share's refresh could not be asked for", it) }
+    }
+
     private suspend fun rowsToWrite(imported: List<EventEntity>): List<EventEntity> =
         imported.mapNotNull { row ->
             val existing = eventDao.getEventById(row.id) ?: return@mapNotNull row
