@@ -139,6 +139,28 @@ class CoParentCalendarSourceTest {
     }
 
     @Test
+    fun anUnreadableLayerKeepsTheStoredSwitchesAndShowAgainBringsThemBack() = runTest {
+        document(ALICES_SHARE).value = share(ALICE_FAMILY, ALICE, status = "granted", mode = "busy")
+        refused += ALICES_LAYER
+        prefs.putBoolean("coparent_calendar_layer_$ALICE_FAMILY", false)
+        prefs.putBoolean("coparent_calendar_header_$ALICE_FAMILY", false)
+        val source = source()
+
+        source.observe().test {
+            val removed = awaitState<CoParentCalendarState.Unavailable>()
+            assertFalse(removed.layerOn)
+            assertFalse(removed.inHeader)
+
+            source.showAgain()
+            val shown = awaitItem()
+            assertIs<CoParentCalendarState.Unavailable>(shown)
+            assertTrue(shown.layerOn)
+            assertTrue(shown.inHeader)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun askedAndRefusedFollowTheShare() = runTest {
         val shareDoc = document(ALICES_SHARE)
         shareDoc.value = share(ALICE_FAMILY, ALICE, status = "requested", mode = null)

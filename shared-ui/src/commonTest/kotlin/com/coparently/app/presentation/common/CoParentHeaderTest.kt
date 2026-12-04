@@ -66,7 +66,7 @@ class CoParentHeaderTest {
         assertNull(coParentHeaderOf(CoParentCalendarState.None, parents))
         assertNull(coParentHeaderOf(CoParentCalendarState.Asked(share), parents))
         assertNull(coParentHeaderOf(CoParentCalendarState.Refused(share), parents))
-        assertNull(coParentHeaderOf(CoParentCalendarState.Unavailable(share), parents))
+        assertNull(coParentHeaderOf(CoParentCalendarState.Unavailable(share, layerOn = true, inHeader = true), parents))
     }
 
     @Test
@@ -97,7 +97,7 @@ class CoParentHeaderTest {
     @Test
     fun noReadableShareOrAnotherCoParentDrawsNoBusyTime() {
         assertNull(coParentLayerOf(CoParentCalendarState.None, parents))
-        assertNull(coParentLayerOf(CoParentCalendarState.Unavailable(share), parents))
+        assertNull(coParentLayerOf(CoParentCalendarState.Unavailable(share, layerOn = true, inHeader = true), parents))
         val switched = parents.copy(coParent = NamedParent(uid = "other", slot = "dad", name = "Igor"))
         assertNull(coParentLayerOf(granted(), switched))
     }
@@ -111,7 +111,7 @@ class CoParentHeaderTest {
     @Test
     fun theEventFormReadsNothingWithoutAReadableShareOfTheCoParentOnScreen() {
         assertNull(coParentFormOf(CoParentCalendarState.Asked(share), parents))
-        assertNull(coParentFormOf(CoParentCalendarState.Unavailable(share), parents))
+        assertNull(coParentFormOf(CoParentCalendarState.Unavailable(share, layerOn = true, inHeader = true), parents))
         val switched = parents.copy(coParent = NamedParent(uid = "other", slot = "dad", name = "Igor"))
         assertNull(coParentFormOf(granted(), switched))
     }

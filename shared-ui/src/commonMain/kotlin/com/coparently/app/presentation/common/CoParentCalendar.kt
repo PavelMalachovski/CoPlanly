@@ -64,8 +64,18 @@ sealed interface CoParentCalendarState {
         val inHeader: Boolean
     ) : CoParentCalendarState
 
-    /** The share is granted, but its layer's read was refused or failed. */
-    data class Unavailable(val share: CalendarShare) : CoParentCalendarState
+    /**
+     * The share is granted, but its layer's read was refused or failed.
+     *
+     * @property layerOn Whether this parent shows the layer, as stored: Settings still offers the switch.
+     * @property inHeader Whether the co-parent's avatar is in the header, as stored, so a parent who
+     *   removed it can bring it back while the layer does not read.
+     */
+    data class Unavailable(
+        val share: CalendarShare,
+        val layerOn: Boolean,
+        val inHeader: Boolean
+    ) : CoParentCalendarState
 }
 
 /**
@@ -212,7 +222,11 @@ class CoParentCalendarSource(
 
     private fun granted(share: CalendarShare, layer: AvailabilityLayer, switches: Switches): CoParentCalendarState =
         when (layer) {
-            AvailabilityLayer.Unreadable -> CoParentCalendarState.Unavailable(share)
+            AvailabilityLayer.Unreadable -> CoParentCalendarState.Unavailable(
+                share = share,
+                layerOn = switches.layerOn,
+                inHeader = switches.inHeader
+            )
             is AvailabilityLayer.Read -> CoParentCalendarState.Granted(
                 share = share,
                 intervals = layer.intervals,

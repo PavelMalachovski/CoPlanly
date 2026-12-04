@@ -51,18 +51,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The owner's three answers: titles, busy times, or no (a decline, or a closing of a granted share). */
-enum class CalendarShareChoice {
-    /** Times with the events' names. */
-    EVERYTHING,
-
-    /** Times alone. */
-    BUSY,
-
-    /** No: declines a request, or closes a granted share. */
-    NO
-}
-
 /**
  * The owner's sheet (design 2026-12-04, § Asking and answering): what the co-parent would see in
  * each mode, in a sentence each, then **Everything**, **Busy times only** and **No** — or, for a
@@ -218,11 +206,4 @@ fun CalendarShareRequestEntry(
     }
     val appMessages = LocalAppMessages.current
     CalendarSharingPrompts(viewModel) { message -> appMessages?.show(message) }
-}
-
-/** The mode [this] grants, or null for no. */
-internal fun CalendarShareChoice.toMode(): ShareMode? = when (this) {
-    CalendarShareChoice.EVERYTHING -> ShareMode.TITLES
-    CalendarShareChoice.BUSY -> ShareMode.BUSY
-    CalendarShareChoice.NO -> null
 }

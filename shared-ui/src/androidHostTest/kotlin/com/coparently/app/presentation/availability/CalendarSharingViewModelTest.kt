@@ -66,9 +66,11 @@ class CalendarSharingViewModelTest {
         store = store,
         availability = mockk<AvailabilitySource>(),
         coParentCalendar = mockk<CoParentCalendarSource>(),
-        familyView = mockk<FamilyViewSource>(relaxed = true),
+        family = CalendarSharingDependencies(
+            familyView = mockk<FamilyViewSource>(relaxed = true),
+            pairingRepository = mockk<PairingRepository>(relaxed = true)
+        ),
         userRepository = userRepository,
-        pairingRepository = mockk<PairingRepository>(relaxed = true),
         flags = AvailabilityFlags(sharing = true, google = false)
     )
 

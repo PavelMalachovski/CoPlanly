@@ -82,6 +82,7 @@ import com.coparently.app.domain.receipts.ReceiptTextRecognizer
 import com.coparently.app.domain.repository.PairingRepository
 import com.coparently.app.domain.repository.RecordPhotoStorage
 import com.coparently.app.presentation.auth.AuthErrors
+import com.coparently.app.presentation.availability.CalendarSharingDependencies
 import com.coparently.app.presentation.availability.CalendarSharingViewModel
 import com.coparently.app.presentation.common.CoParentCalendarSource
 import com.coparently.app.presentation.pairing.InviteQrCodes
@@ -170,7 +171,7 @@ class IosKoinGraphTest {
             // the viewer's side: the listeners and the state every screen reads, which take the flags
             AvailabilitySource::class, CoParentCalendarSource::class,
             // the owner's side: Settings' Calendars group and the requests' agreements, which take them too
-            CalendarSharingViewModel::class, FamilyAgreementsSource::class,
+            CalendarSharingViewModel::class, CalendarSharingDependencies::class, FamilyAgreementsSource::class,
         )
 
         /** Google's sheet as a phone without a `GoogleService-Info.plist` has it: unavailable. */

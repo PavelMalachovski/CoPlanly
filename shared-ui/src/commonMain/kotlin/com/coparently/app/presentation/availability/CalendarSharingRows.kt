@@ -89,7 +89,7 @@ sealed interface ViewerRow {
      * The co-parent shares their calendar.
      *
      * @property mode What they share.
-     * @property readable Whether their layer reads; while it does not, the two switches are not offered.
+     * @property readable Whether their layer reads; while it does not, the row says so and the switches stay.
      * @property layerOn Whether this parent shows it on their calendar.
      * @property inHeader Whether the co-parent's avatar is in this parent's header.
      */
@@ -127,8 +127,8 @@ fun viewerRowOf(state: CoParentCalendarState, nowMillis: Long): ViewerRow = when
     is CoParentCalendarState.Unavailable -> ViewerRow.Granted(
         mode = state.share.mode ?: ShareMode.BUSY,
         readable = false,
-        layerOn = false,
-        inHeader = true
+        layerOn = state.layerOn,
+        inHeader = state.inHeader
     )
 }
 
@@ -234,7 +234,7 @@ private fun SectionGroupScope.ViewerRows(name: String, viewer: ViewerRow, action
     }
 }
 
-/** A granted share: what it shows, then the layer and header switches while it reads, then Stop. */
+/** A granted share: what it shows (and whether it reads), the layer and header switches, then Stop. */
 @Composable
 private fun SectionGroupScope.GrantedRows(
     title: String,
@@ -251,12 +251,11 @@ private fun SectionGroupScope.GrantedRows(
             mode + "\n" + stringResource(Res.string.calendar_sharing_viewer_unreadable)
         }
     )
-    if (viewer.readable) {
-        Divider()
-        SwitchRow(Icons.Default.Visibility, Res.string.calendar_sharing_layer, viewer.layerOn, actions.onLayerOn)
-        Divider()
-        SwitchRow(Icons.Default.Person, Res.string.calendar_sharing_top_bar, viewer.inHeader, actions.onInHeader)
-    }
+    // Shown while the layer does not read too: a parent who removed the avatar can bring it back.
+    Divider()
+    SwitchRow(Icons.Default.Visibility, Res.string.calendar_sharing_layer, viewer.layerOn, actions.onLayerOn)
+    Divider()
+    SwitchRow(Icons.Default.Person, Res.string.calendar_sharing_top_bar, viewer.inHeader, actions.onInHeader)
     Divider()
     SectionRow(
         title = stringResource(Res.string.calendar_sharing_stop),

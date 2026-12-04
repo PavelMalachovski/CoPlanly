@@ -99,6 +99,18 @@ enum class CalendarSharingFailure {
 data class TitlesPending(val scope: SharingScope, val answering: Boolean)
 
 /**
+ * Where [CalendarSharingViewModel] learns which family is on screen and who its co-parent is,
+ * bundled so the constructor stays within detekt's limit (as `HomeIdentityDependencies` does).
+ *
+ * @property familyView The family on screen.
+ * @property pairingRepository Whether there is a co-parent at all ([coParentOnScreen]'s rule).
+ */
+data class CalendarSharingDependencies(
+    val familyView: FamilyViewSource,
+    val pairingRepository: PairingRepository
+)
+
+/**
  * Settings' Calendars group, the Requests row's answer sheet and the titles consent (design
  * `docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`, § Asking and
  * answering).
@@ -123,9 +135,8 @@ class CalendarSharingViewModel(
     private val store: CalendarShareStore,
     private val availability: AvailabilitySource,
     private val coParentCalendar: CoParentCalendarSource,
-    private val familyView: FamilyViewSource,
+    private val family: CalendarSharingDependencies,
     private val userRepository: UserRepository,
-    private val pairingRepository: PairingRepository,
     private val flags: AvailabilityFlags
 ) : ViewModel() {
 
@@ -250,11 +261,11 @@ class CalendarSharingViewModel(
     private fun scopes(): Flow<SharingScope?> {
         if (!flags.sharing) return flowOf(null)
         val coParent = coParentOnScreen(
-            pairing = pairingRepository.observePairingState(),
+            pairing = family.pairingRepository.observePairingState(),
             projectedPartnerUid = userRepository.observeSignedInUser().map { it?.projectedCoParentUid() },
             profileOf = { emptyFlow() }
         ).map { (it as? CoParentOnScreen.Linked)?.uid }.distinctUntilChanged()
-        return combine(familyView.observe(), coParent) { view, coParentUid ->
+        return combine(family.familyView.observe(), coParent) { view, coParentUid ->
             scopeOf(view.me, view.onScreen, coParentUid)
         }.distinctUntilChanged()
     }

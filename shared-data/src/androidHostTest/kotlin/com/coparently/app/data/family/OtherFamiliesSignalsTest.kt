@@ -1,13 +1,13 @@
 package com.coparently.app.data.family
 
+import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.remote.firebase.FirestoreChangeRequestDataSource
 import com.coparently.app.data.remote.firebase.FirestoreCustodyDataSource
 import com.coparently.app.data.remote.firebase.FirestoreFamilySettingsDataSource
 import com.coparently.app.data.remote.firebase.FirestoreMessageDataSource
 import com.coparently.app.data.remote.firebase.FirestoreParentingPlanDataSource
 import com.coparently.app.data.requests.RequestClocks
-import com.coparently.app.data.availability.AvailabilityFlags
-import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.support.SupportAgreementStore
 import com.coparently.app.data.support.SupportRead
 import com.coparently.app.domain.availability.CalendarShare
@@ -569,17 +569,17 @@ class OtherFamiliesSignalsTest {
     }
 
     @Test
-    fun hasCalendarRequest() {
+    fun onlyTheCoParentsUnansweredAskIsACalendarRequest() {
         assertTrue(
-            OtherFamiliesSignals.hasCalendarRequest(calendarShare(ALICE, CAROL, ShareStatus.REQUESTED), ALICE, CAROL)
+            hasCalendarRequest(calendarShare(ALICE, CAROL, ShareStatus.REQUESTED), ALICE, CAROL)
         )
         assertFalse(
-            OtherFamiliesSignals.hasCalendarRequest(calendarShare(ALICE, CAROL, ShareStatus.GRANTED), ALICE, CAROL)
+            hasCalendarRequest(calendarShare(ALICE, CAROL, ShareStatus.GRANTED), ALICE, CAROL)
         )
         assertFalse(
-            OtherFamiliesSignals.hasCalendarRequest(calendarShare(CAROL, ALICE, ShareStatus.REQUESTED), ALICE, CAROL)
+            hasCalendarRequest(calendarShare(CAROL, ALICE, ShareStatus.REQUESTED), ALICE, CAROL)
         )
-        assertFalse(OtherFamiliesSignals.hasCalendarRequest(null, ALICE, CAROL))
+        assertFalse(hasCalendarRequest(null, ALICE, CAROL))
     }
 
     private fun calendarShare(owner: String, viewer: String, status: ShareStatus) = CalendarShare(

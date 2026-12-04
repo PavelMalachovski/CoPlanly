@@ -110,7 +110,8 @@ class CoParentConflictTest {
         assertNull(conflictFor(at(1_500L), at(2_500L), CoParentCalendarState.None))
         assertNull(conflictFor(at(1_500L), at(2_500L), CoParentCalendarState.Asked(share)))
         assertNull(conflictFor(at(1_500L), at(2_500L), CoParentCalendarState.Refused(share)))
-        assertNull(conflictFor(at(1_500L), at(2_500L), CoParentCalendarState.Unavailable(share)))
+        val unavailable = CoParentCalendarState.Unavailable(share, layerOn = true, inHeader = true)
+        assertNull(conflictFor(at(1_500L), at(2_500L), unavailable))
     }
 
     @Test

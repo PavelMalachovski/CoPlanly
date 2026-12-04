@@ -407,13 +407,6 @@ constructor(
         }
 
         /**
-         * Whether [share] is [coParentUid] asking to see [myUid]'s calendar, still unanswered
-         * (design 2026-12-04): the inbox's rule (`withAgreements`), so the dot agrees with it.
-         */
-        fun hasCalendarRequest(share: CalendarShare?, myUid: String, coParentUid: String): Boolean =
-            share?.ownerUid == myUid && share?.viewerUid == coParentUid && share?.status == ShareStatus.REQUESTED
-
-        /**
          * Whether the plan's halves, by author, hold a question waiting on [myUid]
          * ([ParentingPlanComparison.questionsAwaitingYou]). Without [coParentUid]'s half, nothing.
          */
@@ -435,3 +428,10 @@ constructor(
         }
     }
 }
+
+/**
+ * Whether [share] is [coParentUid] asking to see [myUid]'s calendar, still unanswered
+ * (design 2026-12-04): the inbox's rule (`withAgreements`), so the dot agrees with it.
+ */
+internal fun hasCalendarRequest(share: CalendarShare?, myUid: String, coParentUid: String): Boolean =
+    share?.ownerUid == myUid && share?.viewerUid == coParentUid && share?.status == ShareStatus.REQUESTED

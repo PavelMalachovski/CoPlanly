@@ -3,6 +3,7 @@ package com.coparently.app.di.koin
 import com.coparently.app.presentation.ai.AiConsentViewModel
 import com.coparently.app.presentation.auth.AuthErrors
 import com.coparently.app.presentation.auth.AuthViewModel
+import com.coparently.app.presentation.availability.CalendarSharingDependencies
 import com.coparently.app.presentation.availability.CalendarSharingViewModel
 import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.calendar.CalendarViewModel
@@ -458,6 +459,7 @@ val billingUiModule: Module = module {
  * [CoParentCalendarSource] and the data layer's `availabilityDataModule`.
  */
 val calendarSharingUiModule: Module = module {
+    factoryOf(::CalendarSharingDependencies)
     viewModelOf(::CalendarSharingViewModel)
 }
 
