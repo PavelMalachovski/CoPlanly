@@ -75,6 +75,9 @@ Where something is *not* shared, we say so below.
   profile. It is replaced when you open the app in another zone, and deleted with your account.
 - If you agreed to it, when you gave consent to entering health details about your child, and
   to which version of the wording (see below).
+- If you agreed to it, when you gave consent to showing your co-parent the names of your events,
+  and to which version of the wording (see "Your calendar, shown to your co-parent, only if you
+  agree"). Your co-parent can read this record, as they read the rest of your profile.
 - How the stickers you receive address you — "dad", "mom" or a neutral "parent" — which the app
   asks once. It is used only to word your stickers (everywhere else the app uses your name), and
   your co-parent can see it.
@@ -762,9 +765,9 @@ Under the GDPR you have the right to:
   90-day deletion markers, the message thread kept for your co-parent, export receipts, and your
   messages being read for your co-parent's reply suggestions. We
   then stop unless our reasons override yours or the data is needed for a legal claim;
-- **withdraw a consent** at any time — to health details about your child, or to statistics and
-  crash reports, or to writing help — in Settings, without affecting what was done before
-  (Art. 7(3)).
+- **withdraw a consent** at any time — to health details about your child, to statistics and
+  crash reports, to writing help, or to showing your calendar to your co-parent (narrow it to busy
+  times, or close it) — in Settings, without affecting what was done before (Art. 7(3)).
 
 Most of these you can exercise directly in the app — everything you entered is visible and
 editable, and deletion is one screen away. For anything else, write to

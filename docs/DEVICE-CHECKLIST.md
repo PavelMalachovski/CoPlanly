@@ -3320,7 +3320,8 @@ is the owner, Bob the viewer; both phones paired, pushes on. A debug build has
       "Calendar request" opens the answer sheet with Everything, Busy times only and No. No pop-up
       and no chat card appear. With Alice's second family on screen, the switcher's dot says a
       calendar request waits in the other family. Alice picks **Busy times only**: Bob is told
-      "Alice shares their busy times with you, without event names", and his row reads "Busy times".
+      "Alice shares their busy times with you, without event names", and his row reads "Busy times
+      only".
 - [ ] **Busy times as drawn** (2P). Alice creates a private event tomorrow 14:00–16:00 titled
       "Doctor". Within a sync (pull to refresh on Alice's phone, then on Bob's): Bob's Day view shows
       a neutral dashed block at the day's trailing edge reading "Busy", Week view a narrow strip, and

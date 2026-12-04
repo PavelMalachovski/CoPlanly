@@ -608,7 +608,9 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
     my consent (`professional_grants`, one query keyed by that family: `familyParents
     array-contains` me and `familyId ==`, with its composite index) or plan answers awaiting me
     (`parenting_plans/{id}`, by id) — `SUPPORT`, `PROFESSIONAL`, `PLAN`, through
-    `AgreementSignalSources`. Since phase 3a it also reads each other family's
+    `AgreementSignalSources`, and since December 2026 a request to see my calendar
+    (`calendar_shares/{id}`, by id; `CALENDAR_SHARE`, item 53). Since phase 3a it also
+    reads each other family's
     request clocks (item 42), so a request past its deadline — no answer, or waiting on the
     proposer's last chance — lights nothing; until they answer, or when they cannot be read, the
     dot is what it was before clocks. Only the selected family is mirrored, so no
@@ -5179,7 +5181,9 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       `MiniMonth`; the event form says so while the event would wait (`descriptionReachesCoParent`,
       which states `EventAcceptanceTransition.required`'s rule).
 
-    - **Three agreements wait beside the requests** (board SW-7, 28 October 2026; spec
+    - **Three agreements wait beside the requests, and a fourth since December 2026** (board SW-7,
+      28 October 2026; the fourth, the co-parent's request to see this parent's calendar, is
+      `Waiting.calendarShare`, item 53; spec
       `docs/superpowers/specs/2026-10-28-day-swap-ux-and-requests-design.md`, PR 2): the co-parent's
       child support proposal, a professional's access waiting for this parent's consent, and the
       parenting plan questions the co-parent answered that this parent has neither answered nor
