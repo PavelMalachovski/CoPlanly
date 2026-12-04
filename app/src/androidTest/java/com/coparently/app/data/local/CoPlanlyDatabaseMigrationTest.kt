@@ -1292,10 +1292,12 @@ class CoPlanlyDatabaseMigrationTest {
         db.execSQL(
             """
             INSERT INTO events (id, title, startDateTime, eventType, parentOwner, isRecurring,
-                                createdAt, updatedAt, syncedToFirestore, sharedWithJson,
-                                permissions, isPrivate, acceptance, isImportant, forMembersJson)
+                                createdAt, updatedAt, updatedAtMillis, syncedToFirestore,
+                                sharedWithJson, permissions, isPrivate, acceptance, isImportant,
+                                forMembersJson)
             VALUES ('g1', 'Dentist', '2026-08-02T15:00:00', 'google', 'mom', 0,
-                    '2026-08-01T09:00:00', '2026-08-01T09:00:00', 0, '[]', 'read_write', 1,
+                    '2026-08-01T09:00:00', '2026-08-01T09:00:00', 1785574800000, 0, '[]',
+                    'read_write', 1,
                     'NOT_REQUIRED', 0, '[]')
             """.trimIndent()
         )
