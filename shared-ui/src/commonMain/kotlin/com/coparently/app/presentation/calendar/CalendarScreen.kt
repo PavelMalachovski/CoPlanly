@@ -80,11 +80,13 @@ import com.coparently.app.presentation.calendar.components.SwapSheetOffer
 import com.coparently.app.presentation.changerequests.RequestsState
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
+import com.coparently.app.presentation.common.CoParentHeaderViewModel
 import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
 import com.coparently.app.presentation.common.LocalDatePickerDialog
 import com.coparently.app.presentation.common.ScreenBackStep
 import com.coparently.app.presentation.common.UiText
 import com.coparently.app.presentation.common.asString
+import com.coparently.app.presentation.common.rememberCoParentAvatar
 import com.coparently.app.presentation.common.rememberParentNames
 import com.coparently.app.presentation.common.rememberToday
 import com.coparently.app.presentation.common.rememberUiTextResolver
@@ -215,7 +217,8 @@ fun CalendarScreen(
     eventViewModel: EventViewModel = koinViewModel(),
     calendarViewModel: CalendarViewModel = koinViewModel(),
     changeRequestViewModel: com.coparently.app.presentation.changerequests.ChangeRequestViewModel = koinViewModel(),
-    syncRequester: SyncRequester = koinInject()
+    syncRequester: SyncRequester = koinInject(),
+    coParentHeader: CoParentHeaderViewModel = koinViewModel()
 ) {
     val dims = dimensions()
     val haptic = LocalHapticFeedback.current
@@ -231,6 +234,9 @@ fun CalendarScreen(
     // Not `remember { LocalDate.now() }`: that captures the date at first composition and
     // never revisits it, so an app left open overnight goes on highlighting yesterday.
     val today by rememberToday()
+    // The co-parent who shares their calendar: first among the header's avatars, the toggle of their
+    // calendar, and a long press takes them out of the header (Home's twin, a picture there).
+    val coParentAvatar = rememberCoParentAvatar(toggles = true, viewModel = coParentHeader)
 
     // What the screen says it is showing: the header title, and the day DAY/WEEK render.
     val anchorDate = CalendarSelection.anchorDate(viewMode, displayedMonth, selectedDate, today)
@@ -688,7 +694,9 @@ fun CalendarScreen(
                             // The member filter (FAM-3): the avatars stand for the strip that sat over
                             // the grid, and appear at two members as it did.
                             members = familyMembers,
-                            selectedMembers = activeMemberFilter
+                            selectedMembers = activeMemberFilter,
+                            // The co-parent who shares their calendar, its toggle, first among them.
+                            coParent = coParentAvatar
                         ),
                         swapMonth = displayedMonth.takeIf { swapHeaderShown },
                         backStep = returnToMonth.takeIf { viewMode == CalendarViewMode.DAY && dayOpenedFromMonth }

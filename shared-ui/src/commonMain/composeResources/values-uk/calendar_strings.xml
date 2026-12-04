@@ -123,4 +123,9 @@
     <string name="calendar_legend_no_schedule">Дні розфарбуються, щойно буде налаштовано графік проживання.</string>
     <string name="calendar_filters_hiding">Деякі події приховано</string>
     <string name="calendar_filter_member_toggle">Показати для: %1$s</string>
+    <string name="coparent_calendar_toggle">Календар: %1$s</string>
+    <string name="coparent_calendar_remove_title">Прибрати з верхньої панелі: %1$s?</string>
+    <string name="coparent_calendar_remove_body">Повернути можна в налаштуваннях.</string>
+    <string name="coparent_calendar_remove_confirm">Прибрати</string>
+    <string name="coparent_calendar_remove_action">Прибрати з верхньої панелі</string>
 </resources>

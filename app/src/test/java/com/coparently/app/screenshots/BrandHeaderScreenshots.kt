@@ -40,6 +40,28 @@ class BrandHeaderScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(vari
         }
     }
 
+    /**
+     * Home's brand row with the co-parent who shares their calendar first, a picture here: with
+     * two children, then with three and a pet, which fold into "+n" one slot sooner.
+     */
+    @Test
+    fun brandHeaderWithCoParent() {
+        snap("common_brand_header_coparent") {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                BrandHeader(
+                    members = MEMBERS.take(2),
+                    onSettingsClick = {},
+                    coParent = coParentAvatar(layerOn = true, toggles = false)
+                )
+                BrandHeader(
+                    members = MEMBERS,
+                    onSettingsClick = {},
+                    coParent = coParentAvatar(layerOn = true, toggles = false)
+                )
+            }
+        }
+    }
+
     /** Home's first rows as they stand together: the brand row, then "Together, for" and the names. */
     @Test
     fun homeHeader() {

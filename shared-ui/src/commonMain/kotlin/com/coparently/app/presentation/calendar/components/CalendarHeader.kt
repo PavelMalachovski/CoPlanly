@@ -29,6 +29,7 @@ import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.domain.family.names
 import com.coparently.app.presentation.common.AppHeaderRow
 import com.coparently.app.presentation.common.AppIcon
+import com.coparently.app.presentation.common.CoParentAvatar
 import com.coparently.app.presentation.common.FamilyAvatarsAndGear
 import com.coparently.app.presentation.common.FamilyMember
 import com.coparently.app.presentation.common.MemberFilter
@@ -84,7 +85,8 @@ fun CalendarHeader(state: CalendarHeaderState, actions: CalendarHeaderActions) {
             FamilyAvatarsAndGear(
                 members = state.members,
                 onSettings = actions.onSettings,
-                filter = MemberFilter(selected = state.selectedMembers, onToggle = actions.onToggleMember)
+                filter = MemberFilter(selected = state.selectedMembers, onToggle = actions.onToggleMember),
+                coParent = state.coParent
             )
         }
     )
@@ -97,11 +99,14 @@ fun CalendarHeader(state: CalendarHeaderState, actions: CalendarHeaderActions) {
  *   selected day in Week and Day view
  * @property members Everyone the family cares for, the member filter's avatars; drawn from two on
  * @property selectedMembers The members the grid is narrowed to; none means everyone
+ * @property coParent The co-parent whose calendar this parent sees, first among the avatars as the
+ *   toggle of their calendar, or null to draw none
  */
 data class CalendarHeaderState(
     val month: LocalDate,
     val members: List<FamilyMember>,
-    val selectedMembers: List<FamilyMemberRef>
+    val selectedMembers: List<FamilyMemberRef>,
+    val coParent: CoParentAvatar? = null
 )
 
 /**

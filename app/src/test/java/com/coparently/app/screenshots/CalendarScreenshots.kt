@@ -90,6 +90,35 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
     }
 
     /**
+     * The header with the co-parent who shares their calendar first among the avatars: once with
+     * their calendar shown (ringed in `primary`), once hidden, then with three children, which take
+     * the one slot left to them and the scroll.
+     */
+    @Test
+    fun headerWithCoParent() = snap("calendar_header_coparent") {
+        val members = HEADER_CHILDREN.map { FamilyMember(FamilyMemberRef.Child(it.id), it.childName, it) }
+        val more = members + FamilyMember(FamilyMemberRef.Child("Eva"), "Eva")
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            listOf(true to members, false to members, true to more).forEach { (on, shown) ->
+                CalendarHeader(
+                    state = CalendarHeaderState(
+                        month = ScreenshotFixtures.MONTH.atDay(1).toKotlinLocalDate(),
+                        members = shown,
+                        selectedMembers = emptyList(),
+                        coParent = coParentAvatar(layerOn = on, toggles = true)
+                    ),
+                    actions = CalendarHeaderActions(
+                        onJumpToDate = {},
+                        onLegend = {},
+                        onToggleMember = {},
+                        onSettings = {}
+                    )
+                )
+            }
+        }
+    }
+
+    /**
      * The grid in its white card: the view's button with the filters' funnel (its dot on), Today,
      * "⇄" and "+", then the month.
      */

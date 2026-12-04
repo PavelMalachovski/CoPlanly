@@ -18,6 +18,7 @@ import com.coparently.app.presentation.chat.DictationViewModel
 import com.coparently.app.presentation.chat.ReplySuggestionViewModel
 import com.coparently.app.presentation.childinfo.ChildInfoViewModel
 import com.coparently.app.presentation.common.CoParentCalendarSource
+import com.coparently.app.presentation.common.CoParentHeaderViewModel
 import com.coparently.app.presentation.common.ConnectivityViewModel
 import com.coparently.app.presentation.common.FamilyKindSource
 import com.coparently.app.presentation.common.FamilyMembersSource
@@ -89,7 +90,8 @@ import org.koin.dsl.module
  * `single` each, as in the app's `presentationModule` they came from: [ParentsSource] and
  * [FamilyKindSource] share one upstream across every screen, which is the point of them. Beside
  * them, the ViewModels the whole tree shares from the activity's level: the offline banner's, the
- * family switcher's, the family view's and the parent palette's. [CoParentCalendarSource] is a
+ * family switcher's, the family view's and the parent palette's, and the header's co-parent
+ * ([CoParentHeaderViewModel]), which Home and the Calendar each hold. [CoParentCalendarSource] is a
  * `single` for the same reason as [ParentsSource]: one set of listeners for every screen.
  */
 val commonUiModule: Module = module {
@@ -99,6 +101,7 @@ val commonUiModule: Module = module {
     // default (`FamilySlotsSource.None`), which only a test relies on.
     single { ParentsSource(get(), get(), get()) }
     singleOf(::CoParentCalendarSource)
+    viewModelOf(::CoParentHeaderViewModel)
     viewModelOf(::ConnectivityViewModel)
     viewModelOf(::FamilySwitcherViewModel)
     viewModelOf(::FamilyViewViewModel)
