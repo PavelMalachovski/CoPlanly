@@ -107,11 +107,7 @@ class CalendarSyncRepository(
             emit(SyncResult.Progress(SyncStage.FOUND, found = imported.events.size))
 
             val eventsToInsert = imported.events.map { it.toEventEntity(ownerSlot, ownerUid, ownerFamilyId) }
-            val rows = rowsToWrite(eventsToInsert)
-            if (rows.isNotEmpty()) {
-                eventDao.insertEvents(rows)
-            }
-            requestAvailabilityRefresh()
+            storeImport(eventsToInsert)
 
             // Says which window was read and whether anything was left behind. "Synced N events"
             // on its own is what a truncated import used to say too, which is how a half-finished
@@ -163,6 +159,25 @@ class CalendarSyncRepository(
     }
 
     /**
+     * Writes what [imported] changes ([rowsToWrite]) to Room, then asks for the owner's calendar
+     * share to be published again: only once the rows are written, and only for an import that got
+     * this far, so never for a failed one.
+     */
+    private suspend fun storeImport(imported: List<EventEntity>) {
+        val rows = rowsToWrite(imported)
+        if (rows.isNotEmpty()) {
+            eventDao.insertEvents(rows)
+        }
+        requestAvailabilityRefresh()
+    }
+
+    /** Asks for the calendar share's publish; a refresh never fails the import. */
+    private fun requestAvailabilityRefresh() {
+        runCatching { availabilityRefresh.requestRefresh() }
+            .onFailure { logger.w("CalendarSync", "The calendar share's refresh could not be asked for", it) }
+    }
+
+    /**
      * What an import writes: a new event as imported, and an event this phone already holds with
      * only what Google owns brought up to date — or nothing, when Google changed none of it.
      *
@@ -172,12 +187,6 @@ class CalendarSyncRepository(
      * deletion waited to be sent (isolation audit, October 2026). The row's family, privacy,
      * audience, synced flag, tombstone and everything the parent set in the app are kept.
      */
-    /** Asks for the calendar share's publish; a refresh never fails the import. */
-    private fun requestAvailabilityRefresh() {
-        runCatching { availabilityRefresh.requestRefresh() }
-            .onFailure { logger.w("CalendarSync", "The calendar share's refresh could not be asked for", it) }
-    }
-
     private suspend fun rowsToWrite(imported: List<EventEntity>): List<EventEntity> =
         imported.mapNotNull { row ->
             val existing = eventDao.getEventById(row.id) ?: return@mapNotNull row

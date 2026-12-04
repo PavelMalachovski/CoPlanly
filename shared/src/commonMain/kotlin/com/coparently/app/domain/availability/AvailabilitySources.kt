@@ -61,9 +61,15 @@ object AvailabilitySources {
             .sortedWith(compareBy({ it.startMillis }, { it.endMillis }))
 
     private fun AvailabilityCandidate.counts(scope: AvailabilityScope): Boolean {
-        if (deleted || !visible || googleFree || eventType == SCHOOL) return false
+        if (isGone || isNeverBusy) return false
         return if (isPrivate) isOwnPrivate(scope) else isOtherFamilyCommitment(scope)
     }
+
+    /** A tombstone, or an event waiting for an answer or declined. */
+    private val AvailabilityCandidate.isGone: Boolean get() = deleted || !visible
+
+    /** A Google import marked free, or school hours: never busy, on any path. */
+    private val AvailabilityCandidate.isNeverBusy: Boolean get() = googleFree || eventType == SCHOOL
 
     private fun AvailabilityCandidate.isOwnPrivate(scope: AvailabilityScope): Boolean {
         if (createdByUid != scope.ownerUid) return false
