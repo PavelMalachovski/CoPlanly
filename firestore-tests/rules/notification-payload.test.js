@@ -206,6 +206,38 @@ describe('SEC-3: notification payloads', () => {
     });
   });
 
+  describe('a calendar share\'s two pushes (4 December 2026)', () => {
+    // A parent asking to see the co-parent's calendar, and the co-parent's answer, are queued by
+    // the asking and the answering phone. The answer names its mode in `shareMode` ("busy" or
+    // "titles", or nothing for a "No"), bounded like every key a client writes; never a title.
+    it('a calendar share push is a client type with a bounded shareMode', async () => {
+      const db = env.authenticatedContext(ALICE).firestore();
+      await assertSucceeds(db.collection('notification_queue').add(queued({
+        type: 'calendar_share_requested',
+        actorName: 'Alice',
+        familyId: 'alice-uid__bob-uid',
+      })));
+      await assertSucceeds(db.collection('notification_queue').add(queued({
+        type: 'calendar_share_answered',
+        actorName: 'Alice',
+        shareMode: 'titles',
+        familyId: 'alice-uid__bob-uid',
+      })));
+      await assertSucceeds(db.collection('notification_queue').add(queued({
+        type: 'calendar_share_answered',
+        shareMode: '',
+      })));
+      await assertFails(db.collection('notification_queue').add(queued({
+        type: 'calendar_share_answered',
+        shareMode: 'x'.repeat(11),
+      })));
+      await assertFails(db.collection('notification_queue').add(queued({
+        type: 'calendar_share_answered',
+        shareMode: 7,
+      })));
+    });
+  });
+
   describe('what a client may claim to be', () => {
     it('refuses a forged pairing notification', async () => {
       // Only `acceptPairingInvitation` produces this, and it writes as admin.
