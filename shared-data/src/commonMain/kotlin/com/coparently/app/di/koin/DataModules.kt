@@ -4,6 +4,7 @@ import com.coparently.app.data.ai.AiConsentManager
 import com.coparently.app.data.availability.AvailabilityFlags
 import com.coparently.app.data.availability.AvailabilityPublisher
 import com.coparently.app.data.availability.AvailabilityRefresh
+import com.coparently.app.data.availability.AvailabilitySource
 import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.availability.DebouncedAvailabilityRefresh
 import com.coparently.app.data.billing.BillingRepository
@@ -491,10 +492,12 @@ val billingDataModule: Module = module {
 
 /**
  * A co-parent's calendar shared by consent (design 2026-12-04): the share, asked for, answered,
- * narrowed and closed, and the owner's layer published. [AvailabilityFlags] is the platform's.
+ * narrowed and closed, the owner's layer published, and the viewer's listeners on both
+ * ([AvailabilitySource]). [AvailabilityFlags] is the platform's.
  */
 val availabilityDataModule: Module = module {
     singleOf(::CalendarShareStore)
+    singleOf(::AvailabilitySource)
     // The system clock and the phone's zone, read at each publish (the parameters' defaults).
     single { AvailabilityPublisher(get(), get(), get(), get(), get(), get()) }
     // Debounced, off the caller, in a scope of its own for the process; the publisher is resolved at
