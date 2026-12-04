@@ -423,10 +423,18 @@ object EmulatorEnvironment {
      * moment it is given, and exports it **only** under the Functions and Firestore emulators: a
      * deploy never sees it. Called over the callable protocol, signed in as nobody.
      */
-    fun sweepRequestClocks(atMillis: Long) {
-        val url = URL(
-            "http://${requireHost()}:$FUNCTIONS_PORT/$PROJECT_ID/$FUNCTIONS_REGION/sweepRequestClocksOnEmulator"
-        )
+    fun sweepRequestClocks(atMillis: Long) = runEmulatorSweep("sweepRequestClocksOnEmulator", atMillis)
+
+    /**
+     * Runs the trial notices' daily sweep once on the Functions emulator, as if at [atMillis]
+     * (MON-11, design 2026-12-04): `sweepTrialNoticesOnEmulator`, exported like
+     * [sweepRequestClocks]'s callable only under the emulators.
+     */
+    fun sweepTrialNotices(atMillis: Long) = runEmulatorSweep("sweepTrialNoticesOnEmulator", atMillis)
+
+    /** Calls the emulator-only callable [function] with `{atMillis}`, signed in as nobody. */
+    private fun runEmulatorSweep(function: String, atMillis: Long) {
+        val url = URL("http://${requireHost()}:$FUNCTIONS_PORT/$PROJECT_ID/$FUNCTIONS_REGION/$function")
         val body = JSONObject().put("data", JSONObject().put("atMillis", atMillis))
         val connection = url.openConnection() as HttpURLConnection
         try {
@@ -437,7 +445,7 @@ object EmulatorEnvironment {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
             check(connection.responseCode == HTTP_OK) {
-                "Functions emulator answered ${connection.responseCode} for the request clock sweep"
+                "Functions emulator answered ${connection.responseCode} for $function"
             }
         } finally {
             connection.disconnect()

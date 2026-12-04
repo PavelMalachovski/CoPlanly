@@ -308,6 +308,11 @@ changing shared records needs a subscription (the terms, §3a). For this we keep
   Play also receives a one-way fingerprint (SHA-256) of your account identifier with the purchase,
   so a restored purchase can be matched to you; never your name or address.
 
+Three days before the free period ends, and on its last day, our server sends both parents a
+notification that says so (unless the family already has a subscription or free access). It names
+nobody, is sent only if you have notifications switched on, and the record notes that it was sent so
+it is never sent twice.
+
 We process both to perform the contract you made by subscribing, and to give the family the access
 it paid for (Art. 6(1)(b)). **Google Play takes the payment**, as a controller in its own right
 under its own terms and privacy policy: we never see your card or bank details.

@@ -456,6 +456,18 @@
       ],
       "checklist": ["5.10"]
     },
+    "trial_ending_soon": {
+      "e2e": [
+        "FamilyBillingTest#bothParentsAreToldBeforeTheTrialEnds"
+      ],
+      "checklist": ["3.50"]
+    },
+    "trial_ends_today": {
+      "e2e": [
+        "FamilyBillingTest#bothParentsAreToldBeforeTheTrialEnds"
+      ],
+      "checklist": ["3.50"]
+    },
     "request_reminder": {
       "e2e": [
         "TwoParentServerClocksTest#theAnsweringParentIsRemindedByTheServer"
@@ -514,6 +526,11 @@
       "e2e": [
         "TwoParentServerClocksTest",
         "TwoParentRequestDeadlinesTest#aSwapWithADeadlineIsDeliveredOpenedGivenALastChanceAndAnswered"
+      ]
+    },
+    "sweepTrialNoticesOnEmulator": {
+      "e2e": [
+        "FamilyBillingTest#bothParentsAreToldBeforeTheTrialEnds"
       ]
     },
     "backfillRequestClockSchedule": {
