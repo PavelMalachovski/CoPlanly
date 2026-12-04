@@ -83,6 +83,7 @@ import com.coparently.app.domain.holidays.HolidayCountry
 import com.coparently.app.domain.money.SupportedCurrency
 import com.coparently.app.domain.telemetry.TelemetryConsent
 import com.coparently.app.presentation.ai.AiConsentSettingsEntry
+import com.coparently.app.presentation.availability.CalendarSharingSettings
 import com.coparently.app.presentation.chat.SendHold
 import com.coparently.app.presentation.common.AdaptiveOptionRow
 import com.coparently.app.presentation.common.AdaptiveSwitch
@@ -592,6 +593,15 @@ fun SettingsScreen(
                         )
                     }
                 }
+                // Calendars (design 2026-12-04): the co-parent's calendar and this parent's own, a
+                // labelled run of its own inside Sync, beside Google Calendar's row, which is what
+                // fills this parent's calendar. Draws nothing while sharing is off or the family on
+                // screen has no co-parent.
+                CalendarSharingSettings(
+                    parentNames = rememberParentNames(parents),
+                    snackbarHostState = snackbarHostState,
+                    modifier = Modifier.padding(top = Spacing.L)
+                )
             }
 
             // ── APP ────────────────────────────────────────────────────────────

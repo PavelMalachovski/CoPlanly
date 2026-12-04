@@ -6,8 +6,12 @@ import com.coparently.app.data.remote.firebase.FirestoreFamilySettingsDataSource
 import com.coparently.app.data.remote.firebase.FirestoreMessageDataSource
 import com.coparently.app.data.remote.firebase.FirestoreParentingPlanDataSource
 import com.coparently.app.data.requests.RequestClocks
+import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.support.SupportAgreementStore
 import com.coparently.app.data.support.SupportRead
+import com.coparently.app.domain.availability.CalendarShare
+import com.coparently.app.domain.availability.ShareStatus
 import com.coparently.app.domain.changerequests.ClocksAt
 import com.coparently.app.domain.changerequests.RequestDeadline
 import com.coparently.app.domain.changerequests.RequestDeadlineId
@@ -75,6 +79,7 @@ class OtherFamiliesSignalsTest {
     private val supportStore = mockk<SupportAgreementStore>()
     private val professionals = mockk<ProfessionalRepository>()
     private val plans = mockk<FirestoreParentingPlanDataSource>()
+    private val shares = mockk<CalendarShareStore>()
 
     private fun source() = OtherFamiliesSignals(
         userRepository,
@@ -84,7 +89,13 @@ class OtherFamiliesSignalsTest {
         custodySource,
         clocks,
         settingsSource,
-        AgreementSignalSources(supportStore, professionals, plans)
+        AgreementSignalSources(
+            supportStore,
+            professionals,
+            plans,
+            shares,
+            AvailabilityFlags(sharing = true, google = false)
+        )
     )
 
     private fun given(
@@ -104,6 +115,7 @@ class OtherFamiliesSignalsTest {
         every { supportStore.observe(any()) } returns flowOf(SupportRead.None)
         every { professionals.observeFamilyGrants(any()) } returns flowOf(emptyList())
         every { plans.observePlan(any()) } returns flowOf(emptyMap())
+        every { shares.observe(any(), any()) } returns flowOf(null)
     }
 
     // ---- the pure rules ---------------------------------------------------------------
@@ -176,6 +188,7 @@ class OtherFamiliesSignalsTest {
         verify(exactly = 0) { supportStore.observe(any()) }
         verify(exactly = 0) { professionals.observeFamilyGrants(any()) }
         verify(exactly = 0) { plans.observePlan(any()) }
+        verify(exactly = 0) { shares.observe(any(), any()) }
     }
 
     @Test
@@ -542,6 +555,43 @@ class OtherFamiliesSignalsTest {
         verify { professionals.observeFamilyGrants(CAROL_FAMILY.familyId) }
         verify { plans.observePlan(CAROL_FAMILY.familyId) }
     }
+
+    @Test
+    fun calendarRequestLightsTheDot() = runTest {
+        given()
+        every { shares.observe(CAROL_FAMILY.familyId, ALICE) } returns
+            flowOf(calendarShare(owner = ALICE, viewer = CAROL, ShareStatus.REQUESTED))
+
+        val emissions = source().observeSignals().toList()
+
+        assertEquals(mapOf(CAROL_FAMILY.familyId to setOf(FamilySignal.CALENDAR_SHARE)), emissions.last())
+        verify(exactly = 0) { shares.observe(BOB_FAMILY.familyId, any()) }
+    }
+
+    @Test
+    fun hasCalendarRequest() {
+        assertTrue(
+            OtherFamiliesSignals.hasCalendarRequest(calendarShare(ALICE, CAROL, ShareStatus.REQUESTED), ALICE, CAROL)
+        )
+        assertFalse(
+            OtherFamiliesSignals.hasCalendarRequest(calendarShare(ALICE, CAROL, ShareStatus.GRANTED), ALICE, CAROL)
+        )
+        assertFalse(
+            OtherFamiliesSignals.hasCalendarRequest(calendarShare(CAROL, ALICE, ShareStatus.REQUESTED), ALICE, CAROL)
+        )
+        assertFalse(OtherFamiliesSignals.hasCalendarRequest(null, ALICE, CAROL))
+    }
+
+    private fun calendarShare(owner: String, viewer: String, status: ShareStatus) = CalendarShare(
+        familyId = CAROL_FAMILY.familyId,
+        ownerUid = owner,
+        viewerUid = viewer,
+        status = status,
+        mode = null,
+        titlesConsentVersion = null,
+        requestedAtMillis = 1L,
+        decidedAtMillis = null
+    )
 
     private companion object {
         const val ALICE = "alice-uid"

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_sharing_group">Kalendáře</string>
+    <string name="calendar_sharing_viewer_title">Kalendář: %1$s</string>
+    <string name="calendar_sharing_viewer_none">Není s vámi sdílen</string>
+    <string name="calendar_sharing_ask">Požádat o přístup</string>
+    <string name="calendar_sharing_viewer_asked">Čeká se na odpověď: %1$s</string>
+    <string name="calendar_sharing_withdraw">Stáhnout</string>
+    <string name="calendar_sharing_viewer_declined">Zamítnuto</string>
+    <string name="calendar_sharing_viewer_closed">Přístup uzavřen: %1$s</string>
+    <string name="calendar_sharing_ask_again">Požádat znovu</string>
+    <string name="calendar_sharing_ask_again_from">Znovu požádat můžete od %1$s</string>
+    <string name="calendar_sharing_viewer_unreadable">Teď se nedá načíst</string>
+    <string name="calendar_sharing_layer">Zobrazit v mém kalendáři</string>
+    <string name="calendar_sharing_top_bar">Zobrazit v horní liště</string>
+    <string name="calendar_sharing_stop">Přestat sledovat</string>
+    <string name="calendar_sharing_stop_title">Přestat sledovat tento kalendář?</string>
+    <string name="calendar_sharing_stop_body">Abyste ho znovu viděli, budete muset znovu požádat o přístup.</string>
+    <string name="calendar_sharing_stop_confirm">Přestat</string>
+    <string name="calendar_sharing_owner_title">Sdílení mého kalendáře: %1$s</string>
+    <string name="calendar_sharing_owner_none">Nesdílí se. Druhý rodič může požádat o přístup.</string>
+    <string name="calendar_sharing_owner_requested">%1$s žádá o přístup</string>
+    <string name="calendar_sharing_mode_busy">Jen obsazené časy</string>
+    <string name="calendar_sharing_mode_titles">Vše</string>
+    <string name="calendar_sharing_sheet_request_title">%1$s žádá o nahlédnutí do vašeho kalendáře</string>
+    <string name="calendar_sharing_sheet_everything">Vše: kdy jste obsazeni a názvy vašich událostí.</string>
+    <string name="calendar_sharing_sheet_busy">Jen obsazené časy: kdy jste obsazeni, bez názvů.</string>
+    <string name="calendar_sharing_sheet_google">Patří sem i události importované z Google Kalendáře.</string>
+    <string name="calendar_sharing_sheet_settings">Kdykoli to můžete změnit nebo ukončit v Nastavení.</string>
+    <string name="calendar_sharing_answer_no">Ne</string>
+    <string name="calendar_sharing_close">Ukončit přístup</string>
+    <string name="calendar_sharing_current">Současná volba</string>
+    <string name="calendar_sharing_request_row_title">Žádost o kalendář</string>
+    <string name="calendar_titles_consent_title">Sdílet názvy vašich událostí?</string>
+    <string name="calendar_titles_consent_body">Názvy událostí mohou prozradit vaše zdraví, vztahy nebo jiné lidi. Druhý rodič uvidí název každé sdílené události. Kdykoli se můžete vrátit jen k obsazeným časům.</string>
+    <string name="calendar_titles_consent_agree">Souhlasím</string>
+    <string name="calendar_sharing_failed_request">Žádost se nepodařilo odeslat. Zkuste to znovu.</string>
+    <string name="calendar_sharing_failed_answer">Odpověď se nepodařilo uložit. Zkuste to znovu.</string>
+    <string name="calendar_sharing_failed_change">Přístup se nepodařilo změnit. Zkuste to znovu.</string>
+    <string name="calendar_sharing_failed_consent">Souhlas se nepodařilo zaznamenat. Zkuste to znovu.</string>
+    <string name="calendar_sharing_too_soon">Znovu požádat můžete týden po poslední odpovědi.</string>
+    <string name="family_switcher_calendar_share_other">V jiné rodině čeká žádost o kalendář na vaši odpověď</string>
+    <string name="family_switcher_calendar_share_row">Žádost o kalendář čeká na vaši odpověď</string>
+</resources>

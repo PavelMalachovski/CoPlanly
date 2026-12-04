@@ -36,6 +36,8 @@ import com.coparently.app.data.family.FamilySignal
 import com.coparently.app.presentation.theme.LayoutConstants
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.resources.Res
+import com.coparently.app.resources.family_switcher_calendar_share_other
+import com.coparently.app.resources.family_switcher_calendar_share_row
 import com.coparently.app.resources.family_switcher_plan_other
 import com.coparently.app.resources.family_switcher_plan_row
 import com.coparently.app.resources.family_switcher_professional_other
@@ -246,6 +248,7 @@ private val FamilySignal.otherFamilyText: StringResource
         FamilySignal.SUPPORT -> Res.string.family_switcher_support_other
         FamilySignal.PROFESSIONAL -> Res.string.family_switcher_professional_other
         FamilySignal.PLAN -> Res.string.family_switcher_plan_other
+        FamilySignal.CALENDAR_SHARE -> Res.string.family_switcher_calendar_share_other
     }
 
 /** A dialog row's phrase for one kind; the row already names the family. */
@@ -258,4 +261,5 @@ private val FamilySignal.rowText: StringResource
         FamilySignal.SUPPORT -> Res.string.family_switcher_support_row
         FamilySignal.PROFESSIONAL -> Res.string.family_switcher_professional_row
         FamilySignal.PLAN -> Res.string.family_switcher_plan_row
+        FamilySignal.CALENDAR_SHARE -> Res.string.family_switcher_calendar_share_row
     }

@@ -2,6 +2,7 @@ package com.coparently.app.presentation.changerequests
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.Text
@@ -17,6 +18,8 @@ import com.coparently.app.presentation.professionals.labelRes
 import com.coparently.app.presentation.support.supportAmount
 import com.coparently.app.presentation.support.supportFromMonth
 import com.coparently.app.resources.Res
+import com.coparently.app.resources.calendar_sharing_request_row_title
+import com.coparently.app.resources.calendar_sharing_sheet_request_title
 import com.coparently.app.resources.change_request_withdraw
 import com.coparently.app.resources.parenting_plan_title
 import com.coparently.app.resources.request_plan_answered
@@ -102,6 +105,21 @@ fun PlanRequestRow(questionCount: Int, coParentName: String, onOpen: () -> Unit)
         stringResource(Res.string.parenting_plan_title),
         pluralStringResource(Res.plurals.request_plan_answered, questionCount, coParentName, questionCount),
         Icons.Default.Description,
+        onOpen,
+        onWithdraw = null
+    )
+}
+
+/**
+ * The co-parent's request to see this parent's calendar (design 2026-12-04) as one Requests row:
+ * who asks, opening the answer sheet. It waits on this parent alone, so it carries no Withdraw.
+ */
+@Composable
+fun CalendarShareRequestRow(coParentName: String, onOpen: () -> Unit) {
+    AgreementRow(
+        stringResource(Res.string.calendar_sharing_request_row_title),
+        stringResource(Res.string.calendar_sharing_sheet_request_title, coParentName),
+        Icons.Default.EventBusy,
         onOpen,
         onWithdraw = null
     )

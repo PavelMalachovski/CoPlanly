@@ -411,7 +411,7 @@ class InboxItemsTest {
         is InboxItem.Swap -> timed
         is InboxItem.Request -> timed
         is InboxItem.Header, is InboxItem.History,
-        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan -> null
+        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare -> null
     }
 
     private companion object {

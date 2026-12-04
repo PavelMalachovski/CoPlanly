@@ -1,5 +1,6 @@
 package com.coparently.app.domain.changerequests
 
+import com.coparently.app.domain.availability.CalendarShare
 import com.coparently.app.domain.custody.CustodyProposal
 import com.coparently.app.domain.custody.DayOverride
 import com.coparently.app.domain.custody.DaySwapGroup
@@ -24,6 +25,8 @@ import kotlinx.datetime.LocalDate
  * @property professionals The family's professional grants waiting for a consent, here.
  * @property planQuestions The parenting plan questions waiting on this parent's word; one row,
  *   however many, and only ever on the reader's side.
+ * @property calendarShare The co-parent's request to see this parent's calendar (design
+ *   2026-12-04), waiting on this parent's answer; only ever on the reader's side.
  */
 data class Waiting(
     val proposal: CustodyProposal? = null,
@@ -33,20 +36,21 @@ data class Waiting(
     val changeRequests: List<ChangeRequest> = emptyList(),
     val support: SupportProposal? = null,
     val professionals: List<ProfessionalGrant> = emptyList(),
-    val planQuestions: List<String> = emptyList()
+    val planQuestions: List<String> = emptyList(),
+    val calendarShare: CalendarShare? = null
 ) {
     /**
-     * Everything waiting, both proposals and the three agreements included — the plan as one row:
-     * the number Home's Requests row shows.
+     * Everything waiting, both proposals, the three agreements and a calendar request included —
+     * the plan as one row: the number Home's Requests row shows.
      */
     val count: Int
-        get() = countWithoutProposal + listOfNotNull(proposal, split, support).size +
+        get() = countWithoutProposal + listOfNotNull(proposal, split, support, calendarShare).size +
             professionals.size + (if (planQuestions.isEmpty()) 0 else 1)
 
     /**
-     * Everything but the two proposals and the three agreements: the custody one draws its own
-     * calendar banner, and a split, child support, a professional's access and the plan are not
-     * about the calendar. The number the calendar's banner shows.
+     * Everything but the two proposals, the three agreements and a calendar request: the custody
+     * one draws its own calendar banner, and a split, child support, a professional's access, the
+     * plan and a calendar request are not about the family's calendar. The number the calendar's banner shows.
      */
     val countWithoutProposal: Int get() = events.size + swaps.size + changeRequests.size
 

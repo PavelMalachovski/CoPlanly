@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_sharing_group">Календари</string>
+    <string name="calendar_sharing_viewer_title">Календарь: %1$s</string>
+    <string name="calendar_sharing_viewer_none">Вам не открыт</string>
+    <string name="calendar_sharing_ask">Попросить доступ</string>
+    <string name="calendar_sharing_viewer_asked">Ждём ответа: %1$s</string>
+    <string name="calendar_sharing_withdraw">Отозвать</string>
+    <string name="calendar_sharing_viewer_declined">Отклонено</string>
+    <string name="calendar_sharing_viewer_closed">Доступ закрыт: %1$s</string>
+    <string name="calendar_sharing_ask_again">Попросить снова</string>
+    <string name="calendar_sharing_ask_again_from">Снова попросить можно с %1$s</string>
+    <string name="calendar_sharing_viewer_unreadable">Сейчас не загружается</string>
+    <string name="calendar_sharing_layer">Показывать в моём календаре</string>
+    <string name="calendar_sharing_top_bar">Показывать в верхней панели</string>
+    <string name="calendar_sharing_stop">Перестать смотреть</string>
+    <string name="calendar_sharing_stop_title">Перестать смотреть этот календарь?</string>
+    <string name="calendar_sharing_stop_body">Чтобы снова его видеть, придётся снова попросить доступ.</string>
+    <string name="calendar_sharing_stop_confirm">Перестать</string>
+    <string name="calendar_sharing_owner_title">Доступ к моему календарю: %1$s</string>
+    <string name="calendar_sharing_owner_none">Не открыт. Второй родитель может попросить доступ.</string>
+    <string name="calendar_sharing_owner_requested">%1$s просит доступ</string>
+    <string name="calendar_sharing_mode_busy">Только время занятости</string>
+    <string name="calendar_sharing_mode_titles">Всё</string>
+    <string name="calendar_sharing_sheet_request_title">%1$s просит доступ к вашему календарю</string>
+    <string name="calendar_sharing_sheet_everything">Всё: когда вы заняты и названия ваших событий.</string>
+    <string name="calendar_sharing_sheet_busy">Только время занятости: когда вы заняты, без названий.</string>
+    <string name="calendar_sharing_sheet_google">Учитываются и события, импортированные из Google Календаря.</string>
+    <string name="calendar_sharing_sheet_settings">Изменить или закрыть доступ можно в любой момент в настройках.</string>
+    <string name="calendar_sharing_answer_no">Нет</string>
+    <string name="calendar_sharing_close">Закрыть доступ</string>
+    <string name="calendar_sharing_current">Текущий выбор</string>
+    <string name="calendar_sharing_request_row_title">Запрос календаря</string>
+    <string name="calendar_titles_consent_title">Открыть названия ваших событий?</string>
+    <string name="calendar_titles_consent_body">Названия событий могут раскрыть сведения о вашем здоровье, отношениях или других людях. Второй родитель будет видеть название каждого открытого события. Вернуться к одному времени занятости можно в любой момент.</string>
+    <string name="calendar_titles_consent_agree">Даю согласие</string>
+    <string name="calendar_sharing_failed_request">Не удалось отправить запрос. Попробуйте ещё раз.</string>
+    <string name="calendar_sharing_failed_answer">Не удалось сохранить ответ. Попробуйте ещё раз.</string>
+    <string name="calendar_sharing_failed_change">Не удалось изменить доступ. Попробуйте ещё раз.</string>
+    <string name="calendar_sharing_failed_consent">Не удалось сохранить согласие. Попробуйте ещё раз.</string>
+    <string name="calendar_sharing_too_soon">Снова попросить можно через неделю после последнего ответа.</string>
+    <string name="family_switcher_calendar_share_other">В другой семье запрос календаря ждёт вашего ответа</string>
+    <string name="family_switcher_calendar_share_row">Запрос календаря ждёт вашего ответа</string>
+</resources>

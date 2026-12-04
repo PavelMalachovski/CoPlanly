@@ -1,5 +1,7 @@
 package com.coparently.app.domain.changerequests
 
+import com.coparently.app.domain.availability.CalendarShare
+import com.coparently.app.domain.availability.ShareStatus
 import com.coparently.app.domain.parentingplan.ParentingPlanComparison
 import com.coparently.app.domain.parentingplan.ParentingPlanPair
 import com.coparently.app.domain.professionals.ProfessionalGrant
@@ -15,11 +17,14 @@ import com.coparently.app.domain.support.SupportAgreement
  * @property support `support_agreements/{familyId}`, item 49 of CLAUDE.md.
  * @property professionals The family's `professional_grants`, item 29.
  * @property plan Both halves of `parenting_plans/{familyId}`, item 21.
+ * @property calendarShareRequest `calendar_shares/{familyId}__{me}`: the share of this parent's
+ *   own calendar (design 2026-12-04), whatever its state; only a waiting request is placed.
  */
 data class FamilyAgreements(
     val support: SupportAgreement? = null,
     val professionals: List<ProfessionalGrant> = emptyList(),
-    val plan: ParentingPlanPair? = null
+    val plan: ParentingPlanPair? = null,
+    val calendarShareRequest: CalendarShare? = null
 )
 
 /**
@@ -33,6 +38,9 @@ data class FamilyAgreements(
  *   or expired grant waits on nobody.
  * - **The parenting plan** waits on this parent alone
  *   ([ParentingPlanComparison.questionsAwaitingYou]).
+ * - **A calendar request** (design 2026-12-04) waits on this parent alone: the co-parent asked to
+ *   see this parent's calendar ([ShareStatus.REQUESTED], this parent its owner and the family's
+ *   other parent its viewer). The viewer's own request is not placed: it is answered elsewhere.
  *
  * Only [scope]'s family counts: a document of another family is ignored, never placed.
  *
@@ -52,15 +60,23 @@ fun RequestInbox.withAgreements(scope: RequestScope, agreements: FamilyAgreement
     val plan = agreements.plan
         ?.let { ParentingPlanComparison.questionsAwaitingYou(it.yours, it.theirs) }
         .orEmpty()
+    val calendarShare = agreements.calendarShareRequest?.takeIf { it.asksMeIn(scope) }
     return copy(
         waitingOnMe = waitingOnMe.copy(
             support = support?.takeIf { it.proposedBy != me },
             professionals = grantsOnMe,
-            planQuestions = plan
+            planQuestions = plan,
+            calendarShare = calendarShare
         ),
         waitingOnThem = waitingOnThem.copy(
             support = support?.takeIf { it.proposedBy == me },
             professionals = grantsOnThem
         )
     )
+}
+
+/** Whether this share is [scope]'s co-parent asking to see this parent's calendar, unanswered. */
+private fun CalendarShare.asksMeIn(scope: RequestScope): Boolean {
+    val ofThisFamily = familyId == scope.familyId && ownerUid == scope.myUid
+    return ofThisFamily && viewerUid == scope.coParentUid && status == ShareStatus.REQUESTED
 }

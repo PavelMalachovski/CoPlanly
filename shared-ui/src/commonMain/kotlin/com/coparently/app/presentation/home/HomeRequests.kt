@@ -93,7 +93,7 @@ fun waitingRowAction(item: InboxItem, myUid: String): WaitingRowAction {
             }
         is InboxItem.AwaitingEvent -> if (mine) WaitingRowAction.WITHDRAW else WaitingRowAction.NONE
         is InboxItem.Proposal, is InboxItem.Split -> if (mine) WaitingRowAction.WITHDRAW else WaitingRowAction.DECLINE
-        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan,
+        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare,
         is InboxItem.Header, is InboxItem.History -> WaitingRowAction.NONE
     }
 }
@@ -106,7 +106,7 @@ fun waitingRowAction(item: InboxItem, myUid: String): WaitingRowAction {
 fun hasDetails(item: InboxItem): Boolean = when (item) {
     is InboxItem.Swap, is InboxItem.Request, is InboxItem.AwaitingEvent,
     is InboxItem.Proposal, is InboxItem.Split -> true
-    is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan,
+    is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare,
     is InboxItem.Header, is InboxItem.History -> false
 }
 

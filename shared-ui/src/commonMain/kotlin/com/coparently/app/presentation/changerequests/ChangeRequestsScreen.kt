@@ -48,6 +48,7 @@ import com.coparently.app.domain.expenses.SplitRatioProposal
 import com.coparently.app.domain.model.ChangeRequest
 import com.coparently.app.domain.model.ChangeRequestStatus
 import com.coparently.app.domain.parentingplan.CitationStatus
+import com.coparently.app.presentation.availability.CalendarShareRequestEntry
 import com.coparently.app.presentation.calendar.MiniMonthModel
 import com.coparently.app.presentation.calendar.components.DaySwapSheet
 import com.coparently.app.presentation.calendar.components.SwapSheetActions
@@ -545,7 +546,8 @@ private fun InboxCardContent(item: InboxItem, cards: InboxCards, answers: InboxA
             onCancel = { answers.withdrawRequest(item.request.id) },
             isHighlighted = item.request.id == cards.highlightedRequestId
         )
-        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan -> AgreementItemRow(item, cards, answers)
+        is InboxItem.Support, is InboxItem.Professional, is InboxItem.Plan, is InboxItem.CalendarShare ->
+            AgreementItemRow(item, cards, answers)
         is InboxItem.History -> RequestHistoryGroup(
             entries = item.entries,
             parentNames = cards.parentNames,
@@ -556,7 +558,10 @@ private fun InboxCardContent(item: InboxItem, cards: InboxCards, answers: InboxA
     }
 }
 
-/** Child support, a professional's access or the plan (board SW-7): a compact row opening its screen. */
+/**
+ * Child support, a professional's access or the plan (board SW-7): a compact row opening its screen.
+ * A calendar request's row opens its answer sheet in place.
+ */
 @Composable
 private fun AgreementItemRow(item: InboxItem, cards: InboxCards, answers: InboxAnswers) {
     when (item) {
@@ -578,6 +583,11 @@ private fun AgreementItemRow(item: InboxItem, cards: InboxCards, answers: InboxA
             questionCount = item.questionCount,
             coParentName = cards.parentNames.labelForUid(cards.scope.coParentUid),
             onOpen = { answers.openAgreement(AgreementScreen.PARENTING_PLAN) }
+        )
+        // Answered in place: the row opens the answer sheet over the inbox (design 2026-12-04).
+        is InboxItem.CalendarShare -> CalendarShareRequestEntry(
+            share = item.share,
+            coParentName = cards.parentNames.labelForUid(item.share.viewerUid)
         )
         else -> Unit
     }

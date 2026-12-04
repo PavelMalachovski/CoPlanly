@@ -3,6 +3,7 @@ package com.coparently.app.di.koin
 import com.coparently.app.presentation.ai.AiConsentViewModel
 import com.coparently.app.presentation.auth.AuthErrors
 import com.coparently.app.presentation.auth.AuthViewModel
+import com.coparently.app.presentation.availability.CalendarSharingViewModel
 import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.calendar.CalendarViewModel
 import com.coparently.app.presentation.changerequests.ChangeRequestViewModel
@@ -452,6 +453,15 @@ val billingUiModule: Module = module {
 }
 
 /**
+ * A co-parent's calendar shared by consent (design 2026-12-04): Settings' Calendars group, the
+ * Requests row's answer sheet and the titles consent. Its sources are [commonUiModule]'s
+ * [CoParentCalendarSource] and the data layer's `availabilityDataModule`.
+ */
+val calendarSharingUiModule: Module = module {
+    viewModelOf(::CalendarSharingViewModel)
+}
+
+/**
  * Every module of the UI both apps run, grouped by feature as [dataModules] is. The app's
  * `appModules` includes them, with [platformUiModule]; the iPhone app's will (phase 3). The
  * ViewModels move here group by group (Task 10's slices); a screen still in the app resolves a moved
@@ -491,7 +501,8 @@ val uiModules: List<Module> = listOf(
     exportUiModule,
     schoolUiModule,
     widgetUiModule,
-    billingUiModule
+    billingUiModule,
+    calendarSharingUiModule
 )
 
 /**
