@@ -77,7 +77,7 @@
     <string name="push_channel_schedule_name">Розклад</string>
     <string name="push_channel_schedule_description">Події, запити на зміну, пропозиції графіка проживання та обмін днями</string>
     <string name="push_channel_money_name">Витрати</string>
-    <string name="push_channel_money_description">Пропозиції та домовленості про поділ спільних витрат</string>
+    <string name="push_channel_money_description">Спільні витрати, їх розподіл і підписка родини</string>
     <string name="push_channel_family_name">Родина</string>
     <string name="push_channel_family_description">Звʼязок із другим із батьків, записи про дітей, спільні записи та доступ фахівців</string>
     <string name="push_professional_access_requested_title">Запит доступу фахівця</string>
@@ -129,4 +129,12 @@
     <string name="push_request_deadline_passed_body">У календарі нічого не змінилося. Можна дати більше часу.</string>
     <string name="push_request_no_answer_title">%1$s: немає відповіді</string>
     <string name="push_request_no_answer_body">Запит закрито як «Немає відповіді». У календарі нічого не змінилося.</string>
+
+    <!-- MON-11 (design 2026-12-04): the family's free period ends within three days, or within one.
+         Server-only pushes to both parents; they name nobody. %1$s = when it ends, as a request's
+         deadline is said ("Tue, Oct 13, 10:00"). -->
+    <string name="push_trial_ending_soon_title">Безкоштовний період скоро завершиться</string>
+    <string name="push_trial_ending_soon_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними.</string>
+    <string name="push_trial_ends_today_title">Безкоштовний період завершиться протягом доби</string>
+    <string name="push_trial_ends_today_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними; для створення і змін потрібна підписка.</string>
 </resources>

@@ -5702,6 +5702,20 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       `sweepFamilyBilling`; the phone never decides a purchase is valid. Account deletion deletes the
       families' billing documents and the purchaser's purchase records, and does not cancel a Play
       subscription (the privacy policy says so).
+    - **The end of the trial is pushed twice, by the server, and names nobody** (design
+      `docs/superpowers/specs/2026-12-04-trial-ending-notifications-design.md`). `sweepTrialNotices`
+      (`functions/trial-notices.js`, daily at 08:00 UTC, nothing while billing is off) queues
+      `trial_ending_soon` when at most three days and more than one are left and `trial_ends_today`
+      when at most a day is left, to each parent of a live family still in `trial` who has a push
+      token; each stage once, recorded in `family_billing.trialNotices` (`{soon, today}`, epoch
+      millis) inside the transaction that queues it; a family whose step fails is logged and the
+      sweep goes on. Both types are server-only (item 15's four places), carry `endsAt` (epoch
+      millis as text) which the phone says on its reader's clock as it says `answerBy`, ride the
+      money channel and open `PushDestination.SUBSCRIPTION`. **Never word them as "in 3 days" or
+      "today"**: a daily sweep sends with two to three days left, and the end of a night pairing
+      falls on the next calendar day — the first version said both and was wrong by up to a day.
+      Don't add a name (it would have to be declined in cs, ru and uk), a third reminder, or a push
+      after the lock without an owner decision.
 
 ## Legal and GDPR (September 2026) — keep consistent
 

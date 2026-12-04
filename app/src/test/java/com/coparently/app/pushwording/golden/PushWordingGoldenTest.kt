@@ -3,6 +3,7 @@ package com.coparently.app.pushwording.golden
 import android.content.Context
 import android.content.res.Configuration
 import android.provider.Settings
+import com.coparently.app.R
 import com.coparently.app.data.money.MinorUnits
 import com.coparently.app.data.remote.firebase.PushPayload
 import com.coparently.app.domain.activity.ActivityEntityType
@@ -11,6 +12,7 @@ import com.coparently.app.domain.stickers.StickerKind
 import com.coparently.app.pushwording.PushText
 import com.coparently.app.pushwording.PushWording
 import com.coparently.app.testing.RobolectricTestApplication
+import com.coparently.app.utils.AndroidReaderClock
 import com.coparently.app.utils.pushWording
 import com.coparently.app.utils.reminderWording
 import kotlinx.datetime.TimeZone
@@ -146,6 +148,36 @@ class PushWordingGoldenTest {
             }
             val unreadable = mapOf(PushPayload.ACTOR to "Lana", PushPayload.ANSWER_BY to "soon")
             assertEquals(null, push.compose(PushPayload.REQUEST_REMINDER, unreadable), "$label: unreadable deadline")
+        }
+    }
+
+    @Test
+    fun theTrialNoticesAreTheirOwnStringsInEveryLanguage() {
+        // The trial notices (MON-11, design 2026-12-04) came after the move: their oracle is their
+        // own two strings, read by this phone in its language, with the end said as a request's
+        // deadline is (the same instant, the same clock).
+        forEveryReader { context, label ->
+            val push = context.pushWording()
+            for (millis in DEADLINES) {
+                val data = mapOf(PushPayload.FAMILY_ID to "a__b", PushPayload.ENDS_AT to "$millis")
+                val ends = AndroidReaderClock(context).answerBy(millis)
+                assertEquals(
+                    PushText(
+                        context.getString(R.string.push_trial_ending_soon_title),
+                        context.getString(R.string.push_trial_ending_soon_body, ends)
+                    ),
+                    push.compose(PushPayload.TRIAL_ENDING_SOON, data),
+                    "$label: in a few days, ending $millis"
+                )
+                assertEquals(
+                    PushText(
+                        context.getString(R.string.push_trial_ends_today_title),
+                        context.getString(R.string.push_trial_ends_today_body, ends)
+                    ),
+                    push.compose(PushPayload.TRIAL_ENDS_TODAY, data),
+                    "$label: within a day, ending $millis"
+                )
+            }
         }
     }
 
@@ -460,7 +492,11 @@ class PushWordingGoldenTest {
          * Types worded after the move, which the legacy copy never knew: each has an oracle of its
          * own ([theServersRequestReminderIsWordedAsThePhonesOwn]).
          */
-        val NEWER_THAN_THE_MOVE = setOf(PushPayload.REQUEST_REMINDER)
+        val NEWER_THAN_THE_MOVE = setOf(
+            PushPayload.REQUEST_REMINDER,
+            PushPayload.TRIAL_ENDING_SOON,
+            PushPayload.TRIAL_ENDS_TODAY
+        )
 
         /**
          * In Prague: 13 October 2026 at 10:00 and at 19:00 (a 12-hour clock's PM), and midnight

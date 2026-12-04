@@ -45,7 +45,13 @@ enum class PushDestination(val key: String) {
      * The family's child support screen: a local reminder's tap (25 October 2026). No push type
      * leads here — the agreement's news arrives as chat cards.
      */
-    SUPPORT("support");
+    SUPPORT("support"),
+
+    /**
+     * The family's subscription screen: the trial notices' tap (MON-11, design 2026-12-04), which
+     * says what the family's state is and offers the plans where the phone sells them.
+     */
+    SUBSCRIPTION("subscription");
 
     /** The intent extra, and reading it back. */
     companion object {
@@ -100,6 +106,8 @@ enum class PushDestination(val key: String) {
             PushPayload.EXPENSE_ADDED -> EXPENSES
             PushPayload.PROFESSIONAL_ACCESS_REQUESTED -> PROFESSIONALS
             PushPayload.CALENDAR_FRIEND_ACCEPTED -> FRIENDS
+            PushPayload.TRIAL_ENDING_SOON,
+            PushPayload.TRIAL_ENDS_TODAY -> SUBSCRIPTION
             else -> null
         }
 

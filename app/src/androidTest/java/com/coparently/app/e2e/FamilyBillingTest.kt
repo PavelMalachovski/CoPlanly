@@ -1,11 +1,13 @@
 package com.coparently.app.e2e
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.coparently.app.data.remote.firebase.PushPayload
 import com.coparently.app.domain.billing.EntitlementRule
 import com.coparently.app.domain.family.FamilyKey
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -26,6 +28,9 @@ import org.junit.runner.RunWith
  *   with both parents as members and a trial of exactly fourteen days, not comped and unpaid.
  * - **Both parents read it, by id**, as the rules allow a member.
  * - **A third account reads nothing.**
+ * - **Both parents are told before the trial ends** (design 2026-12-04): the daily sweep queues
+ *   `trial_ending_soon` three days before and `trial_ends_today` on the last day, to each parent
+ *   with a push token, each once.
  *
  * What it cannot: a Play purchase (no emulator for the Play Developer API; billing-play.test.js
  * covers it against a fake) and the paywall as drawn.
@@ -80,6 +85,50 @@ class FamilyBillingTest : TwoParentTest() {
         )
     }
 
+    @Test
+    fun bothParentsAreToldBeforeTheTrialEnds() = runBlocking<Unit> {
+        val ends = (awaitBilling(alice).get("trialEndsAt") as Timestamp).toDate().time
+        // The emulator has no FCM, so each token is written as the push service writes it.
+        for (parent in listOf(alice, bob)) {
+            parent.firestore.collection("users").document(parent.uid)
+                .set(mapOf("fcmToken" to "e2e-token-${parent.name}"), SetOptions.merge()).await()
+        }
+
+        EmulatorEnvironment.step("billing: the daily sweep two days before the end tells both parents")
+        val soonAt = ends - 2 * DAY_MS
+        EmulatorEnvironment.sweepTrialNotices(soonAt)
+        for (parent in listOf(alice, bob)) {
+            val push = EmulatorEnvironment.awaitQueuedPush(parent.uid, PushPayload.TRIAL_ENDING_SOON)
+            assertEquals(familyId, push[PushPayload.FAMILY_ID])
+            assertEquals("$ends", push[PushPayload.ENDS_AT])
+        }
+
+        EmulatorEnvironment.step("billing: a second sweep the same day sends nothing again")
+        EmulatorEnvironment.sweepTrialNotices(soonAt + HOUR_MS)
+        assertEquals(soonAt, trialNotices()?.get("soon"))
+        for (parent in listOf(alice, bob)) {
+            assertEquals(1, pushesOf(parent, PushPayload.TRIAL_ENDING_SOON))
+        }
+
+        EmulatorEnvironment.step("billing: the sweep on the last day tells both parents again")
+        val todayAt = ends - 6 * HOUR_MS
+        EmulatorEnvironment.sweepTrialNotices(todayAt)
+        for (parent in listOf(alice, bob)) {
+            val push = EmulatorEnvironment.awaitQueuedPush(parent.uid, PushPayload.TRIAL_ENDS_TODAY)
+            assertEquals(familyId, push[PushPayload.FAMILY_ID])
+            assertEquals("$ends", push[PushPayload.ENDS_AT])
+        }
+        assertEquals(todayAt, trialNotices()?.get("today"))
+    }
+
+    /** The family's `trialNotices` map, read around the rules. */
+    private fun trialNotices(): Map<*, *>? =
+        EmulatorEnvironment.documentAsAdmin("family_billing/$familyId")?.get("trialNotices") as? Map<*, *>
+
+    /** How many pushes of [type] are queued for [parent]. */
+    private fun pushesOf(parent: EmulatorParent, type: String): Int =
+        parent.queuedFor(parent.uid).count { (it["data"] as? Map<*, *>)?.get("type") == type }
+
     /**
      * The billing document as [reader] reads it from the server, once the trigger has written it.
      * Until then the read is refused (the rule reads `members` from a document that is not there
@@ -99,5 +148,7 @@ class FamilyBillingTest : TwoParentTest() {
 
     private companion object {
         const val POLL_MS = 500L
+        const val HOUR_MS = 60L * 60 * 1000
+        const val DAY_MS = 24 * HOUR_MS
     }
 }

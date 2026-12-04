@@ -97,6 +97,17 @@ class PushRoutingTest {
     }
 
     @Test
+    fun `the trial notices open the subscription screen, on the money channel`() {
+        for (type in listOf(PushPayload.TRIAL_ENDING_SOON, PushPayload.TRIAL_ENDS_TODAY)) {
+            assertEquals(PushDestination.SUBSCRIPTION, PushRouting.destinationOf(type), type)
+            assertEquals(PushChannel.MONEY, PushRouting.channelOf(type), type)
+            assertTrue(type in PushWording.PUSH_TEXT, "$type is worded")
+            assertTrue(type !in PushPayload.CLIENT_TYPES, "no client may queue $type")
+        }
+        assertEquals(PushDestination.SUBSCRIPTION, PushDestination.fromKey("subscription"))
+    }
+
+    @Test
     fun `money, schedule and chat each have their own channel, so one can be muted alone`() {
         assertEquals(PushChannel.CHAT, PushRouting.channelOf(PushPayload.CHAT_MESSAGE))
         val familyTypes = setOf(

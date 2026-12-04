@@ -172,6 +172,32 @@ class PushWordingTest {
     }
 
     @Test
+    fun theTrialNoticesSayWhenTheFreePeriodEndsOnThisPhonesClock() {
+        val data = mapOf("familyId" to "a__b", "endsAt" to "42")
+        assertEquals(
+            PushText("push_trial_ending_soon_title", "push_trial_ending_soon_body(by:42)"),
+            wording.compose("trial_ending_soon", data)
+        )
+        assertEquals(
+            PushText("push_trial_ends_today_title", "push_trial_ends_today_body(by:42)"),
+            wording.compose("trial_ends_today", data)
+        )
+        assertTrue("trial_ending_soon" !in PushWording.ANSWER_BY_TYPES)
+    }
+
+    @Test
+    fun aTrialNoticeWithoutAReadableEndWordsNothing() {
+        for (ends in listOf(null, "", "soon")) {
+            val data = buildMap {
+                put("familyId", "a__b")
+                ends?.let { put("endsAt", it) }
+            }
+            assertNull(wording.compose("trial_ending_soon", data), "$ends")
+            assertNull(wording.compose("trial_ends_today", data), "$ends")
+        }
+    }
+
+    @Test
     fun theServersRequestReminderSaysWhatThePhonesOwnReminderSays() {
         val reminders = ReminderWording(Strings, Clock)
         for (name in listOf("Lana", null, " ")) {

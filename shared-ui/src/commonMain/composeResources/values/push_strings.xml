@@ -83,7 +83,7 @@
     <string name="push_channel_schedule_name">Schedule</string>
     <string name="push_channel_schedule_description">Events, change requests, custody proposals and day swaps</string>
     <string name="push_channel_money_name">Expenses</string>
-    <string name="push_channel_money_description">Proposals and agreements about how shared expenses are split</string>
+    <string name="push_channel_money_description">Shared expenses, how they are split, and the family\u0027s subscription</string>
     <string name="push_channel_family_name">Family</string>
     <string name="push_channel_family_description">Pairing with your co-parent, child records, shared records and professional access</string>
     <string name="push_professional_access_requested_title">Professional access requested</string>
@@ -131,4 +131,12 @@
     <string name="push_request_deadline_passed_body">Nothing has changed in the calendar. You can give more time.</string>
     <string name="push_request_no_answer_title">No answer from %1$s</string>
     <string name="push_request_no_answer_body">The request is closed as “No answer”. Nothing has changed in the calendar.</string>
+
+    <!-- MON-11 (design 2026-12-04): the family's free period ends within three days, or within one.
+         Server-only pushes to both parents; they name nobody. %1$s = when it ends, as a request's
+         deadline is said ("Tue, Oct 13, 10:00"). -->
+    <string name="push_trial_ending_soon_title">Free period ends in a few days</string>
+    <string name="push_trial_ending_soon_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free.</string>
+    <string name="push_trial_ends_today_title">Free period ends within a day</string>
+    <string name="push_trial_ends_today_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free; creating and changing need a subscription.</string>
 </resources>

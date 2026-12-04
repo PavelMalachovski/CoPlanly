@@ -21,6 +21,7 @@ internal object PushFields {
     const val DATES_TO_SENDER = "datesToSender"
     const val CHILD_NAMES = "childNames"
     const val ANSWER_BY = "answerBy"
+    const val ENDS_AT = "endsAt"
     const val AMOUNT = "amount"
     const val SHARE = "share"
     const val CURRENCY = "currency"

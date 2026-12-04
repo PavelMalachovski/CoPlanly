@@ -18,10 +18,26 @@ function fakeDb(collections) {
 
   const docsOf = (name) => (store[name] = store[name] || []);
 
+  // A timestamp's millis: a `Timestamp`, or one a seed's JSON copy turned into
+  // `{_seconds, _nanoseconds}`; null for anything else.
+  const timestampMillis = (v) => {
+    if (!v || typeof v !== 'object') return null;
+    if (typeof v.toMillis === 'function') return v.toMillis();
+    if (typeof v._seconds === 'number') return v._seconds * 1000 + Math.floor((v._nanoseconds || 0) / 1e6);
+    return null;
+  };
+
   const matches = (doc, field, op, value) => {
     const actual = doc[field];
     if (op === '==') return actual === value;
     if (op === 'array-contains') return Array.isArray(actual) && actual.includes(value);
+    // A range over timestamps compares timestamps (the trial notices' query on `trialEndsAt`).
+    const actualTime = timestampMillis(actual);
+    const valueTime = timestampMillis(value);
+    if (valueTime !== null && (op === '>' || op === '<=')) {
+      if (actualTime === null) return false;
+      return op === '>' ? actualTime > valueTime : actualTime <= valueTime;
+    }
     // Ranges match numbers only, as Firestore's do across types: that is what keeps a thread
     // nobody marked out of the retention sweep.
     if (op === '>') return typeof actual === 'number' && actual > value;
