@@ -210,6 +210,22 @@
         "TwoParentPaymentsTest#childSupportIsProposedAcceptedAndPaidMonthByMonth",
         "TwoParentPaymentsTest#aStrangerReadsNeitherPaymentsNorChildSupport"
       ]
+    },
+    "calendar_shares": {
+      "e2e": [
+        "TwoParentAvailabilityTest"
+      ],
+      "checklist": [
+        "3.51"
+      ]
+    },
+    "availability": {
+      "e2e": [
+        "TwoParentAvailabilityTest"
+      ],
+      "checklist": [
+        "3.51"
+      ]
     }
   },
   "storage": {
@@ -480,6 +496,23 @@
       ],
       "checklist": [
         "3.28"
+      ]
+    },
+    "calendar_share_requested": {
+      "e2e": [
+        "TwoParentAvailabilityTest#bobAsksAliceGrantsBusyThenTitlesAndANarrowingIsRefusedUntilRepublished"
+      ],
+      "checklist": [
+        "3.51"
+      ]
+    },
+    "calendar_share_answered": {
+      "e2e": [
+        "TwoParentAvailabilityTest#bobAsksAliceGrantsBusyThenTitlesAndANarrowingIsRefusedUntilRepublished",
+        "TwoParentAvailabilityTest#aNarrowingFromSettingsDeletesTheLayerAndUnpairEndsBothDocuments"
+      ],
+      "checklist": [
+        "3.51"
       ]
     }
   },

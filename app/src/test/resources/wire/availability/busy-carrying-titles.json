@@ -1,0 +1,36 @@
+{
+  "about": "A layer that says busy times yet carries titles, which firestore.rules refuses to write and to read: the viewer's phone does not rely on that and reads no title.",
+  "document": {
+    "busy": [
+      1778580000000,
+      1778583600000
+    ],
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "busy",
+    "ownerUid": "uidA",
+    "titles": [
+      "Physio"
+    ],
+    "updatedAt": {
+      "$timestamp": 1778547600000
+    },
+    "viewerUid": "uidB",
+    "windowFrom": 1778544000000,
+    "windowTo": 1783728000000
+  },
+  "reads": {
+    "intervals": [
+      {
+        "endMillis": 1778583600000,
+        "startMillis": 1778580000000,
+        "title": null
+      }
+    ],
+    "updatedAtMillis": 1778547600000,
+    "windowToMillis": 1783728000000
+  }
+}

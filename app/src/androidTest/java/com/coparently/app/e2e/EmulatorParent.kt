@@ -5,6 +5,10 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.room.Room
 import com.coparently.app.BuildConfig
+import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.AvailabilityPublisher
+import com.coparently.app.data.availability.AvailabilitySource
+import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.chat.ChatAttachmentOutbox
 import com.coparently.app.data.crashlytics.CrashlyticsManager
 import com.coparently.app.data.documents.FamilyDocumentIndex
@@ -431,6 +435,26 @@ class EmulatorParent private constructor(
     )
 
     val guestRepository = GuestRepositoryImpl(documents, authService, pairingFunctions)
+
+    /** A co-parent's calendar share (December 2026): asked for, answered, narrowed and closed. */
+    val calendarShareStore = CalendarShareStore(documents, authService, fcmService)
+
+    /**
+     * The owner's side of a calendar share: her busy time, read from this phone's Room through
+     * [eventRepository], published for each share she granted. Both release flags on, as in a
+     * debug build, but for Google imports, which no emulator run writes.
+     */
+    val availabilityPublisher = AvailabilityPublisher(
+        events = eventRepository,
+        store = calendarShareStore,
+        firestore = documents,
+        users = userRepository,
+        prefs = encryptedPreferences,
+        flags = AvailabilityFlags(sharing = true, google = false)
+    )
+
+    /** The viewer's side: the share and the owner's layer, live, as the calendar reads them. */
+    val availabilitySource = AvailabilitySource(documents, calendarShareStore)
 
     /**
      * The sync `SyncWorker` runs, over this phone's repositories — `performFullSync()` is the one

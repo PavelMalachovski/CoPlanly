@@ -1,0 +1,35 @@
+{
+  "about": "A grant written by a later build that adds a key this build does not know (viewerReminder) and a newer consent version: this build reads what it knows, and its next move writes the unknown key back untouched, as firestore.rules' affectedKeys().hasOnly(...) requires.",
+  "document": {
+    "decidedAt": {
+      "$timestamp": 1778086400000
+    },
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "requestedAt": {
+      "$timestamp": 1778000000000
+    },
+    "status": "granted",
+    "titlesConsentVersion": 2,
+    "viewerReminder": {
+      "everyDays": 7,
+      "lastAtMillis": 1778172800000
+    },
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": 1778086400000,
+    "familyId": "uidA__uidB",
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "requestedAtMillis": 1778000000000,
+    "status": "granted",
+    "titlesConsentVersion": 2,
+    "viewerUid": "uidB"
+  }
+}

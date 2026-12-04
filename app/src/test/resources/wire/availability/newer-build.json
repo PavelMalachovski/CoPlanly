@@ -1,0 +1,40 @@
+{
+  "about": "A layer from a later build that adds keys this build does not know (checkedAt, timeZone): the intervals, titles and times it knows read as before, and the rest is ignored.",
+  "document": {
+    "busy": [
+      1778580000000,
+      1778583600000
+    ],
+    "checkedAt": {
+      "$timestamp": 1778634000000
+    },
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "timeZone": "Europe/Prague",
+    "titles": [
+      "Physio"
+    ],
+    "updatedAt": {
+      "$timestamp": 1778547600000
+    },
+    "viewerUid": "uidB",
+    "windowFrom": 1778544000000,
+    "windowTo": 1783728000000
+  },
+  "reads": {
+    "intervals": [
+      {
+        "endMillis": 1778583600000,
+        "startMillis": 1778580000000,
+        "title": "Physio"
+      }
+    ],
+    "updatedAtMillis": 1778547600000,
+    "windowToMillis": 1783728000000
+  }
+}

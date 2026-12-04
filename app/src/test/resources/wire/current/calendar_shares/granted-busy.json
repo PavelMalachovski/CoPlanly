@@ -1,0 +1,24 @@
+{
+  "about": "The owner's answer \"Busy times only\" as CalendarShareStore.answer writes it, without the server's timestamps.",
+  "document": {
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "busy",
+    "ownerUid": "uidA",
+    "status": "granted",
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": null,
+    "familyId": "uidA__uidB",
+    "mode": "busy",
+    "ownerUid": "uidA",
+    "requestedAtMillis": null,
+    "status": "granted",
+    "titlesConsentVersion": null,
+    "viewerUid": "uidB"
+  }
+}

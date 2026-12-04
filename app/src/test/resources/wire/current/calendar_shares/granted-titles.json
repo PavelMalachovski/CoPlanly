@@ -1,0 +1,25 @@
+{
+  "about": "The owner's answer \"Everything\" with her titles consent, as CalendarShareStore.answer writes it, without the server's timestamps.",
+  "document": {
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "status": "granted",
+    "titlesConsentVersion": 1,
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": null,
+    "familyId": "uidA__uidB",
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "requestedAtMillis": null,
+    "status": "granted",
+    "titlesConsentVersion": 1,
+    "viewerUid": "uidB"
+  }
+}

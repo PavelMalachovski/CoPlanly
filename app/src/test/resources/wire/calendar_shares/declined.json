@@ -1,0 +1,29 @@
+{
+  "about": "The owner's \"No\": asking again after the seven-day hold writes it back with only the status and the request time moved, the decision time kept for the next hold.",
+  "document": {
+    "decidedAt": {
+      "$timestamp": 1778086400000
+    },
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "ownerUid": "uidA",
+    "requestedAt": {
+      "$timestamp": 1778000000000
+    },
+    "status": "declined",
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": 1778086400000,
+    "familyId": "uidA__uidB",
+    "mode": null,
+    "ownerUid": "uidA",
+    "requestedAtMillis": 1778000000000,
+    "status": "declined",
+    "titlesConsentVersion": null,
+    "viewerUid": "uidB"
+  }
+}

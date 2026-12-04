@@ -20,7 +20,9 @@ internal object WireContracts : WireSuite {
         PetWireContract,
         ExpenseWireContract,
         EventVersionWireContract,
-        RequestDeadlineWireContract
+        RequestDeadlineWireContract,
+        CalendarShareWireContract,
+        AvailabilityWireContract
     )
 
     override val complete: Boolean = true

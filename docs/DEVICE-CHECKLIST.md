@@ -3302,3 +3302,9 @@ track (a sideloaded build cannot buy), and `BILLING_ENABLED=true` on the project
 - **If it fails:** `functions/billing.js`, `functions/play-api.js` and the billing functions in
   `functions/index.js`; on the phone `presentation/billing/` and `app/…/presentation/platform/
   AndroidStoreBilling.kt`.
+
+### 3.51 Sharing a co-parent's calendar · 2P
+
+Sharing a co-parent's calendar (`docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`).
+CI runs the asking, the answers, the layer's reads and refusals and the unpair between two parents
+on the emulators (`TwoParentAvailabilityTest`); the checks of what only phones show follow.

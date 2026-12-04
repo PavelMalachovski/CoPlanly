@@ -1,0 +1,24 @@
+{
+  "about": "A layer whose busy list holds texts, not numbers: it is unreadable, and the viewer is shown that rather than a guess.",
+  "document": {
+    "busy": [
+      "1778580000000",
+      "1778583600000"
+    ],
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "busy",
+    "ownerUid": "uidA",
+    "updatedAt": {
+      "$timestamp": 1778547600000
+    },
+    "viewerUid": "uidB",
+    "windowFrom": 1778544000000,
+    "windowTo": 1783728000000
+  },
+  "reads": null,
+  "skipped": "a busy list of anything but whole numbers is unreadable"
+}

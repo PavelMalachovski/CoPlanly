@@ -1,0 +1,44 @@
+{
+  "about": "A layer with titles: each interval with its title, \"\" (another family's event) read as untitled.",
+  "document": {
+    "busy": [
+      1778580000000,
+      1778583600000,
+      1778582700000,
+      1778587200000
+    ],
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "mode": "titles",
+    "ownerUid": "uidA",
+    "titles": [
+      "Physio",
+      ""
+    ],
+    "updatedAt": {
+      "$timestamp": 1778547600000
+    },
+    "viewerUid": "uidB",
+    "windowFrom": 1778544000000,
+    "windowTo": 1783728000000
+  },
+  "reads": {
+    "intervals": [
+      {
+        "endMillis": 1778583600000,
+        "startMillis": 1778580000000,
+        "title": "Physio"
+      },
+      {
+        "endMillis": 1778587200000,
+        "startMillis": 1778582700000,
+        "title": null
+      }
+    ],
+    "updatedAtMillis": 1778547600000,
+    "windowToMillis": 1783728000000
+  }
+}

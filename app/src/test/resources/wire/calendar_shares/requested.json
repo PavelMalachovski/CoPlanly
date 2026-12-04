@@ -1,0 +1,26 @@
+{
+  "about": "A waiting request as the viewer's phone creates it, with the server's requestedAt: the owner's \"No\" writes it back with only the status and the decision time moved.",
+  "document": {
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "ownerUid": "uidA",
+    "requestedAt": {
+      "$timestamp": 1778000000000
+    },
+    "status": "requested",
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": null,
+    "familyId": "uidA__uidB",
+    "mode": null,
+    "ownerUid": "uidA",
+    "requestedAtMillis": 1778000000000,
+    "status": "requested",
+    "titlesConsentVersion": null,
+    "viewerUid": "uidB"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "about": "The owner closing a granted share as CalendarShareStore.close writes it, without the server's timestamps.",
+  "document": {
+    "familyId": "uidA__uidB",
+    "familyParents": [
+      "uidA",
+      "uidB"
+    ],
+    "ownerUid": "uidA",
+    "status": "closed",
+    "viewerUid": "uidB"
+  },
+  "reads": {
+    "decidedAtMillis": null,
+    "familyId": "uidA__uidB",
+    "mode": null,
+    "ownerUid": "uidA",
+    "requestedAtMillis": null,
+    "status": "closed",
+    "titlesConsentVersion": null,
+    "viewerUid": "uidB"
+  }
+}
