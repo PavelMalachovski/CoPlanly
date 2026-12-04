@@ -130,10 +130,11 @@
     <string name="push_request_no_answer_title">%1$s: немає відповіді</string>
     <string name="push_request_no_answer_body">Запит закрито як «Немає відповіді». У календарі нічого не змінилося.</string>
 
-    <!-- MON-11 (design 2026-12-04): the family's free period ends in three days, or today. Server-only
-         pushes to both parents; they name nobody. -->
-    <string name="push_trial_ending_soon_title">Безкоштовний період завершиться через 3 дні</string>
-    <string name="push_trial_ending_soon_body">Безкоштовний період вашої родини завершиться через 3 дні. Перегляд, чат і відповіді залишаться безкоштовними.</string>
-    <string name="push_trial_ends_today_title">Безкоштовний період завершується сьогодні</string>
-    <string name="push_trial_ends_today_body">Безкоштовний період вашої родини завершується сьогодні. Перегляд, чат і відповіді залишаться безкоштовними; для створення і змін потрібна підписка.</string>
+    <!-- MON-11 (design 2026-12-04): the family's free period ends within three days, or within one.
+         Server-only pushes to both parents; they name nobody. %1$s = when it ends, as a request's
+         deadline is said ("Tue, Oct 13, 10:00"). -->
+    <string name="push_trial_ending_soon_title">Безкоштовний період скоро завершиться</string>
+    <string name="push_trial_ending_soon_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними.</string>
+    <string name="push_trial_ends_today_title">Безкоштовний період завершиться протягом доби</string>
+    <string name="push_trial_ends_today_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними; для створення і змін потрібна підписка.</string>
 </resources>

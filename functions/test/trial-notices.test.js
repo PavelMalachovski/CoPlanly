@@ -122,12 +122,13 @@ describe('trial notices: the sweep', () => {
     const out = await notices.sweepTrialNoticesImpl(db, NOW,
         {liveFamily: liveFamilyWith({[ALICE]: 'ta', [BOB]: 'tb'})});
 
-    assert.deepStrictEqual(out, {soon: 1, today: 0, skipped: 0});
+    assert.deepStrictEqual(out, {soon: 1, today: 0, skipped: 0, failed: 0});
     const pushes = queued(db);
     assert.deepStrictEqual(pushes.map((d) => d.id).sort(),
         [`srv_trial_ending_soon_${AB}_${ALICE}`, `srv_trial_ending_soon_${AB}_${BOB}`]);
     pushes.forEach((push) => {
-      assert.deepStrictEqual(push.data, {type: notices.PUSH_SOON, familyId: AB});
+      assert.deepStrictEqual(push.data,
+          {type: notices.PUSH_SOON, familyId: AB, endsAt: String(NOW + 2 * DAY)});
       assert.strictEqual(push.status, 'pending');
       assert.ok([ALICE, BOB].includes(push.targetUserId));
     });
@@ -141,7 +142,7 @@ describe('trial notices: the sweep', () => {
     await notices.sweepTrialNoticesImpl(db, NOW, deps);
     const out = await notices.sweepTrialNoticesImpl(db, NOW + HOUR, deps);
 
-    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 0});
+    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 0, failed: 0});
     assert.strictEqual(queued(db).length, 2);
   });
 
@@ -151,7 +152,7 @@ describe('trial notices: the sweep', () => {
     await notices.sweepTrialNoticesImpl(db, NOW, deps);
     const out = await notices.sweepTrialNoticesImpl(db, NOW + 2 * DAY, deps);
 
-    assert.deepStrictEqual(out, {soon: 0, today: 1, skipped: 0});
+    assert.deepStrictEqual(out, {soon: 0, today: 1, skipped: 0, failed: 0});
     assert.deepStrictEqual(queued(db).filter((d) => d.data.type === notices.PUSH_TODAY)
         .map((d) => d.targetUserId).sort(), [ALICE, BOB]);
     const doc = db._store.family_billing.find((d) => d.id === AB);
@@ -172,9 +173,27 @@ describe('trial notices: the sweep', () => {
     const out = await notices.sweepTrialNoticesImpl(db, NOW,
         {liveFamily: liveFamilyWith({[ALICE]: 'ta', [BOB]: 'tb'}, false)});
 
-    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 1});
+    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 1, failed: 0});
     assert.strictEqual(queued(db).length, 0);
     assert.strictEqual(db._store.family_billing.find((d) => d.id === AB).trialNotices, undefined);
+  });
+
+  it('keeps sweeping when one family fails', async () => {
+    const CD = ['carol', 'dave'].join('__');
+    const db = fakeDb({family_billing: [
+      Object.assign({id: CD}, billingDoc(2 * DAY, {members: ['carol', 'dave']})),
+      Object.assign({id: AB}, billingDoc(2 * DAY)),
+    ]});
+    const live = liveFamilyWith({[ALICE]: 'ta', [BOB]: 'tb'});
+    const out = await notices.sweepTrialNoticesImpl(db, NOW, {
+      liveFamily: async (d, familyId, uid) => {
+        if (familyId === CD) throw new Error('transient');
+        return live(d, familyId, uid);
+      },
+    });
+
+    assert.deepStrictEqual(out, {soon: 1, today: 0, skipped: 0, failed: 1});
+    assert.strictEqual(queued(db).length, 2);
   });
 
   it('pushes nothing to a comped family in the window', async () => {
@@ -182,7 +201,7 @@ describe('trial notices: the sweep', () => {
     const out = await notices.sweepTrialNoticesImpl(db, NOW,
         {liveFamily: liveFamilyWith({[ALICE]: 'ta', [BOB]: 'tb'})});
 
-    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 0});
+    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 0, failed: 0});
     assert.strictEqual(queued(db).length, 0);
   });
 
@@ -191,7 +210,7 @@ describe('trial notices: the sweep', () => {
     const out = await notices.sweepTrialNoticesImpl(db, NOW,
         {liveFamily: liveFamilyWith({[ALICE]: 'ta', [BOB]: 'tb'})});
 
-    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 0});
+    assert.deepStrictEqual(out, {soon: 0, today: 0, skipped: 0, failed: 0});
     assert.strictEqual(queued(db).length, 0);
   });
 });

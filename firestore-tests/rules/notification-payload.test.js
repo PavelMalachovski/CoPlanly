@@ -259,6 +259,19 @@ describe('SEC-3: notification payloads', () => {
       })));
     });
 
+    it('refuses a forged trial notice', async () => {
+      // MON-11 (design 2026-12-04): the server reads the family's billing state before it tells
+      // both parents the free period is ending; a co-parent who could queue it would announce a
+      // lock that is not coming.
+      const db = env.authenticatedContext(ALICE).firestore();
+      for (const type of ['trial_ending_soon', 'trial_ends_today']) {
+        await assertFails(db.collection('notification_queue').add(queued({
+          type: type,
+          endsAt: '1790000000000',
+        })));
+      }
+    });
+
     it('refuses a type nobody defines', async () => {
       const db = env.authenticatedContext(ALICE).firestore();
       await assertFails(db.collection('notification_queue').add(queued({

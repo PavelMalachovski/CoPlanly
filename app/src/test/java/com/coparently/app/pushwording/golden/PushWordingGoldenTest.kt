@@ -12,6 +12,7 @@ import com.coparently.app.domain.stickers.StickerKind
 import com.coparently.app.pushwording.PushText
 import com.coparently.app.pushwording.PushWording
 import com.coparently.app.testing.RobolectricTestApplication
+import com.coparently.app.utils.AndroidReaderClock
 import com.coparently.app.utils.pushWording
 import com.coparently.app.utils.reminderWording
 import kotlinx.datetime.TimeZone
@@ -153,26 +154,30 @@ class PushWordingGoldenTest {
     @Test
     fun theTrialNoticesAreTheirOwnStringsInEveryLanguage() {
         // The trial notices (MON-11, design 2026-12-04) came after the move: their oracle is their
-        // own two strings, read by this phone in its language, with no argument.
+        // own two strings, read by this phone in its language, with the end said as a request's
+        // deadline is (the same instant, the same clock).
         forEveryReader { context, label ->
             val push = context.pushWording()
-            val data = mapOf(PushPayload.FAMILY_ID to "a__b")
-            assertEquals(
-                PushText(
-                    context.getString(R.string.push_trial_ending_soon_title),
-                    context.getString(R.string.push_trial_ending_soon_body)
-                ),
-                push.compose(PushPayload.TRIAL_ENDING_SOON, data),
-                "$label: three days"
-            )
-            assertEquals(
-                PushText(
-                    context.getString(R.string.push_trial_ends_today_title),
-                    context.getString(R.string.push_trial_ends_today_body)
-                ),
-                push.compose(PushPayload.TRIAL_ENDS_TODAY, data),
-                "$label: last day"
-            )
+            for (millis in DEADLINES) {
+                val data = mapOf(PushPayload.FAMILY_ID to "a__b", PushPayload.ENDS_AT to "$millis")
+                val ends = AndroidReaderClock(context).answerBy(millis)
+                assertEquals(
+                    PushText(
+                        context.getString(R.string.push_trial_ending_soon_title),
+                        context.getString(R.string.push_trial_ending_soon_body, ends)
+                    ),
+                    push.compose(PushPayload.TRIAL_ENDING_SOON, data),
+                    "$label: in a few days, ending $millis"
+                )
+                assertEquals(
+                    PushText(
+                        context.getString(R.string.push_trial_ends_today_title),
+                        context.getString(R.string.push_trial_ends_today_body, ends)
+                    ),
+                    push.compose(PushPayload.TRIAL_ENDS_TODAY, data),
+                    "$label: within a day, ending $millis"
+                )
+            }
         }
     }
 

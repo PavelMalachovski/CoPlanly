@@ -109,6 +109,13 @@ object PushPayload {
     const val ANSWER_BY = "answerBy"
 
     /**
+     * When a family's free period ends, as epoch millis in text: carried by [TRIAL_ENDING_SOON] and
+     * [TRIAL_ENDS_TODAY] (server-written only). The receiving phone says it on its reader's clock,
+     * as it says [ANSWER_BY]; a notice without a readable one is not shown.
+     */
+    const val ENDS_AT = "endsAt"
+
+    /**
      * Which kind of request a [REQUEST_REMINDER] is about: `RequestKind.wire` (`swap`, `change`,
      * `event`, `proposal`, `split`). Server-written only (iPhone phase 4 part C). The sentence does
      * not name it; it is there for the tap and for a later wording.
@@ -326,7 +333,8 @@ object PushPayload {
 
     /**
      * Queued by the scheduled `sweepTrialNotices` (MON-11, design 2026-12-04) to **both** parents
-     * of a family in its free period, three days before it ends. Carries [FAMILY_ID]; names nobody;
+     * of a family in its free period, once at most three days are left. Carries [FAMILY_ID] and
+     * [ENDS_AT]; names nobody;
      * the tap opens the subscription screen on that family. Server-only: the server reads the
      * family's billing state, which no client may write.
      */
@@ -334,7 +342,7 @@ object PushPayload {
 
     /**
      * Queued by the scheduled `sweepTrialNotices` to both parents on the free period's last day
-     * (less than a day left). Carries [FAMILY_ID]; the tap opens the subscription screen.
+     * (at most a day left). Carries [FAMILY_ID] and [ENDS_AT]; the tap opens the subscription screen.
      */
     const val TRIAL_ENDS_TODAY = "trial_ends_today"
 

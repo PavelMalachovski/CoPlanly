@@ -75,49 +75,71 @@ function trialNoticeDue(doc, nowMillis) {
  * @param {number} nowMillis The clock.
  * @param {!Object} deps `{liveFamily(db, familyId, uid)}`, which answers the two members and their
  *     profiles for a live family, else null.
- * @return {!Promise<{soon: number, today: number, skipped: number}>} Families told, by stage, and
- *     families skipped as not live.
+ * A family whose check or transaction fails is counted and logged, and the sweep goes on: one
+ * transient error must not cost every later family its only last-day notice.
+ *
+ * @return {!Promise<{soon: number, today: number, skipped: number, failed: number}>} Families told,
+ *     by stage; families skipped as not live; families whose step failed.
  */
 async function sweepTrialNoticesImpl(db, nowMillis, deps) {
-  const out = {soon: 0, today: 0, skipped: 0};
+  const out = {soon: 0, today: 0, skipped: 0, failed: 0};
   const found = await db.collection('family_billing')
       .where('trialEndsAt', '>', Timestamp.fromMillis(nowMillis))
       .where('trialEndsAt', '<=', Timestamp.fromMillis(nowMillis + SOON_WINDOW_MILLIS))
       .get();
 
   for (const snap of found.docs) {
-    const data = snap.data() || {};
-    if (!trialNoticeDue(data, nowMillis)) continue;
-    const members = Array.isArray(data.members) ? data.members : [];
-    if (members.length !== 2) continue;
-    const family = await deps.liveFamily(db, snap.id, members[0]);
-    if (!family) {
-      out.skipped++;
-      continue;
+    try {
+      const outcome = await noticeFamily(db, snap, nowMillis, deps);
+      if (outcome) out[outcome]++;
+    } catch (e) {
+      out.failed++;
+      console.error(`sweepTrialNotices: ${snap.id} failed: ${e && e.message}`);
     }
-
-    const ref = db.collection('family_billing').doc(snap.id);
-    const stage = await db.runTransaction(async (tx) => {
-      const fresh = await tx.get(ref);
-      const due = fresh.exists ? trialNoticeDue(fresh.data(), nowMillis) : null;
-      if (!due) return null;
-      const type = due === 'today' ? PUSH_TODAY : PUSH_SOON;
-      for (const uid of family.members) {
-        const token = (family.profiles[uid] || {}).fcmToken;
-        if (typeof token !== 'string' || !token) continue;
-        tx.set(db.collection('notification_queue').doc(`srv_${type}_${snap.id}_${uid}`), {
-          targetUserId: uid,
-          data: {type, familyId: snap.id},
-          status: 'pending',
-          createdAt: FieldValue.serverTimestamp(),
-        });
-      }
-      tx.update(ref, {[`trialNotices.${due}`]: nowMillis});
-      return due;
-    });
-    if (stage) out[stage]++;
   }
   return out;
+}
+
+/**
+ * One family's step of [sweepTrialNoticesImpl].
+ *
+ * @param {!Object} db Firestore.
+ * @param {!Object} snap The family's billing document, as the query read it.
+ * @param {number} nowMillis The clock.
+ * @param {!Object} deps `{liveFamily}`.
+ * @return {!Promise<?string>} `'soon'` or `'today'` when told, `'skipped'` when not live, else null.
+ */
+async function noticeFamily(db, snap, nowMillis, deps) {
+  const data = snap.data() || {};
+  if (!trialNoticeDue(data, nowMillis)) return null;
+  const members = Array.isArray(data.members) ? data.members : [];
+  if (members.length !== 2) return null;
+  const family = await deps.liveFamily(db, snap.id, members[0]);
+  if (!family) return 'skipped';
+
+  const ref = db.collection('family_billing').doc(snap.id);
+  return db.runTransaction(async (tx) => {
+    const fresh = await tx.get(ref);
+    const freshData = fresh.exists ? fresh.data() : null;
+    const due = freshData ? trialNoticeDue(freshData, nowMillis) : null;
+    if (!due) return null;
+    const type = due === 'today' ? PUSH_TODAY : PUSH_SOON;
+    // The end as an instant (epoch millis as text, like a request's `answerBy`): the phone says it
+    // on its reader's own clock, which the server does not know.
+    const endsAt = String(billing.millisOf(freshData.trialEndsAt));
+    for (const uid of family.members) {
+      const token = (family.profiles[uid] || {}).fcmToken;
+      if (typeof token !== 'string' || !token) continue;
+      tx.set(db.collection('notification_queue').doc(`srv_${type}_${snap.id}_${uid}`), {
+        targetUserId: uid,
+        data: {type, familyId: snap.id, endsAt},
+        status: 'pending',
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    tx.update(ref, {[`trialNotices.${due}`]: nowMillis});
+    return due;
+  });
 }
 
 module.exports = {

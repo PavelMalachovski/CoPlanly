@@ -173,6 +173,11 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
             // The date travels as ISO text; the reader's language says it (D-18). An unreadable
             // one is shown as it came rather than dropped.
             BodyArgs.DATE -> strings.string(spec.body, clock.dayInSentence(data[PushFields.DATE]))
+            // The trial notices say when the free period ends as a deadline is said (weekday, day
+            // and time on this phone's clock); with no readable instant they say nothing, since
+            // "ends in 3 days" from a daily sweep was off by up to a day.
+            BodyArgs.ENDS_AT -> data[PushFields.ENDS_AT]?.toLongOrNull()?.let(clock::answerBy)
+                ?.let { strings.string(spec.body, it) }
             // An unparseable count composes nothing rather than announcing "0 days" — the same
             // rule as an unrecognised type. Only this build's own writer produces it.
             BodyArgs.DAY_COUNT -> data[PushFields.DAY_COUNT]?.toIntOrNull()?.let { count ->
@@ -240,6 +245,9 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
 
         /** A new expense's sentence, which picks its own string. */
         EXPENSE,
+
+        /** When the family's free period ends, from its epoch millis, on this phone's clock. */
+        ENDS_AT,
 
         /** Nothing. */
         NONE
@@ -437,17 +445,18 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
                 "request_notice_reminder_body",
                 BodyArgs.ACTOR_AND_ANSWER_BY
             ),
-            // Server-only (MON-11, design 2026-12-04): the family's free period ends in three days,
-            // or today. They name nobody: a name would have to be declined in cs, ru and uk.
+            // Server-only (MON-11, design 2026-12-04): the family's free period ends within three
+            // days, or within one, said with its end on this phone's clock. They name nobody: a
+            // name would have to be declined in cs, ru and uk.
             "trial_ending_soon" to PushTextSpec(
                 "push_trial_ending_soon_title",
                 "push_trial_ending_soon_body",
-                BodyArgs.NONE
+                BodyArgs.ENDS_AT
             ),
             "trial_ends_today" to PushTextSpec(
                 "push_trial_ends_today_title",
                 "push_trial_ends_today_body",
-                BodyArgs.NONE
+                BodyArgs.ENDS_AT
             ),
             "pairing_accepted" to PushTextSpec(
                 "push_pairing_accepted_title",

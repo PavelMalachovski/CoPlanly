@@ -120,10 +120,11 @@
     <string name="push_request_no_answer_title">Keine Antwort von %1$s</string>
     <string name="push_request_no_answer_body">Die Anfrage ist als „Keine Antwort“ abgeschlossen. Im Kalender hat sich nichts geändert.</string>
 
-    <!-- MON-11 (design 2026-12-04): the family's free period ends in three days, or today. Server-only
-         pushes to both parents; they name nobody. -->
-    <string name="push_trial_ending_soon_title">Kostenloser Zeitraum endet in 3 Tagen</string>
-    <string name="push_trial_ending_soon_body">Der kostenlose Zeitraum Ihrer Familie endet in 3 Tagen. Lesen, der Chat und Antworten bleiben kostenlos.</string>
-    <string name="push_trial_ends_today_title">Kostenloser Zeitraum endet heute</string>
-    <string name="push_trial_ends_today_body">Der kostenlose Zeitraum Ihrer Familie endet heute. Lesen, der Chat und Antworten bleiben kostenlos; Erstellen und Ändern brauchen ein Abo.</string>
+    <!-- MON-11 (design 2026-12-04): the family's free period ends within three days, or within one.
+         Server-only pushes to both parents; they name nobody. %1$s = when it ends, as a request's
+         deadline is said ("Tue, Oct 13, 10:00"). -->
+    <string name="push_trial_ending_soon_title">Kostenloser Zeitraum endet bald</string>
+    <string name="push_trial_ending_soon_body">Der kostenlose Zeitraum Ihrer Familie endet am %1$s. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="push_trial_ends_today_title">Kostenloser Zeitraum endet in weniger als einem Tag</string>
+    <string name="push_trial_ends_today_body">Der kostenlose Zeitraum Ihrer Familie endet am %1$s. Lesen, der Chat und Antworten bleiben kostenlos; Erstellen und Ändern brauchen ein Abo.</string>
 </resources>

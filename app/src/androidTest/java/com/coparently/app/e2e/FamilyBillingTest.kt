@@ -100,6 +100,7 @@ class FamilyBillingTest : TwoParentTest() {
         for (parent in listOf(alice, bob)) {
             val push = EmulatorEnvironment.awaitQueuedPush(parent.uid, PushPayload.TRIAL_ENDING_SOON)
             assertEquals(familyId, push[PushPayload.FAMILY_ID])
+            assertEquals("$ends", push[PushPayload.ENDS_AT])
         }
 
         EmulatorEnvironment.step("billing: a second sweep the same day sends nothing again")
@@ -115,6 +116,7 @@ class FamilyBillingTest : TwoParentTest() {
         for (parent in listOf(alice, bob)) {
             val push = EmulatorEnvironment.awaitQueuedPush(parent.uid, PushPayload.TRIAL_ENDS_TODAY)
             assertEquals(familyId, push[PushPayload.FAMILY_ID])
+            assertEquals("$ends", push[PushPayload.ENDS_AT])
         }
         assertEquals(todayAt, trialNotices()?.get("today"))
     }

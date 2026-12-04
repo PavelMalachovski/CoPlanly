@@ -3275,12 +3275,14 @@ track (a sideloaded build cannot buy), and `BILLING_ENABLED=true` on the project
       the banner (two days ahead) or the "not subscribed" line (past); "+" on the calendar, Add
       expense, a swap and an invitation open the paywall instead; reading, the chat, answering a
       request, a child's card and deleting the account still work.
-- [ ] **The trial notices** (2P, both phones with pushes on). Set `trialEndsAt` to 2.5 days ahead and
-      run `sweepTrialNotices` from the Cloud Scheduler page ("Force run"): each phone shows "Free
-      period ends in 3 days" in its own language, on the Expenses (money) channel; a tap opens
-      Settings → Subscription on that family, from another family too. Force run again: nothing new.
-      Set `trialEndsAt` to 6 hours ahead and force run: "Free period ends today" on both. A comped
-      family gets neither. On an iPhone the banner reads the same, worded by the extension.
+- [ ] **The trial notices** (2P, both phones with pushes on). Set `trialEndsAt` (a Firestore
+      **timestamp**, not a number, or the sweep never finds it) to 2.5 days ahead and run
+      `sweepTrialNotices` from the Cloud Scheduler page ("Force run"): each phone shows "Free period
+      ends in a few days" with the end's weekday, date and time on its own clock and in its own
+      language, on the Expenses (money) channel; a tap opens the subscription screen on that family,
+      from another family too. Force run again: nothing new. Set `trialEndsAt` to 6 hours ahead and
+      force run: "Free period ends within a day" on both. A comped family gets neither. On an iPhone
+      the banner reads the same, worded by the extension.
 - [ ] **Buy monthly** (2P, Alice a license tester). From the paywall Alice buys monthly; the sheet
       says "Thank you" and closes; Bob's phone opens within a minute without doing anything. Both
       Subscription screens say who pays; only Alice's offers "Manage or cancel", which opens Google

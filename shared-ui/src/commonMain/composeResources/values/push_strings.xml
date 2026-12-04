@@ -132,10 +132,11 @@
     <string name="push_request_no_answer_title">No answer from %1$s</string>
     <string name="push_request_no_answer_body">The request is closed as “No answer”. Nothing has changed in the calendar.</string>
 
-    <!-- MON-11 (design 2026-12-04): the family's free period ends in three days, or today. Server-only
-         pushes to both parents; they name nobody. -->
-    <string name="push_trial_ending_soon_title">Free period ends in 3 days</string>
-    <string name="push_trial_ending_soon_body">Your family\u0027s free period ends in 3 days. Reading, the chat and answering stay free.</string>
-    <string name="push_trial_ends_today_title">Free period ends today</string>
-    <string name="push_trial_ends_today_body">Your family\u0027s free period ends today. Reading, the chat and answering stay free; creating and changing need a subscription.</string>
+    <!-- MON-11 (design 2026-12-04): the family's free period ends within three days, or within one.
+         Server-only pushes to both parents; they name nobody. %1$s = when it ends, as a request's
+         deadline is said ("Tue, Oct 13, 10:00"). -->
+    <string name="push_trial_ending_soon_title">Free period ends in a few days</string>
+    <string name="push_trial_ending_soon_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free.</string>
+    <string name="push_trial_ends_today_title">Free period ends within a day</string>
+    <string name="push_trial_ends_today_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free; creating and changing need a subscription.</string>
 </resources>

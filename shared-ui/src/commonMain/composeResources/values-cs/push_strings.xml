@@ -130,10 +130,11 @@
     <string name="push_request_no_answer_title">%1$s: bez odpovědi</string>
     <string name="push_request_no_answer_body">Žádost je uzavřena jako „Bez odpovědi“. V kalendáři se nic nezměnilo.</string>
 
-    <!-- MON-11 (design 2026-12-04): the family's free period ends in three days, or today. Server-only
-         pushes to both parents; they name nobody. -->
-    <string name="push_trial_ending_soon_title">Bezplatné období končí za 3 dny</string>
-    <string name="push_trial_ending_soon_body">Bezplatné období vaší rodiny skončí za 3 dny. Čtení, chat a odpovídání zůstávají zdarma.</string>
-    <string name="push_trial_ends_today_title">Bezplatné období končí dnes</string>
-    <string name="push_trial_ends_today_body">Bezplatné období vaší rodiny dnes končí. Čtení, chat a odpovídání zůstávají zdarma; vytváření a změny vyžadují předplatné.</string>
+    <!-- MON-11 (design 2026-12-04): the family's free period ends within three days, or within one.
+         Server-only pushes to both parents; they name nobody. %1$s = when it ends, as a request's
+         deadline is said ("Tue, Oct 13, 10:00"). -->
+    <string name="push_trial_ending_soon_title">Bezplatné období brzy skončí</string>
+    <string name="push_trial_ending_soon_body">Bezplatné období vaší rodiny skončí %1$s. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="push_trial_ends_today_title">Bezplatné období skončí do 24 hodin</string>
+    <string name="push_trial_ends_today_body">Bezplatné období vaší rodiny skončí %1$s. Čtení, chat a odpovídání zůstávají zdarma; vytváření a změny vyžadují předplatné.</string>
 </resources>
