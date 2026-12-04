@@ -185,6 +185,8 @@ class PushNotificationTest {
                 assertEquals("$mode body ($tag)", context.getString(body, ACTOR_NAME), shown.text)
             }
         }
+        // The six posts above can leave a cancel unsettled in the shade; start the "nothing" check empty.
+        clearAll()
         val unknown = payload(PushPayload.CALENDAR_SHARE_ANSWERED) + (PushPayload.SHARE_MODE to "everything")
         assertNull(PushNotifier(appContext).receive(unknown, SIGNED_IN))
         assertNull(PushNotifier(appContext).receive(unknown - PushPayload.SHARE_MODE, SIGNED_IN))
