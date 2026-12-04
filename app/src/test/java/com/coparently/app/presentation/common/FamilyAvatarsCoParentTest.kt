@@ -91,6 +91,13 @@ class FamilyAvatarsCoParentTest {
             .assertIsDisplayed()
             .assert(!hasClickAction())
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+        // One stop for TalkBack: the initial is not a node of its own, and the removal is one action.
+        rule.onAllNodesWithText("P").assertCountEquals(0)
+        assertEquals(
+            listOf("Remove from the top bar"),
+            calendarNode.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        )
         calendarNode.performClick()
         assertEquals(0, toggles)
         rule.onAllNodesWithText("Remove Pavel from the top bar?").assertCountEquals(0)
@@ -156,8 +163,12 @@ class FamilyAvatarsCoParentTest {
     fun talkBackHasTheRemoveAction() {
         showAvatars(avatar(layerOn = true, toggles = true), filter = MemberFilter(emptyList()) {})
 
+        // Exactly one way to remove for TalkBack: the custom action, and no long-click action beside it.
+        calendarNode.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
         val actions = calendarNode.fetchSemanticsNode().config[SemanticsActions.CustomActions]
-        val remove = actions.single { it.label == "Remove from the top bar" }
+        assertEquals(1, actions.size)
+        val remove = actions.single()
+        assertEquals("Remove from the top bar", remove.label)
         rule.runOnIdle { remove.action() }
 
         rule.onNodeWithText("Remove Pavel from the top bar?").assertIsDisplayed()

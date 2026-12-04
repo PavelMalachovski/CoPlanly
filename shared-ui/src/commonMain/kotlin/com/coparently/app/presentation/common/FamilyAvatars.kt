@@ -40,7 +40,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -182,13 +183,23 @@ private fun CoParentSlot(avatar: CoParentAvatar) {
     var asking by remember { mutableStateOf(false) }
     val description = stringResource(Res.string.coparent_calendar_toggle, avatar.name)
     val removeLabel = stringResource(Res.string.coparent_calendar_remove_action)
+    val onToggle = avatar.onToggle
+    // One node for TalkBack and VoiceOver: the name, the switch on the Calendar, and the removal as
+    // the one custom action — the gestures' own long-click action and the initial are cleared, so
+    // the removal is not listed twice and the initial is not a stop of its own.
     Box(
         modifier = Modifier
             .size(ITEM)
-            .clip(CircleShape)
-            .coParentGestures(avatar, removeLabel, ask = { asking = true })
-            .semantics {
+            .clearAndSetSemantics {
                 contentDescription = description
+                if (onToggle != null) {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(avatar.layerOn)
+                    onClick {
+                        onToggle()
+                        true
+                    }
+                }
                 customActions = listOf(
                     CustomAccessibilityAction(removeLabel) {
                         asking = true
@@ -198,8 +209,17 @@ private fun CoParentSlot(avatar: CoParentAvatar) {
             },
         contentAlignment = Alignment.Center
     ) {
-        Ring(chosen = avatar.onToggle != null && avatar.layerOn) {
-            AccountAvatar(name = avatar.name, photoUrl = avatar.photoUrl, size = AVATAR)
+        // Only the avatar is clipped to its circle; the clock beside it is drawn whole.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CircleShape)
+                .coParentGestures(avatar, ask = { asking = true }),
+            contentAlignment = Alignment.Center
+        ) {
+            Ring(chosen = onToggle != null && avatar.layerOn) {
+                AccountAvatar(name = avatar.name, photoUrl = avatar.photoUrl, size = AVATAR)
+            }
         }
         BusyBadge(modifier = Modifier.align(Alignment.BottomStart))
     }
@@ -218,27 +238,17 @@ private fun CoParentSlot(avatar: CoParentAvatar) {
 }
 
 /**
- * What a touch does to the co-parent's slot: on the Calendar a tap toggles their calendar (a switch
- * for TalkBack, on while it shows); on Home a tap does nothing. A long press [ask]s on both.
+ * What a touch does to the co-parent's avatar: on the Calendar a tap toggles their calendar; on Home
+ * a tap does nothing. A long press [ask]s on both. What TalkBack hears is the slot's
+ * ([CoParentSlot]), which clears these gestures' own semantics.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private fun Modifier.coParentGestures(avatar: CoParentAvatar, removeLabel: String, ask: () -> Unit): Modifier {
+private fun Modifier.coParentGestures(avatar: CoParentAvatar, ask: () -> Unit): Modifier {
     val onToggle = avatar.onToggle
     return if (onToggle != null) {
-        combinedClickable(
-            role = Role.Switch,
-            onLongClickLabel = removeLabel,
-            onLongClick = ask,
-            onClick = onToggle
-        ).semantics { toggleableState = ToggleableState(avatar.layerOn) }
+        combinedClickable(role = Role.Switch, onLongClick = ask, onClick = onToggle)
     } else {
         pointerInput(Unit) { detectTapGestures(onLongPress = { ask() }) }
-            .semantics {
-                onLongClick(label = removeLabel) {
-                    ask()
-                    true
-                }
-            }
     }
 }
 

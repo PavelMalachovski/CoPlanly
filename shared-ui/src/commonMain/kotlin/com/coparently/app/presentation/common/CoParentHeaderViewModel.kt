@@ -70,10 +70,10 @@ data class CoParentHeader(
  * is the share's owner.
  */
 internal fun coParentHeaderOf(state: CoParentCalendarState, parents: Parents): CoParentHeader? {
-    val granted = state as? CoParentCalendarState.Granted ?: return null
-    if (!granted.inHeader) return null
-    val coParent = parents.coParent?.takeIf { it.uid == granted.share.ownerUid } ?: return null
-    return CoParentHeader(name = coParent.name, photoUrl = coParent.photoUrl, layerOn = granted.layerOn)
+    val granted = (state as? CoParentCalendarState.Granted)?.takeIf { it.inHeader } ?: return null
+    return parents.coParent
+        ?.takeIf { it.uid == granted.share.ownerUid }
+        ?.let { CoParentHeader(name = it.name, photoUrl = it.photoUrl, layerOn = granted.layerOn) }
 }
 
 /**
