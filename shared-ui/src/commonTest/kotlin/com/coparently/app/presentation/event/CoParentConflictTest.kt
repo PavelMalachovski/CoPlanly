@@ -32,11 +32,15 @@ class CoParentConflictTest {
 
     private val busy = BusyInterval(startMillis = 1_000L, endMillis = 2_000L, title = null)
 
-    private fun granted(intervals: List<BusyInterval> = listOf(busy), windowTo: Long? = 10_000L) =
+    private fun granted(
+        intervals: List<BusyInterval> = listOf(busy),
+        windowTo: Long? = 10_000L,
+        updatedAt: Long? = 5L
+    ) =
         CoParentCalendarState.Granted(
             share = share,
             intervals = intervals,
-            updatedAtMillis = 5L,
+            updatedAtMillis = updatedAt,
             windowToMillis = windowTo,
             layerOn = true,
             inHeader = true
@@ -76,7 +80,14 @@ class CoParentConflictTest {
     }
 
     @Test
-    fun anUnknownWindowClaimsNothingButAnOverlap() {
+    fun notPublishedYetIsNotFree() {
+        // A missing layer document reads as no intervals, no update time and no window.
+        val unpublished = granted(intervals = emptyList(), windowTo = null, updatedAt = null)
+        assertEquals(CoParentConflict.NotPublishedYet, conflictFor(at(3_000L), at(4_000L), unpublished))
+    }
+
+    @Test
+    fun aPublishedLayerWithoutAWindowClaimsNothingButAnOverlap() {
         assertNull(conflictFor(at(3_000L), at(4_000L), granted(windowTo = null)))
         assertEquals(
             CoParentConflict.Busy(listOf(busy)),

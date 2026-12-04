@@ -1,15 +1,18 @@
 package com.coparently.app.presentation.event
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.presentation.common.BannerTone
 import com.coparently.app.presentation.common.CoParentCalendarState
+import com.coparently.app.presentation.common.CoParentFormCalendar
 import com.coparently.app.presentation.common.InlineBanner
 import com.coparently.app.resources.Res
 import com.coparently.app.resources.coparent_conflict_busy
 import com.coparently.app.resources.coparent_conflict_busy_titled
 import com.coparently.app.resources.coparent_conflict_more
+import com.coparently.app.resources.coparent_conflict_not_published
 import com.coparently.app.resources.coparent_conflict_not_shared
 import com.coparently.app.resources.parent_label_coparent
 import com.coparently.app.utils.ReaderDateText
@@ -39,6 +42,12 @@ sealed interface CoParentConflict {
      */
     data class NotSharedAfter(val windowToMillis: Long) : CoParentConflict
 
+    /**
+     * The share is granted but the co-parent's phone has not published their calendar yet, so
+     * nothing is known about it — never to be read as free.
+     */
+    data object NotPublishedYet : CoParentConflict
+
     /** Nothing overlaps, and the whole event is inside the published window. The form draws nothing. */
     data object Free : CoParentConflict
 }
@@ -53,8 +62,10 @@ sealed interface CoParentConflict {
  * length ([end] not after [start]) overlaps the intervals its start falls in.
  *
  * Any overlap is reported first ([CoParentConflict.Busy]); only without one does an event reaching
- * past the published window say [CoParentConflict.NotSharedAfter]. A layer whose window is unknown
- * (nothing published yet) claims nothing: null unless something overlaps.
+ * past the published window say [CoParentConflict.NotSharedAfter]. A layer never published (no
+ * window and no update time, which is how a missing layer document reads) is
+ * [CoParentConflict.NotPublishedYet], so the form does not read as free. A published layer without a
+ * window (a malformed document) claims nothing: null unless something overlaps.
  */
 internal fun conflictFor(start: Instant, end: Instant, state: CoParentCalendarState): CoParentConflict? {
     val granted = state as? CoParentCalendarState.Granted ?: return null
@@ -73,6 +84,7 @@ internal fun conflictFor(start: Instant, end: Instant, state: CoParentCalendarSt
     val reach = if (hasLength) endMillis else startMillis + 1
     return when {
         overlapping.isNotEmpty() -> CoParentConflict.Busy(overlapping)
+        window == null && granted.updatedAtMillis == null -> CoParentConflict.NotPublishedYet
         window == null -> null
         reach > window -> CoParentConflict.NotSharedAfter(window)
         else -> CoParentConflict.Free
@@ -99,9 +111,40 @@ internal fun importantEventConflict(
 internal const val CONFLICT_LISTED_MAX = 3
 
 /**
+ * The event form's warning under the Important card: [CoParentConflictBanner] over
+ * [importantEventConflict] for the form's own [start] and [end], in the viewer's zone. Nothing while
+ * [calendar] is null (no granted, readable share of the co-parent on screen) or the event is not
+ * important. It never touches Save.
+ *
+ * @param calendar The co-parent's calendar as the form reads it
+ * @param isImportant Whether the Important switch is on
+ * @param start What [formStartDateTime] answers for the form
+ * @param end What [formEndDateTime] answers for the form, or null for no end
+ * @param eventDay The event's start date
+ */
+@Composable
+internal fun ImportantEventCoParentWarning(
+    calendar: CoParentFormCalendar?,
+    isImportant: Boolean,
+    start: LocalDateTime,
+    end: LocalDateTime?,
+    eventDay: LocalDate
+) {
+    val shared = calendar ?: return
+    val zone = remember { TimeZone.currentSystemDefault() }
+    CoParentConflictBanner(
+        conflict = importantEventConflict(isImportant, start, end, shared.state, zone),
+        name = shared.name,
+        eventDay = eventDay,
+        zone = zone
+    )
+}
+
+/**
  * The event form's warning about the co-parent's calendar: an [InlineBanner] in the INFO tone, one
  * line per overlapping interval ("Lana is busy 14:00–16:00", with its title in titles mode), or the
- * line saying where their shared calendar ends. Nothing for [CoParentConflict.Free] or null.
+ * line saying where their shared calendar ends, or that it has not been shared yet. Nothing for
+ * [CoParentConflict.Free] or null.
  *
  * @param conflict What [importantEventConflict] answered
  * @param name The co-parent's name; blank words them generically
@@ -126,6 +169,7 @@ internal fun CoParentConflictBanner(
             shownName,
             ReaderDateText.date(lastSharedDay(conflict.windowToMillis, zone), SHARED_UNTIL_SKELETON)
         )
+        CoParentConflict.NotPublishedYet -> stringResource(Res.string.coparent_conflict_not_published, shownName)
         CoParentConflict.Free, null -> null
     } ?: return
     InlineBanner(text = text, modifier = modifier, tone = BannerTone.INFO)

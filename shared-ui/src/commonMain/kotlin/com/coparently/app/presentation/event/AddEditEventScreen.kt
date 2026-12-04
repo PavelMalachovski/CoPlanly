@@ -1575,22 +1575,14 @@ fun AddEditEventScreen(
                 }
             }
             // While the event is important: whether the co-parent's shared calendar shows them busy
-            // then, or says nothing past its window. A warning, never a block on Save.
-            coParentForm?.let { shared ->
-                val zone = remember { TimeZone.currentSystemDefault() }
-                CoParentConflictBanner(
-                    conflict = importantEventConflict(
-                        isImportant = isImportant,
-                        start = formStartDateTime(startDate, startTime, allDay),
-                        end = formEndDateTime(startDate, endTime, endDaySpan, keepNoEnd, allDay),
-                        state = shared.state,
-                        zone = zone
-                    ),
-                    name = shared.name,
-                    eventDay = startDate,
-                    zone = zone
-                )
-            }
+            // then, ends before the event does, or has not been shared yet. Never a block on Save.
+            ImportantEventCoParentWarning(
+                calendar = coParentForm,
+                isImportant = isImportant,
+                start = formStartDateTime(startDate, startTime, allDay),
+                end = formEndDateTime(startDate, endTime, endDaySpan, keepNoEnd, allDay),
+                eventDay = startDate
+            )
 
             FamilyMemberChips(
                 members = familyMembers,

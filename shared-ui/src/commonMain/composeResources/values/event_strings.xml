@@ -113,6 +113,8 @@
     <string name="coparent_conflict_busy_titled">%1$s: %4$s, %2$s–%3$s</string>
     <!-- %1$s = their name; %2$s = the last day their shared calendar covers. -->
     <string name="coparent_conflict_not_shared">%1$s’s calendar is not shared after %2$s</string>
+    <!-- %1$s = their name: their calendar is shared, but their phone has not published it yet. -->
+    <string name="coparent_conflict_not_published">%1$s’s calendar has not been shared yet</string>
     <plurals name="coparent_conflict_more">
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>
