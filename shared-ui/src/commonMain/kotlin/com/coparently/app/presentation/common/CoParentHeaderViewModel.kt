@@ -20,7 +20,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The co-parent's avatar in the header of Home and of the Calendar, while they share their calendar
  * with this parent (design `docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`,
- * § Header), and on the Calendar their busy time ([layer]).
+ * § Header), on the Calendar their busy time ([layer]), and on the event form the calendar an
+ * important event is checked against ([form]).
  *
  * It reads the one [CoParentCalendarSource] every screen shares, and names the co-parent through
  * [ParentsSource], whose co-parent is the family on screen's (design refresh item 12) — never
@@ -42,6 +43,14 @@ class CoParentHeaderViewModel(
     /** The co-parent's busy time to draw on the calendar, or null to draw none. */
     val layer: StateFlow<CoParentLayer?> =
         joined.map { (state, parents) -> coParentLayerOf(state, parents) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+    /**
+     * The co-parent's calendar as the event form reads it, to warn when an important event overlaps
+     * their busy time, or null when there is none to read.
+     */
+    val form: StateFlow<CoParentFormCalendar?> =
+        joined.map { (state, parents) -> coParentFormOf(state, parents) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     /** Shows the co-parent's calendar on this parent's calendar, or hides it. */
@@ -115,6 +124,31 @@ internal fun coParentLayerOf(state: CoParentCalendarState, parents: Parents): Co
                 updatedAtMillis = granted.updatedAtMillis
             )
         }
+}
+
+/**
+ * The co-parent's calendar as the event form reads it (design, § Event form).
+ *
+ * @property name Their name; blank when their profile has none, which the screen words
+ * @property state Their shared calendar, as it reads
+ */
+data class CoParentFormCalendar(
+    val name: String,
+    val state: CoParentCalendarState.Granted
+)
+
+/**
+ * The event form's co-parent calendar: only while it is shared and readable
+ * ([CoParentCalendarState.Granted]) and [parents]' co-parent is the share's owner. Neither switch
+ * decides it: hiding the layer from the calendar's grid or the avatar from the header does not stop
+ * the form from warning that both parents cannot be there (design, § Event form: "while the layer is
+ * readable").
+ */
+internal fun coParentFormOf(state: CoParentCalendarState, parents: Parents): CoParentFormCalendar? {
+    val granted = state as? CoParentCalendarState.Granted ?: return null
+    return parents.coParent
+        ?.takeIf { it.uid == granted.share.ownerUid }
+        ?.let { CoParentFormCalendar(name = it.name, state = granted) }
 }
 
 /**

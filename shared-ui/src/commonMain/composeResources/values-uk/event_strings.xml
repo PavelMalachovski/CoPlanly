@@ -95,4 +95,13 @@
          (domain/events/AllDayEvent.kt): Home, the today card, the event preview, the widget. -->
     <string name="event_all_day">Увесь день</string>
     <string name="event_form_description_coparent_hint">%1$s побачить це, коли відповідатиме</string>
+    <string name="coparent_conflict_busy">%1$s: зайнято %2$s–%3$s</string>
+    <string name="coparent_conflict_busy_titled">%1$s: %4$s, %2$s–%3$s</string>
+    <string name="coparent_conflict_not_shared">Календар: %1$s · після %2$s не відкритий</string>
+    <plurals name="coparent_conflict_more">
+        <item quantity="one">і ще %1$d</item>
+        <item quantity="few">і ще %1$d</item>
+        <item quantity="many">і ще %1$d</item>
+        <item quantity="other">і ще %1$d</item>
+    </plurals>
 </resources>

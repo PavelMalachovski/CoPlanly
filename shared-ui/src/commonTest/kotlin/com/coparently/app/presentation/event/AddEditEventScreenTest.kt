@@ -1,11 +1,21 @@
 package com.coparently.app.presentation.event
 
+import com.coparently.app.domain.availability.BusyInterval
+import com.coparently.app.domain.availability.CalendarShare
+import com.coparently.app.domain.availability.ShareMode
+import com.coparently.app.domain.availability.ShareStatus
 import com.coparently.app.domain.events.EventAcceptanceTransition
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.common.CoParentCalendarState
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -166,5 +176,55 @@ class AddEditEventScreenTest {
             )
             assertFalse(edit, "$case")
         }
+    }
+
+    /**
+     * While the Important switch is on, the form checks the event's own start and end — an all-day
+     * event from its start date's midnight to its end date's last minute, in the viewer's zone —
+     * against the co-parent's shared busy time (design 2026-12-04, § Event form). Off, it says
+     * nothing; Save never reads it.
+     */
+    @Test
+    fun importantEventShowsTheCoParentsBusyTime() {
+        val prague = TimeZone.of("Europe/Prague")
+        fun utc(text: String) = LocalDateTime.parse(text).toInstant(TimeZone.UTC).toEpochMilliseconds()
+        // 00:30 on 2 February in Prague, inside the all-day event; 23:00–23:30 the evening before is not.
+        val pastMidnight = BusyInterval(utc("2027-02-01T23:30:00"), utc("2027-02-02T00:30:00"), title = null)
+        val eveningBefore = BusyInterval(utc("2027-02-01T22:00:00"), utc("2027-02-01T22:30:00"), title = null)
+        // 16:00–17:00 in Prague: it touches a 14:00–16:00 event and is free.
+        val afternoon = BusyInterval(utc("2027-02-02T15:00:00"), utc("2027-02-02T16:00:00"), title = "Dentist")
+        val state = CoParentCalendarState.Granted(
+            share = CalendarShare(
+                familyId = "me_co",
+                ownerUid = "co",
+                viewerUid = "me",
+                status = ShareStatus.GRANTED,
+                mode = ShareMode.TITLES,
+                titlesConsentVersion = 1,
+                requestedAtMillis = 1L,
+                decidedAtMillis = 2L
+            ),
+            intervals = listOf(eveningBefore, pastMidnight, afternoon),
+            updatedAtMillis = 5L,
+            windowToMillis = utc("2027-03-01T00:00:00"),
+            layerOn = false,
+            inHeader = false
+        )
+        val day = LocalDate(2027, 2, 2)
+        val allDayStart = formStartDateTime(day, LocalTime(14, 0), allDay = true)
+        val allDayEnd = formEndDateTime(day, LocalTime(16, 0), endDaySpan = 0, keepNoEnd = false, allDay = true)
+
+        assertEquals(
+            CoParentConflict.Busy(listOf(pastMidnight, afternoon)),
+            importantEventConflict(true, allDayStart, allDayEnd, state, prague)
+        )
+        assertNull(importantEventConflict(false, allDayStart, allDayEnd, state, prague))
+
+        val timedStart = formStartDateTime(day, LocalTime(14, 0), allDay = false)
+        val timedEnd = formEndDateTime(day, LocalTime(16, 0), endDaySpan = 0, keepNoEnd = false)
+        assertEquals(
+            CoParentConflict.Free,
+            importantEventConflict(true, timedStart, timedEnd, state, prague)
+        )
     }
 }

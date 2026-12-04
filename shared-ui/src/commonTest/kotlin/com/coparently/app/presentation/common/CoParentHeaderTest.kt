@@ -101,4 +101,18 @@ class CoParentHeaderTest {
         val switched = parents.copy(coParent = NamedParent(uid = "other", slot = "dad", name = "Igor"))
         assertNull(coParentLayerOf(granted(), switched))
     }
+
+    @Test
+    fun theEventFormReadsAGrantedShareWhicheverSwitchIsOff() {
+        val hidden = granted(layerOn = false, inHeader = false)
+        assertEquals(CoParentFormCalendar(name = "Pavel", state = hidden), coParentFormOf(hidden, parents))
+    }
+
+    @Test
+    fun theEventFormReadsNothingWithoutAReadableShareOfTheCoParentOnScreen() {
+        assertNull(coParentFormOf(CoParentCalendarState.Asked(share), parents))
+        assertNull(coParentFormOf(CoParentCalendarState.Unavailable(share), parents))
+        val switched = parents.copy(coParent = NamedParent(uid = "other", slot = "dad", name = "Igor"))
+        assertNull(coParentFormOf(granted(), switched))
+    }
 }

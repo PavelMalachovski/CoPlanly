@@ -95,4 +95,11 @@
          (domain/events/AllDayEvent.kt): Home, the today card, the event preview, the widget. -->
     <string name="event_all_day">Ganztägig</string>
     <string name="event_form_description_coparent_hint">%1$s sieht das beim Antworten</string>
+    <string name="coparent_conflict_busy">%1$s: belegt %2$s–%3$s</string>
+    <string name="coparent_conflict_busy_titled">%1$s: %4$s, %2$s–%3$s</string>
+    <string name="coparent_conflict_not_shared">Kalender von %1$s · nach dem %2$s nicht freigegeben</string>
+    <plurals name="coparent_conflict_more">
+        <item quantity="one">und %1$d weiterer Termin</item>
+        <item quantity="other">und %1$d weitere Termine</item>
+    </plurals>
 </resources>
