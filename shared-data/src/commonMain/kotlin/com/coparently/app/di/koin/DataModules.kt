@@ -1,7 +1,11 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.data.ai.AiConsentManager
+import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.AvailabilityPublisher
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.availability.CalendarShareStore
+import com.coparently.app.data.availability.DebouncedAvailabilityRefresh
 import com.coparently.app.data.billing.BillingRepository
 import com.coparently.app.data.billing.FamilyEntitlementSource
 import com.coparently.app.data.chat.ChatAttachmentOutbox
@@ -128,6 +132,9 @@ import com.coparently.app.domain.usecase.EventUseCases
 import com.coparently.app.domain.usecase.EventValidator
 import com.coparently.app.domain.usecase.GetEventsUseCase
 import com.coparently.app.domain.usecase.UpdateEventUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -218,9 +225,10 @@ val repositoryDataModule: Module = module {
         )
     }
     singleOf(::FamilySettingsRepository)
-    // All eight arguments from the graph, the family slots' source included, rather than its
-    // default (`FamilySlotsSource.None`), which only a test relies on.
-    single { EventRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get()) }
+    // All nine arguments from the graph, the family slots' source and the calendar share's refresh
+    // included, rather than their defaults (`FamilySlotsSource.None`, a refresh that does nothing),
+    // which only a test, an e2e parent and the R8 probe rely on.
+    single { EventRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single<EventRepository> { get<EventRepositoryImpl>() }
     // The expenses (Task 8f), with the family slots' source from the graph as the events', not its
     // default.
@@ -483,10 +491,20 @@ val billingDataModule: Module = module {
 
 /**
  * A co-parent's calendar shared by consent (design 2026-12-04): the share, asked for, answered,
- * narrowed and closed.
+ * narrowed and closed, and the owner's layer published. [AvailabilityFlags] is the platform's.
  */
 val availabilityDataModule: Module = module {
     singleOf(::CalendarShareStore)
+    // The system clock and the phone's zone, read at each publish (the parameters' defaults).
+    single { AvailabilityPublisher(get(), get(), get(), get(), get(), get()) }
+    // Debounced, off the caller, in a scope of its own for the process; the publisher is resolved at
+    // the first publish, so the repository that takes this does not need it built (it needs the
+    // repository). A failed publish is logged there and never reaches a save.
+    single<AvailabilityRefresh> {
+        DebouncedAvailabilityRefresh(CoroutineScope(SupervisorJob() + Dispatchers.Default)) {
+            get<AvailabilityPublisher>().publishAll()
+        }
+    }
 }
 
 /**

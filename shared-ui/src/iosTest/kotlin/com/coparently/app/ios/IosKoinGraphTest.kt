@@ -1,5 +1,8 @@
 package com.coparently.app.ios
 
+import com.coparently.app.data.availability.AvailabilityFlags
+import com.coparently.app.data.availability.AvailabilityPublisher
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.chat.ChatMirror
 import com.coparently.app.data.export.ExportVerifyAddress
 import com.coparently.app.data.export.RecordFileWriter
@@ -157,7 +160,9 @@ class IosKoinGraphTest {
             GoogleCalendarAutoImport::class, DailySchoolImport::class, PairingRepository::class,
             // iosAppModule
             SignInProviderSession::class, IosPushToken::class, SessionEndingHook::class,
-            AppBuildValues::class,
+            AppBuildValues::class, AvailabilityFlags::class,
+            // the calendar share's publisher, which the sync runs, and the refresh the events take
+            AvailabilityPublisher::class, AvailabilityRefresh::class,
         )
 
         /** Google's sheet as a phone without a `GoogleService-Info.plist` has it: unavailable. */

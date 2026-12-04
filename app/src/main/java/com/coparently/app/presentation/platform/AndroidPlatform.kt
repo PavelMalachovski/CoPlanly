@@ -86,6 +86,8 @@ fun androidBuildValues(): AppBuildValues = AppBuildValues(
     edupageImport = BuildConfig.EDUPAGE_IMPORT,
     appleSignIn = BuildConfig.APPLE_SIGN_IN,
     billing = BuildConfig.BILLING,
+    calendarSharing = BuildConfig.CALENDAR_SHARING,
+    calendarSharingGoogle = BuildConfig.CALENDAR_SHARING_GOOGLE,
 )
 
 /** `ACTION_SEND` in `Intent.createChooser`, as the invitation, feed and export screens built it. */

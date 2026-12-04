@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.coparently.app.data.availability.AvailabilityPublisher
 import com.coparently.app.data.platform.CrashReporter
 import com.coparently.app.data.platform.logger
 import kotlinx.coroutines.CancellationException
@@ -24,7 +25,8 @@ class SyncWorker(
     workerParams: WorkerParameters,
     private val syncService: SyncService,
     private val googleCalendarAutoImport: GoogleCalendarAutoImport,
-    private val crashReporter: CrashReporter
+    private val crashReporter: CrashReporter,
+    private val availabilityPublisher: AvailabilityPublisher
 ) : CoroutineWorker(context, workerParams) {
 
     /**
@@ -52,6 +54,7 @@ class SyncWorker(
                 enqueueFollowUp(applicationContext)
             }
             importFromGoogle()
+            publishAvailability()
             if (result.isSuccess) Result.success() else Result.retry()
         } catch (e: CancellationException) {
             // WorkManager stopping the worker is not a failure to report.
@@ -74,6 +77,22 @@ class SyncWorker(
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             logger.w(TAG, "Automatic Google Calendar import threw.", e)
+            crashReporter.record(e)
+        }
+    }
+
+    /**
+     * The owner's calendar share, published from what the sync and the Google import brought
+     * (design 2026-12-04), apart from both: a failure here never fails or retries the run. Does
+     * nothing while the feature is off or nothing is shared.
+     */
+    private suspend fun publishAvailability() {
+        try {
+            availabilityPublisher.publishAll()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            logger.w(TAG, "Publishing the calendar share threw.", e)
             crashReporter.record(e)
         }
     }

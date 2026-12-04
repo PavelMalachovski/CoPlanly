@@ -1,5 +1,6 @@
 package com.coparently.app.ios
 
+import com.coparently.app.data.availability.AvailabilityFlags
 import com.coparently.app.data.chat.ChatMirror
 import com.coparently.app.data.family.FamilyViewSource
 import com.coparently.app.data.family.SelectedFamilySource
@@ -179,6 +180,8 @@ object IosApp {
             // The EduPage import is not offered on the iPhone yet.
             edupageImport = false,
             appleSignIn = appleSignIn,
+            calendarSharing = bundleFlag(CALENDAR_SHARING_KEY),
+            calendarSharingGoogle = bundleFlag(CALENDAR_SHARING_GOOGLE_KEY),
         )
         val koin = startKoin {
             modules(
@@ -649,6 +652,8 @@ internal fun iosAppModule(
 ): Module = module {
     // The shell's one set of build values, so Koin and the screens' platform read the same instance.
     single<AppBuildValues> { values }
+    // The calendar share's two switches, from the same bundle values (design 2026-12-04).
+    single { AvailabilityFlags(values.calendarSharing, values.calendarSharingGoogle) }
     single<InviteQrCodes> { IosInviteQrCodes(get(), IosQrCodes(IosShareSheet)) }
     single<SignInProviderSession> { google.session() }
     single<IosPushToken> { pushToken }

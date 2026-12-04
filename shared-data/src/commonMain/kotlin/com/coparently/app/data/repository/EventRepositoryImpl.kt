@@ -2,6 +2,7 @@
 
 package com.coparently.app.data.repository
 
+import com.coparently.app.data.availability.AvailabilityRefresh
 import com.coparently.app.data.family.inFamilyOnScreen
 import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.data.local.dao.EventDao
@@ -48,7 +49,8 @@ import kotlin.time.Clock
  * Private events (isPrivate = true) are never pushed to Firestore, so they
  * stay visible only on the creator's device.
  */
-// LongParameterList: one more sender, the important-event push (21 October 2026). TooManyFunctions:
+// LongParameterList: one more sender, the important-event push (21 October 2026), and the calendar
+// share's refresh (December 2026). TooManyFunctions:
 // one override per repository question plus their private steps (the grid's range, December 2026);
 // splitting the class would split the one place the events wire form is written.
 @Suppress("LongParameterList", "TooManyFunctions")
@@ -60,7 +62,10 @@ class EventRepositoryImpl(
     private val activityAnnouncer: ActivityAnnouncer,
     private val eventVersionRecorder: EventVersionRecorder,
     private val fcmService: PushQueue,
-    private val familySlots: FamilySlotsSource = FamilySlotsSource.None
+    private val familySlots: FamilySlotsSource = FamilySlotsSource.None,
+    // After every write, so the owner's calendar share is published again (debounced by the
+    // graph's binding). A default, because the e2e parents and the R8 probe build this by hand.
+    private val availabilityRefresh: AvailabilityRefresh = AvailabilityRefresh { }
 ) : EventRepository {
 
     /**
@@ -99,7 +104,26 @@ class EventRepositoryImpl(
     override fun getCalendarEventsByDateRange(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> =
         eventsInRange(start, end, CalendarVisibility::drawnForParents)
 
+    /**
+     * The calendar share's range: every family's events, waiting and declined ones included —
+     * `AvailabilitySources` reads the acceptance itself. Tombstones stay out, as in every range
+     * query (the DAO's own `deletedAtMillis IS NULL`).
+     */
+    override fun getEventsByDateRangeInEveryFamily(start: LocalDateTime, end: LocalDateTime): Flow<List<Event>> =
+        eventsInRangeInEveryFamily(start, end) { it }
+
     private fun eventsInRange(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        drawn: (List<Event>) -> List<Event>
+    ): Flow<List<Event>> =
+        eventsInRangeInEveryFamily(start, end, drawn).inFamilyOnScreen(
+            firebaseAuthService,
+            userDao,
+            creatorOf = { it.createdByFirebaseUid }
+        ) { it.placementFamilyId }
+
+    private fun eventsInRangeInEveryFamily(
         start: LocalDateTime,
         end: LocalDateTime,
         drawn: (List<Event>) -> List<Event>
@@ -117,11 +141,7 @@ class EventRepositoryImpl(
                 end
             )
             (singleEvents + occurrences).sortedBy { it.startDateTime }
-        }.inFamilyOnScreen(
-            firebaseAuthService,
-            userDao,
-            creatorOf = { it.createdByFirebaseUid }
-        ) { it.placementFamilyId }
+        }
     }
 
     /** One day's events, filtered by the same rule as the range query. */
@@ -198,6 +218,7 @@ class EventRepositoryImpl(
             event
         }.let { withAcceptance(it, signedInUid) }
         eventDao.insertEvent(stamped.toEntity())
+        refreshAvailability()
 
         if (signedInUid != null && !stamped.isPrivate) {
             val audience = shareTargets(stamped, signedInUid, signedInUid)
@@ -242,6 +263,7 @@ class EventRepositoryImpl(
         eventDao.updateEvent(
             (if (event.isPrivate) event else event.copy(syncedToFirestore = false)).toEntity()
         )
+        refreshAvailability()
 
         val signedInUid = firebaseAuthService.getCurrentUid() ?: return
         if (event.isPrivate) {
@@ -298,6 +320,7 @@ class EventRepositoryImpl(
     override suspend fun deleteEvent(event: Event, announce: Boolean) {
         val deletedAtMillis = Clock.System.now().toEpochMilliseconds()
         eventDao.markDeleted(event.id, deletedAtMillis)
+        refreshAvailability()
         if (announce) announceToCoParent(event, ActivityKind.EVENT_DELETED)
 
         if (event.isPrivate) {
@@ -346,6 +369,23 @@ class EventRepositoryImpl(
             // which is not wrong so much as two answers to one question.
             event.deletedAtMillis != null -> Unit
             else -> deleteEvent(event.toDomain())
+        }
+    }
+
+    /**
+     * Asks for the owner's calendar share to be published again once Room holds this write.
+     *
+     * After every write, not only a private event's: an event turned shared leaves the layer, and
+     * another family's shared event counts too. The graph's [AvailabilityRefresh] is debounced
+     * and does nothing while the feature is off; a refresh never fails a save.
+     */
+    private fun refreshAvailability() {
+        try {
+            availabilityRefresh.requestRefresh()
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            logger.w(TAG, "The calendar share's refresh could not be asked for", e)
         }
     }
 

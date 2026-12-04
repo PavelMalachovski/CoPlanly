@@ -6,6 +6,7 @@ import com.coparently.app.data.remote.firebase.FirestoreClient
 import com.coparently.app.data.remote.firebase.FirestoreTransaction
 import com.coparently.app.data.remote.firebase.PushPayload
 import com.coparently.app.data.remote.firebase.PushQueue
+import com.coparently.app.data.remote.firebase.ReadSource
 import com.coparently.app.data.remote.firebase.SignedInUser
 import com.coparently.app.domain.availability.CALENDAR_TITLES_CONSENT_VERSION
 import com.coparently.app.domain.availability.CalendarShare
@@ -51,6 +52,15 @@ class CalendarShareStore(
      */
     fun observe(familyId: String, ownerUid: String): Flow<CalendarShare?> =
         firestore.observe(sharePath(familyId, ownerUid)).map { CalendarShareDocument.from(it.data) }
+
+    /**
+     * The share of [ownerUid]'s calendar in [familyId] as the server holds it now, never the
+     * cache: null only when the server says there is none (or this build cannot read it). A read
+     * that cannot reach the server throws, so "no answer" is never taken for "no share"
+     * (`AvailabilityPublisher` writes nothing then).
+     */
+    suspend fun readFromServer(familyId: String, ownerUid: String): CalendarShare? =
+        CalendarShareDocument.from(firestore.get(sharePath(familyId, ownerUid), ReadSource.SERVER).data)
 
     /**
      * The signed-in parent asks [coParentUid] to see their calendar in [familyId]: a new share, or

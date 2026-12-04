@@ -92,6 +92,10 @@
 	<string>$(COPLANLY_GOOGLE_WEB_CLIENT_ID)</string>
 	<key>CoplanlyAppleSignIn</key>
 	<string>$(COPLANLY_APPLE_SIGN_IN)</string>
+	<key>CoplanlyCalendarSharing</key>
+	<string>$(COPLANLY_CALENDAR_SHARING)</string>
+	<key>CoplanlyCalendarSharingGoogle</key>
+	<string>$(COPLANLY_CALENDAR_SHARING_GOOGLE)</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>FirebaseMessagingAutoInitEnabled</key>

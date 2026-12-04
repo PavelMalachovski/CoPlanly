@@ -167,6 +167,27 @@ fun billingFlag(default: Boolean): String =
     (project.findProperty("COPLANLY_BILLING") as String?)?.trim()?.toBooleanStrictOrNull()?.toString()
         ?: default.toString()
 
+/**
+ * The `CALENDAR_SHARING` value for a build type whose own default is [default]:
+ * `-PCOPLANLY_CALENDAR_SHARING=true|false` overrides it for one build. A co-parent's calendar shared
+ * by consent waits behind it, off in release until the legal texts are in (owner decision, 4 December
+ * 2026; docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md).
+ */
+fun calendarSharingFlag(default: Boolean): String =
+    (project.findProperty("COPLANLY_CALENDAR_SHARING") as String?)?.trim()?.toBooleanStrictOrNull()?.toString()
+        ?: default.toString()
+
+/**
+ * The `CALENDAR_SHARING_GOOGLE` value for a build type whose own default is [default]:
+ * `-PCOPLANLY_CALENDAR_SHARING_GOOGLE=true|false` overrides it for one build. Whether Google Calendar
+ * imports count in a shared calendar, off in release until the owner settles Google's Limited Use
+ * wording (same design, § Release: two flags).
+ */
+fun calendarSharingGoogleFlag(default: Boolean): String =
+    (project.findProperty("COPLANLY_CALENDAR_SHARING_GOOGLE") as String?)?.trim()?.toBooleanStrictOrNull()
+        ?.toString()
+        ?: default.toString()
+
 /** The `AI_ASSIST_ENABLED` value for a build type whose own default is [default]. */
 fun aiAssistFlag(default: Boolean): String = aiAssistOverride ?: default.toString()
 
@@ -282,6 +303,8 @@ android {
             buildConfigField("boolean", "EDUPAGE_IMPORT", edupageImportFlag(default = true))
             buildConfigField("boolean", "APPLE_SIGN_IN", appleSignInFlag(default = true))
             buildConfigField("boolean", "BILLING", billingFlag(default = true))
+            buildConfigField("boolean", "CALENDAR_SHARING", calendarSharingFlag(default = true))
+            buildConfigField("boolean", "CALENDAR_SHARING_GOOGLE", calendarSharingGoogleFlag(default = true))
         }
 
         release {
@@ -303,6 +326,10 @@ android {
             // Sign in with Apple is hidden in a release until Apple is set up in Firebase.
             buildConfigField("boolean", "APPLE_SIGN_IN", appleSignInFlag(default = false))
             buildConfigField("boolean", "BILLING", billingFlag(default = false))
+            // A co-parent's calendar, and Google's events in it, are off in a release until the legal
+            // texts (and, for Google, the owner's Limited Use decision) are in.
+            buildConfigField("boolean", "CALENDAR_SHARING", calendarSharingFlag(default = false))
+            buildConfigField("boolean", "CALENDAR_SHARING_GOOGLE", calendarSharingGoogleFlag(default = false))
         }
 
         // REL-7's runtime proof: `release` as R8 builds it, plus the probe in `src/r8Test/`, run on
