@@ -380,9 +380,10 @@ with the names of your events), or <strong>No</strong>. You can change or end yo
 same place.</p>
 <ul>
 <li><strong>What your phone sends</strong>, for the period from the start of today to 60 days ahead: the start
-and end times of the events <strong>you created as private</strong> in CoPlanly; and, if you also co-parent
-in another family, the times of your commitments there — that family&#39;s shared events you
-created, and its events marked important — always <strong>without their names</strong>, whatever you chose.
+and end times of the events <strong>you created as private</strong> in CoPlanly; and, if you co-parent or
+once co-parented in another family, the times of your commitments there — that family&#39;s shared
+events you created, and its events marked important — always <strong>without their names</strong>, whatever
+you chose. This includes a family that has ended, as long as its events are still on your phone.
 With <strong>Busy times only</strong>, times that overlap are joined and no event name leaves your phone.
 With <strong>Everything</strong>, each of your private events goes with its name (at most 100 characters).</li>
 <li><strong>What it never sends</strong>: events your co-parent already sees in your shared calendar, school
@@ -402,9 +403,10 @@ Firebase library keeps of what was recently read (see &quot;Security&quot;). If 
 the last version stays readable until access ends.</li>
 <li><strong>The record of the request.</strong> We keep who asked whom, in which family, the answer, the time of
 the request and of the answer (our server&#39;s clock), and, for <strong>Everything</strong>, which version of
-the consent below you gave. A &quot;No&quot;, or access you closed, is kept without any times or names, so
-that your co-parent can ask again only a week later; a request cannot be repeated to wear you
-down.</li>
+the consent below you gave. A &quot;No&quot;, or access you closed, is kept with who asked whom, the time
+of the request and the time of the answer or closing, but without any of your calendar&#39;s times
+or names: the time of the answer is what lets our server allow a new request only a week later,
+so a request cannot be repeated to wear you down.</li>
 <li><strong>Notifications.</strong> When your co-parent asks, you are notified with their name; when you answer,
 they are notified with your name and your answer. Narrowing or closing access notifies nobody.
 No notification names an event.</li>
@@ -677,7 +679,7 @@ the phone erases them.</p>
 </tr>
 <tr>
 <td><strong>Your co-parent, if you let them see your calendar</strong></td>
-<td>When you are busy over the next 60 days and, if you chose &quot;Everything&quot;, the names of your private events; your commitments in another family always without names</td>
+<td>When you are busy over the next 60 days and, if you chose &quot;Everything&quot;, the names of your private events; your commitments in another family, current or ended, always without names</td>
 <td>Because you agreed, until you narrow or close it</td>
 </tr>
 <tr>
@@ -813,7 +815,7 @@ daily on our servers, not by hand.</p>
 </tr>
 <tr>
 <td>A request to see a calendar, and its answer</td>
-<td>Until it is withdrawn or stopped, the two of you unlink, or either of you deletes their account; a &quot;No&quot; or a closed access is kept, without times or names, so a new request can come only a week later</td>
+<td>Until it is withdrawn or stopped, the two of you unlink, or either of you deletes their account; a &quot;No&quot; or a closed access is kept, with the time of the request and of the answer but none of your calendar&#39;s times or names, so a new request can come only a week later</td>
 </tr>
 <tr>
 <td>A family&#39;s subscription record</td>

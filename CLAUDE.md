@@ -5746,10 +5746,11 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       before the owner's phone rewrites it, and `CalendarShareStore` deletes the layer in the
       narrowing's or closing's own transaction. A layer that cannot be read is `Unavailable`, never
       the last intervals read.
-    - **Another family's events are busy, never titled, in either mode**, and count only when the
-      owner created them or they are important (item 46); this family's shared events, school hours,
+    - **Another family's events are busy, never titled, in either mode**, live or ended, and count
+      only when the owner created them or they are important (item 46); this family's shared events, school hours,
       waiting, declined and deleted events never count, and neither does a Google import marked
-      free or declined (`events.availability`, schema 48, on the phone only). A private event's
+      free or declined (`events.availability`, schema 48, on the phone only), and no Google import
+      on any path while `CALENDAR_SHARING_GOOGLE` is off (`isGoogleLeftOut`). A private event's
       title is shared in titles mode whatever family it was stamped with (`placementFamilyId`).
     - **Titles need a recorded consent** on the owner's profile, `users/{uid}.calendarTitlesConsent
       {version, grantedAt}` (`UserRepository.setCalendarTitlesConsent`, `calendarTitlesConsentShapeValid`),

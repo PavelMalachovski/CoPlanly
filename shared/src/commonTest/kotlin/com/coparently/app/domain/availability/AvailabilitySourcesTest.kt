@@ -95,6 +95,20 @@ class AvailabilitySourcesTest {
     }
 
     @Test
+    fun aSharedGoogleImportInAnotherFamilyStaysOutWhenGoogleIsOff() {
+        // An import the owner made a shared event of another family: the Google flag gates it on
+        // every path, not only while it is private.
+        val shared = base.copy(isPrivate = false, eventType = "google")
+        assertTrue(select(shared, shared.copy(createdByUid = "x", isImportant = true), google = false).isEmpty())
+    }
+
+    @Test
+    fun aSharedGoogleImportInAnotherFamilyIsBusyAndUntitledWhenGoogleIsOn() {
+        val shared = base.copy(isPrivate = false, eventType = "google")
+        assertEquals(listOf(BusyInterval(100, 200, null)), select(shared, google = true))
+    }
+
+    @Test
     fun clipsOccurrencesToTheWindow() {
         val r = select(
             base.copy(startMillis = 50, endMillis = 150, isPrivate = true),

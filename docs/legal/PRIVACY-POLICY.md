@@ -304,9 +304,10 @@ with the names of your events), or **No**. You can change or end your answer at 
 same place.
 
 - **What your phone sends**, for the period from the start of today to 60 days ahead: the start
-  and end times of the events **you created as private** in CoPlanly; and, if you also co-parent
-  in another family, the times of your commitments there — that family's shared events you
-  created, and its events marked important — always **without their names**, whatever you chose.
+  and end times of the events **you created as private** in CoPlanly; and, if you co-parent or
+  once co-parented in another family, the times of your commitments there — that family's shared
+  events you created, and its events marked important — always **without their names**, whatever
+  you chose. This includes a family that has ended, as long as its events are still on your phone.
   With **Busy times only**, times that overlap are joined and no event name leaves your phone.
   With **Everything**, each of your private events goes with its name (at most 100 characters).
 - **What it never sends**: events your co-parent already sees in your shared calendar, school
@@ -326,9 +327,10 @@ same place.
   the last version stays readable until access ends.
 - **The record of the request.** We keep who asked whom, in which family, the answer, the time of
   the request and of the answer (our server's clock), and, for **Everything**, which version of
-  the consent below you gave. A "No", or access you closed, is kept without any times or names, so
-  that your co-parent can ask again only a week later; a request cannot be repeated to wear you
-  down.
+  the consent below you gave. A "No", or access you closed, is kept with who asked whom, the time
+  of the request and the time of the answer or closing, but without any of your calendar's times
+  or names: the time of the answer is what lets our server allow a new request only a week later,
+  so a request cannot be repeated to wear you down.
 - **Notifications.** When your co-parent asks, you are notified with their name; when you answer,
   they are notified with your name and your answer. Narrowing or closing access notifies nobody.
   No notification names an event.
@@ -601,7 +603,7 @@ We do not sell personal data, and we do not use it for advertising.
 | --- | --- | --- |
 | **Your co-parent** | Everything you share — which is most of it | The purpose of the service |
 | **Guests and family friends you invite** | A guest: only the child's record you granted. A family friend: the family's shared events and the two parents' first names. Each until the grant expires, never photographs | Because you granted it |
-| **Your co-parent, if you let them see your calendar** | When you are busy over the next 60 days and, if you chose "Everything", the names of your private events; your commitments in another family always without names | Because you agreed, until you narrow or close it |
+| **Your co-parent, if you let them see your calendar** | When you are busy over the next 60 days and, if you chose "Everything", the names of your private events; your commitments in another family, current or ended, always without names | Because you agreed, until you narrow or close it |
 | **Whoever holds a calendar link you created** | Custody days and shared events, read-only, until you revoke the link | Because you created and shared it |
 | **Anyone holding an export you made, or its record ID** | Whether it was registered, when, the period, the format and the size — never who made it | So the export can be verified |
 | **A professional both parents admit** | The calendar, custody schedule and parenting plan of that one family, read-only, until the grant expires | Because both of you consented |
@@ -655,7 +657,7 @@ daily on our servers, not by hand.
 | An invitation a co-parent accepted | For as long as either of the two accounts exists; when its sender deletes their account, their name and the email addresses are removed from it |
 | A read-only calendar link | Until revoked; deleted after **90 days** without use |
 | When you are busy, as shown to your co-parent | Replaced each time your phone updates it; the version with event names deleted the moment you switch to busy times only, and the whole document deleted when you close access, your co-parent stops viewing, the two of you unlink, or either of you deletes their account |
-| A request to see a calendar, and its answer | Until it is withdrawn or stopped, the two of you unlink, or either of you deletes their account; a "No" or a closed access is kept, without times or names, so a new request can come only a week later |
+| A request to see a calendar, and its answer | Until it is withdrawn or stopped, the two of you unlink, or either of you deletes their account; a "No" or a closed access is kept, with the time of the request and of the answer but none of your calendar's times or names, so a new request can come only a week later |
 | A family's subscription record | While both parents' accounts exist; deleted when either deletes their account |
 | A purchase record | Until the parent who bought it deletes their account |
 | An address on the testers' free-access list | Until we end that access, or its owner asks us to remove it |

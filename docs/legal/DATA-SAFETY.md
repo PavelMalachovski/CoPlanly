@@ -138,7 +138,7 @@ parent shares nothing.
 release until switched on).** A parent may answer the co-parent's request with *Busy times only*
 or *Everything*. Her phone then writes, for the next 60 days, the start and end of her private
 events (and, with *Everything* and a separate explicit-consent screen, their names, at most 100
-characters each) and her commitments in another family (always without names) to
+characters each) and her commitments in another family, live or ended (always without names), to
 `availability/{familyId}__{ownerUid}`, which only the co-parent can read, and only while access
 stands; the request and answer are in `calendar_shares`. That is **Calendar events → collected,
 optional, purpose App functionality**. Declare it **not shared**: the co-parent is another user of

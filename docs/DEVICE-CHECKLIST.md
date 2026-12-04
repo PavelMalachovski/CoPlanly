@@ -3332,7 +3332,8 @@ is the owner, Bob the viewer; both phones paired, pushes on. A debug build has
       phone). In Google Calendar Alice adds three events: an ordinary one, one marked "Free" and one
       invitation she declines. After her import and a sync, Bob sees the ordinary one as busy and
       neither of the other two. Built with `-PCOPLANLY_CALENDAR_SHARING_GOOGLE=false` (the release
-      default), none of the three shows, and the answer sheet does not mention Google Calendar.
+      default), none of the three shows — nor an imported event Alice has made a shared event of
+      her other family — and the answer sheet does not mention Google Calendar.
 - [ ] **Widening needs the consent** (2P). Alice: Settings → "My calendar for Bob" → Everything.
       The consent screen comes first ("Share the names of your events?"); cancel writes nothing and
       the mode stays busy. Agree: Bob is not pushed for a widening; after the next sync his Day block

@@ -47,11 +47,11 @@ object AvailabilitySources {
      * The busy intervals the viewer of [AvailabilityScope.shareFamilyId] may be shown, sorted and
      * clipped to the scope's window.
      *
-     * Kept: the owner's own private events with their titles (a Google import only when
-     * [AvailabilityScope.includeGoogle] and not marked free), and shared events of the owner's
-     * other families, which the owner created or which are important, untitled. This family's
-     * shared events are already on the viewer's calendar and are dropped, as are school hours,
-     * waiting, declined and deleted events. A Google import the owner marked free (or declined) is
+     * Kept: the owner's own private events with their titles, and shared events of the owner's
+     * other families, which the owner created or which are important, untitled. A Google import
+     * counts on either path only when [AvailabilityScope.includeGoogle] is on and it is not marked
+     * free. This family's shared events are already on the viewer's calendar and are dropped, as
+     * are school hours, waiting, declined and deleted events. A Google import the owner marked free (or declined) is
      * never busy, on any path: not even once it has been made a shared event of another family.
      */
     fun select(candidates: List<AvailabilityCandidate>, scope: AvailabilityScope): List<BusyInterval> =
@@ -61,9 +61,16 @@ object AvailabilitySources {
             .sortedWith(compareBy({ it.startMillis }, { it.endMillis }))
 
     private fun AvailabilityCandidate.counts(scope: AvailabilityScope): Boolean {
-        if (isGone || isNeverBusy) return false
+        if (isGone || isNeverBusy || isGoogleLeftOut(scope)) return false
         return if (isPrivate) isOwnPrivate(scope) else isOtherFamilyCommitment(scope)
     }
+
+    /**
+     * A Google import while [AvailabilityScope.includeGoogle] is off: left out on every path, the
+     * owner's private events and another family's shared ones alike, so no path can forget the flag.
+     */
+    private fun AvailabilityCandidate.isGoogleLeftOut(scope: AvailabilityScope): Boolean =
+        eventType == GOOGLE && !scope.includeGoogle
 
     /** A tombstone, or an event waiting for an answer or declined. */
     private val AvailabilityCandidate.isGone: Boolean get() = deleted || !visible
@@ -71,10 +78,8 @@ object AvailabilitySources {
     /** A Google import marked free, or school hours: never busy, on any path. */
     private val AvailabilityCandidate.isNeverBusy: Boolean get() = googleFree || eventType == SCHOOL
 
-    private fun AvailabilityCandidate.isOwnPrivate(scope: AvailabilityScope): Boolean {
-        if (createdByUid != scope.ownerUid) return false
-        return eventType != GOOGLE || scope.includeGoogle
-    }
+    private fun AvailabilityCandidate.isOwnPrivate(scope: AvailabilityScope): Boolean =
+        createdByUid == scope.ownerUid
 
     private fun AvailabilityCandidate.isOtherFamilyCommitment(scope: AvailabilityScope): Boolean {
         val family = familyId ?: return false
