@@ -6,11 +6,13 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.resources.Res
 import com.coparently.app.resources.parent_label_coparent
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -18,7 +20,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The co-parent's avatar in the header of Home and of the Calendar, while they share their calendar
  * with this parent (design `docs/superpowers/specs/2026-12-04-coparent-calendar-sharing-design.md`,
- * § Header).
+ * § Header), and on the Calendar their busy time ([layer]).
  *
  * It reads the one [CoParentCalendarSource] every screen shares, and names the co-parent through
  * [ParentsSource], whose co-parent is the family on screen's (design refresh item 12) — never
@@ -30,9 +32,16 @@ class CoParentHeaderViewModel(
     parentsSource: ParentsSource
 ) : ViewModel() {
 
+    private val joined = combine(calendar.observe(), parentsSource.observe()) { state, parents -> state to parents }
+
     /** The co-parent to draw in the header, or null to draw none. */
     val header: StateFlow<CoParentHeader?> =
-        combine(calendar.observe(), parentsSource.observe()) { state, parents -> coParentHeaderOf(state, parents) }
+        joined.map { (state, parents) -> coParentHeaderOf(state, parents) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+    /** The co-parent's busy time to draw on the calendar, or null to draw none. */
+    val layer: StateFlow<CoParentLayer?> =
+        joined.map { (state, parents) -> coParentLayerOf(state, parents) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     /** Shows the co-parent's calendar on this parent's calendar, or hides it. */
@@ -74,6 +83,38 @@ internal fun coParentHeaderOf(state: CoParentCalendarState, parents: Parents): C
     return parents.coParent
         ?.takeIf { it.uid == granted.share.ownerUid }
         ?.let { CoParentHeader(name = it.name, photoUrl = it.photoUrl, layerOn = granted.layerOn) }
+}
+
+/**
+ * The co-parent's busy time as the Calendar draws it, with its freshness line.
+ *
+ * @property name Their name; blank when their profile has none, which the screen words
+ * @property intervals Their busy time, sorted; titles only in titles mode
+ * @property updatedAtMillis When their phone last wrote it, or null when it has not yet
+ */
+data class CoParentLayer(
+    val name: String,
+    val intervals: List<BusyInterval>,
+    val updatedAtMillis: Long?
+)
+
+/**
+ * The calendar's co-parent layer: only while their calendar is shared and readable
+ * ([CoParentCalendarState.Granted]), this parent shows it (`layerOn`), and [parents]' co-parent is
+ * the share's owner. Whether the avatar is in the header does not decide it: Settings' switch can
+ * show the layer on its own.
+ */
+internal fun coParentLayerOf(state: CoParentCalendarState, parents: Parents): CoParentLayer? {
+    val granted = (state as? CoParentCalendarState.Granted)?.takeIf { it.layerOn } ?: return null
+    return parents.coParent
+        ?.takeIf { it.uid == granted.share.ownerUid }
+        ?.let { coParent ->
+            CoParentLayer(
+                name = coParent.name,
+                intervals = granted.intervals,
+                updatedAtMillis = granted.updatedAtMillis
+            )
+        }
 }
 
 /**

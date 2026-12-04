@@ -1,5 +1,6 @@
 package com.coparently.app.presentation.common
 
+import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.domain.availability.CalendarShare
 import com.coparently.app.domain.availability.ShareMode
 import com.coparently.app.domain.availability.ShareStatus
@@ -31,10 +32,12 @@ class CoParentHeaderTest {
         loaded = true
     )
 
+    private val busy = listOf(BusyInterval(startMillis = 10L, endMillis = 20L, title = null))
+
     private fun granted(layerOn: Boolean = true, inHeader: Boolean = true) = CoParentCalendarState.Granted(
         share = share,
-        intervals = emptyList(),
-        updatedAtMillis = null,
+        intervals = busy,
+        updatedAtMillis = 5L,
         windowToMillis = null,
         layerOn = layerOn,
         inHeader = inHeader
@@ -71,5 +74,31 @@ class CoParentHeaderTest {
         val switched = parents.copy(coParent = NamedParent(uid = "other", slot = "dad", name = "Igor"))
         assertNull(coParentHeaderOf(granted(), switched))
         assertNull(coParentHeaderOf(granted(), parents.copy(coParent = null)))
+    }
+
+    @Test
+    fun aShownLayerCarriesTheBusyTimeAndItsAge() {
+        assertEquals(
+            CoParentLayer(name = "Pavel", intervals = busy, updatedAtMillis = 5L),
+            coParentLayerOf(granted(), parents)
+        )
+    }
+
+    @Test
+    fun aHiddenLayerDrawsNoBusyTime() {
+        assertNull(coParentLayerOf(granted(layerOn = false), parents))
+    }
+
+    @Test
+    fun aLayerShownFromSettingsDrawsWithoutTheAvatar() {
+        assertEquals(busy, coParentLayerOf(granted(inHeader = false), parents)?.intervals)
+    }
+
+    @Test
+    fun noReadableShareOrAnotherCoParentDrawsNoBusyTime() {
+        assertNull(coParentLayerOf(CoParentCalendarState.None, parents))
+        assertNull(coParentLayerOf(CoParentCalendarState.Unavailable(share), parents))
+        val switched = parents.copy(coParent = NamedParent(uid = "other", slot = "dad", name = "Igor"))
+        assertNull(coParentLayerOf(granted(), switched))
     }
 }

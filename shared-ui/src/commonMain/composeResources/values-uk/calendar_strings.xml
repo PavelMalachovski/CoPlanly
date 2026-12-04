@@ -128,4 +128,22 @@
     <string name="coparent_calendar_remove_body">Повернути можна в налаштуваннях.</string>
     <string name="coparent_calendar_remove_confirm">Прибрати</string>
     <string name="coparent_calendar_remove_action">Прибрати з верхньої панелі</string>
+    <string name="coparent_busy">Зайнято</string>
+    <string name="coparent_busy_description">%1$s: зайнято %2$s–%3$s</string>
+    <string name="coparent_busy_cell">%1$s: зайнято</string>
+    <string name="coparent_calendar_updated">Календар: %1$s · оновлено %2$s</string>
+    <string name="coparent_calendar_not_updated">Календар: %1$s · ще не оновлено</string>
+    <string name="coparent_calendar_updated_recently">менш ніж годину тому</string>
+    <plurals name="coparent_calendar_updated_hours">
+        <item quantity="one">%1$d год тому</item>
+        <item quantity="few">%1$d год тому</item>
+        <item quantity="many">%1$d год тому</item>
+        <item quantity="other">%1$d год тому</item>
+    </plurals>
+    <plurals name="coparent_calendar_updated_days">
+        <item quantity="one">%1$d день тому</item>
+        <item quantity="few">%1$d дні тому</item>
+        <item quantity="many">%1$d днів тому</item>
+        <item quantity="other">%1$d дня тому</item>
+    </plurals>
 </resources>

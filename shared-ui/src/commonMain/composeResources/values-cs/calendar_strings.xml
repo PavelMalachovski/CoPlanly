@@ -141,4 +141,22 @@
     <string name="coparent_calendar_remove_body">V Nastavení to můžete vrátit zpět.</string>
     <string name="coparent_calendar_remove_confirm">Odebrat</string>
     <string name="coparent_calendar_remove_action">Odebrat z horní lišty</string>
+    <string name="coparent_busy">Obsazeno</string>
+    <string name="coparent_busy_description">%1$s: obsazeno %2$s–%3$s</string>
+    <string name="coparent_busy_cell">%1$s: obsazeno</string>
+    <string name="coparent_calendar_updated">Kalendář: %1$s · aktualizováno %2$s</string>
+    <string name="coparent_calendar_not_updated">Kalendář: %1$s · zatím neaktualizováno</string>
+    <string name="coparent_calendar_updated_recently">před méně než hodinou</string>
+    <plurals name="coparent_calendar_updated_hours">
+        <item quantity="one">před %1$d h</item>
+        <item quantity="few">před %1$d h</item>
+        <item quantity="many">před %1$d h</item>
+        <item quantity="other">před %1$d h</item>
+    </plurals>
+    <plurals name="coparent_calendar_updated_days">
+        <item quantity="one">před %1$d dnem</item>
+        <item quantity="few">před %1$d dny</item>
+        <item quantity="many">před %1$d dny</item>
+        <item quantity="other">před %1$d dny</item>
+    </plurals>
 </resources>

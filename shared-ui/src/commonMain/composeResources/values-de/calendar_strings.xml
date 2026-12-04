@@ -118,4 +118,18 @@
     <string name="coparent_calendar_remove_body">In den Einstellungen lässt es sich zurückholen.</string>
     <string name="coparent_calendar_remove_confirm">Entfernen</string>
     <string name="coparent_calendar_remove_action">Aus der oberen Leiste entfernen</string>
+    <string name="coparent_busy">Belegt</string>
+    <string name="coparent_busy_description">%1$s: belegt %2$s–%3$s</string>
+    <string name="coparent_busy_cell">%1$s: belegt</string>
+    <string name="coparent_calendar_updated">Kalender von %1$s · aktualisiert %2$s</string>
+    <string name="coparent_calendar_not_updated">Kalender von %1$s · noch nicht aktualisiert</string>
+    <string name="coparent_calendar_updated_recently">vor weniger als einer Stunde</string>
+    <plurals name="coparent_calendar_updated_hours">
+        <item quantity="one">vor %1$d Std.</item>
+        <item quantity="other">vor %1$d Std.</item>
+    </plurals>
+    <plurals name="coparent_calendar_updated_days">
+        <item quantity="one">vor %1$d Tag</item>
+        <item quantity="other">vor %1$d Tagen</item>
+    </plurals>
 </resources>

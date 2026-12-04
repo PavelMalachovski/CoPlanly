@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.domain.custody.SwapSides
 import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.domain.model.ChildInfo
 import com.coparently.app.domain.model.Event
 import com.coparently.app.presentation.calendar.CalendarViewMode
+import com.coparently.app.presentation.calendar.CoParentBusyLayer
+import com.coparently.app.presentation.calendar.DayWeekView
 import com.coparently.app.presentation.calendar.MonthView
 import com.coparently.app.presentation.calendar.SwapDaysButton
 import com.coparently.app.presentation.calendar.SwapMark
@@ -23,6 +26,7 @@ import com.coparently.app.presentation.calendar.components.CalendarLegendContent
 import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.ChangeRequestBanner
+import com.coparently.app.presentation.calendar.components.CoParentCalendarLine
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.CustodyLegend
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
@@ -41,7 +45,9 @@ import com.coparently.app.utils.ReaderDateText
 import com.coparently.app.utils.unbreakableDate
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toKotlinLocalDateTime
@@ -133,6 +139,47 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
                 onAddEvent = {}
             )
             MonthGridFixture()
+        }
+    }
+
+    /**
+     * The co-parent's busy time in Month (design 2026-12-04): a dashed mark along the top of each
+     * tile they are busy on, a borrowed June day's scaled like the vacation line, and the freshness
+     * line under the bar.
+     */
+    @Test
+    fun monthWithCoParentBusy() = snap("calendar_month_coparent_busy") {
+        CalendarGridCard {
+            CalendarMonthBar(
+                view = MonthBarView(CalendarViewMode.MONTH) {},
+                onToday = {},
+                filters = MonthBarFilters(active = false, onOpen = {}),
+                onSwapDays = {},
+                onAddEvent = {}
+            )
+            CoParentCalendarLine(name = "Pavel", updatedAtMillis = BUSY_NOW - 3 * HOUR_MILLIS, nowMillis = BUSY_NOW)
+            MonthGridFixture(coParentBusy = coParentBusy(titles = false))
+        }
+    }
+
+    /** Week view with the co-parent's busy column at each day's trailing edge: a strip, no words. */
+    @Test
+    fun weekWithCoParentBusy() = snap("calendar_week_coparent_busy") {
+        DayWeekFixture(daysCount = 7, layer = coParentBusy(titles = false))
+    }
+
+    /** Day view's wider busy column, with the co-parent's titles in titles mode, beside an event. */
+    @Test
+    fun dayWithCoParentBusy() = snap("calendar_day_coparent_busy") {
+        DayWeekFixture(daysCount = 1, layer = coParentBusy(titles = true))
+    }
+
+    /** The freshness line: not written yet, under an hour, hours, and past a day (dimmed). */
+    @Test
+    fun coParentCalendarLines() = snap("calendar_coparent_line") {
+        Column(verticalArrangement = Arrangement.spacedBy(BANNER_GAP)) {
+            listOf(null, BUSY_NOW - HOUR_MILLIS / 2, BUSY_NOW - 3 * HOUR_MILLIS, BUSY_NOW - 50 * HOUR_MILLIS)
+                .forEach { CoParentCalendarLine(name = "Pavel", updatedAtMillis = it, nowMillis = BUSY_NOW) }
         }
     }
 
@@ -265,6 +312,67 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
 }
 
 private val MONTH_GRID_HEIGHT = 560.dp
+
+/** The co-parent's busy time and its freshness line are read in UTC, whatever the machine's zone. */
+private val BUSY_ZONE = TimeZone.UTC
+private const val HOUR_MILLIS = 3_600_000L
+
+/** "Now" for the freshness line: noon on the fixtures' today. */
+private val BUSY_NOW = ScreenshotFixtures.TODAY.toKotlinLocalDate().atTime(12, 0).toInstant(BUSY_ZONE)
+    .toEpochMilliseconds()
+
+/**
+ * A busy interval on day [day] of the fixtures' month (32 is 1 June, a borrowed day), from [from] to
+ * [to] o'clock, past 24 into the next day.
+ */
+private fun busy(day: Int, from: Int, to: Int, title: String?): BusyInterval {
+    val date = ScreenshotFixtures.MONTH.atDay(1).plusDays(day - 1L).toKotlinLocalDate()
+    val start = date.atTime(from, 0).toInstant(BUSY_ZONE).toEpochMilliseconds()
+    return BusyInterval(start, start + (to - from) * HOUR_MILLIS, title)
+}
+
+/**
+ * The co-parent's busy time over the week of 18 May and around it: mornings, an afternoon beside the
+ * Tuesday football, a night across Wednesday's midnight, a whole Thursday, and early May's few days.
+ *
+ * @param titles Titles mode, where Day view writes them; busy-only otherwise
+ */
+private fun coParentBusy(titles: Boolean): CoParentBusyLayer {
+    fun t(title: String) = title.takeIf { titles }
+    return CoParentBusyLayer(
+        name = "Pavel",
+        intervals = listOf(
+            busy(day = 5, from = 8, to = 12, title = t("Office")),
+            busy(day = 6, from = 13, to = 15, title = t("Office")),
+            busy(day = 18, from = 9, to = 12, title = t("Office")),
+            busy(day = 19, from = 15, to = 18, title = t("Client meeting in Brno")),
+            busy(day = 19, from = 19, to = 20, title = t("Gym")),
+            busy(day = 20, from = 22, to = 26, title = t("Night shift")),
+            busy(day = 21, from = 0, to = 24, title = t("Trip")),
+            busy(day = 23, from = 13, to = 15, title = t("Dentist")),
+            busy(day = 32, from = 9, to = 11, title = t("Office"))
+        ),
+        zone = BUSY_ZONE
+    )
+}
+
+/** Day or Week view on the week of Monday 18 May (today, the 13th, is not in it, so no clock line). */
+@Composable
+private fun DayWeekFixture(daysCount: Int, layer: CoParentBusyLayer) {
+    Box(modifier = Modifier.height(MONTH_GRID_HEIGHT)) {
+        DayWeekView(
+            selectedDate = ScreenshotFixtures.MONTH.atDay(if (daysCount == 1) 19 else 18).toKotlinLocalDate(),
+            daysCount = daysCount,
+            events = ScreenshotFixtures.monthEvents.values.flatten(),
+            getCustody = ScreenshotFixtures::custodyOn,
+            parentNames = ScreenshotFixtures.parentNames,
+            onDateChange = {},
+            onEventClick = {},
+            familyMembers = ScreenshotFixtures.members,
+            coParentBusy = layer
+        )
+    }
+}
 private const val PENDING_SWAP_DAY = 27
 
 /** The grid's events plus a summer camp from Tuesday 26 to Friday 29 May, on each of its days. */
@@ -292,7 +400,7 @@ private const val CHOSEN_SWAP_DAY = 20
  * a bar across four days whose title runs along it. Shared with [ContrastScreenshots].
  */
 @Composable
-internal fun MonthGridFixture() {
+internal fun MonthGridFixture(coParentBusy: CoParentBusyLayer? = null) {
     Box(modifier = Modifier.height(MONTH_GRID_HEIGHT)) {
         // The fixtures' days are `java.time`; the grid's are kotlinx-datetime since it moved to
         // `:shared-ui` (MON-24 phase 2, slice 11c), so they are converted here, at the call.
@@ -312,7 +420,8 @@ internal fun MonthGridFixture() {
                     SwapMark(toSlot = "dad", pending = true),
                 ScreenshotFixtures.MONTH.atDay(CHOSEN_SWAP_DAY).toKotlinLocalDate() to
                     SwapMark(toSlot = "mom", pending = false)
-            )
+            ),
+            coParentBusy = coParentBusy
         )
     }
 }

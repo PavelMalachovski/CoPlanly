@@ -151,4 +151,20 @@
     <string name="coparent_calendar_remove_body">Settings brings it back.</string>
     <string name="coparent_calendar_remove_confirm">Remove</string>
     <string name="coparent_calendar_remove_action">Remove from the top bar</string>
+    <!-- The co-parent's busy time on the calendar (design 2026-12-04, § V's phone). %1$s = their name; %2$s and %3$s = times on the reader's clock. -->
+    <string name="coparent_busy">Busy</string>
+    <string name="coparent_busy_description">%1$s: busy %2$s–%3$s</string>
+    <string name="coparent_busy_cell">%1$s busy</string>
+    <!-- Under the grid card's bar. %1$s = the co-parent's name; %2$s = how long ago, e.g. "3 h ago" (the plurals below). -->
+    <string name="coparent_calendar_updated">%1$s’s calendar · updated %2$s</string>
+    <string name="coparent_calendar_not_updated">%1$s’s calendar · not updated yet</string>
+    <string name="coparent_calendar_updated_recently">less than an hour ago</string>
+    <plurals name="coparent_calendar_updated_hours">
+        <item quantity="one">%1$d h ago</item>
+        <item quantity="other">%1$d h ago</item>
+    </plurals>
+    <plurals name="coparent_calendar_updated_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
 </resources>

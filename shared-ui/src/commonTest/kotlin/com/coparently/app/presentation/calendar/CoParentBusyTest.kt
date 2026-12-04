@@ -1,0 +1,100 @@
+package com.coparently.app.presentation.calendar
+
+import com.coparently.app.domain.availability.BusyInterval
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** The co-parent's busy time cut into the viewer's days (design, § V's phone). */
+class CoParentBusyTest {
+
+    private val prague = TimeZone.of("Europe/Prague")
+    private val monday = LocalDate(2026, 5, 18)
+    private val tuesday = LocalDate(2026, 5, 19)
+    private val wednesday = LocalDate(2026, 5, 20)
+
+    private fun at(day: LocalDate, hour: Int, minute: Int = 0): Long =
+        LocalDateTime(day, LocalTime(hour, minute)).toInstant(prague).toEpochMilliseconds()
+
+    private fun midnight(day: LocalDate): Long = at(day, 0)
+
+    @Test
+    fun clipsAnOvernightIntervalToEachDay() {
+        val night = BusyInterval(at(monday, 22), at(tuesday, 2), "Night shift")
+
+        assertEquals(
+            listOf(BusyInterval(at(monday, 22), midnight(tuesday), "Night shift")),
+            busyOnDay(listOf(night), monday, prague)
+        )
+        assertEquals(
+            listOf(BusyInterval(midnight(tuesday), at(tuesday, 2), "Night shift")),
+            busyOnDay(listOf(night), tuesday, prague)
+        )
+        assertTrue(busyOnDay(listOf(night), wednesday, prague).isEmpty())
+    }
+
+    @Test
+    fun dayWithoutIntervalsHasNoBusy() {
+        assertFalse(dayHasBusy(emptyList(), monday, prague))
+        assertTrue(busyOnDay(emptyList(), monday, prague).isEmpty())
+
+        val tuesdayOnly = BusyInterval(at(tuesday, 9), at(tuesday, 10), null)
+        assertFalse(dayHasBusy(listOf(tuesdayOnly), monday, prague))
+        assertTrue(dayHasBusy(listOf(tuesdayOnly), tuesday, prague))
+    }
+
+    @Test
+    fun allDayFillsTheDay() {
+        val allDay = BusyInterval(midnight(tuesday), midnight(wednesday), null)
+
+        val clipped = busyOnDay(listOf(allDay), tuesday, prague).single()
+        assertEquals(0, minutesIntoDay(clipped.startMillis, tuesday, prague))
+        assertEquals(MINUTES_PER_DAY, minutesIntoDay(clipped.endMillis, tuesday, prague))
+        // An end is exclusive: a day that only touches it is not busy.
+        assertFalse(dayHasBusy(listOf(allDay), monday, prague))
+        assertFalse(dayHasBusy(listOf(allDay), wednesday, prague))
+    }
+
+    @Test
+    fun monthMarksTheSameDaysTheDayQuestionAnswers() {
+        val intervals = listOf(
+            BusyInterval(at(monday, 22), at(tuesday, 2), null),
+            BusyInterval(midnight(wednesday), midnight(LocalDate(2026, 5, 22)), null)
+        )
+        val marked = busyDays(intervals, prague)
+
+        (18..23).map { LocalDate(2026, 5, it) }.forEach { day ->
+            assertEquals(dayHasBusy(intervals, day, prague), day in marked, "day $day")
+        }
+    }
+
+    @Test
+    fun theDayOfTheClockChangeKeepsItsWallClock() {
+        // 29 March 2026: Prague's clocks go from 02:00 to 03:00, so the day has 23 hours.
+        val change = LocalDate(2026, 3, 29)
+        val afternoon = BusyInterval(at(change, 14), at(change, 16, 30), null)
+
+        val clipped = busyOnDay(listOf(afternoon), change, prague).single()
+        assertEquals(14 * MINUTES_PER_HOUR, minutesIntoDay(clipped.startMillis, change, prague))
+        assertEquals(16 * MINUTES_PER_HOUR + 30, minutesIntoDay(clipped.endMillis, change, prague))
+    }
+
+    @Test
+    fun theFreshnessLineCountsHoursThenDays() {
+        val hour = 3_600_000L
+        val now = 100 * 24 * hour
+        assertEquals(CoParentCalendarAge.NotYet, coParentCalendarAge(null, now))
+        assertEquals(CoParentCalendarAge.Recent, coParentCalendarAge(now - hour / 2, now))
+        assertEquals(CoParentCalendarAge.Recent, coParentCalendarAge(now + hour, now))
+        assertEquals(CoParentCalendarAge.Hours(3), coParentCalendarAge(now - 3 * hour, now))
+        assertEquals(CoParentCalendarAge.Hours(23), coParentCalendarAge(now - 24 * hour + 1, now))
+        assertEquals(CoParentCalendarAge.Days(1), coParentCalendarAge(now - 24 * hour, now))
+        assertEquals(CoParentCalendarAge.Days(2), coParentCalendarAge(now - 50 * hour, now))
+    }
+}

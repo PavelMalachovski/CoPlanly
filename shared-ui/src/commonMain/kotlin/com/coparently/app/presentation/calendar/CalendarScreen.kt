@@ -65,6 +65,7 @@ import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
+import com.coparently.app.presentation.calendar.components.CoParentCalendarLine
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
 import com.coparently.app.presentation.calendar.components.DaySwapSheet
@@ -259,6 +260,11 @@ fun CalendarScreen(
     // this one value, so no two of them can name the same slot differently.
     val parents by calendarViewModel.parents.collectAsState()
     val parentNames = rememberParentNames(parents)
+    // The co-parent's busy time while their calendar is shared and shown (design 2026-12-04): a
+    // column in Day and Week, a mark in Month, a freshness line under the bar. Null draws nothing,
+    // and the grid lays out exactly as it does without the feature.
+    val coParentLayer by coParentHeader.layer.collectAsState()
+    val coParentBusy = rememberCoParentBusyLayer(coParentLayer, parentNames.coParentLabel())
 
     var showDatePicker by remember { mutableStateOf(false) }
     // Whether the Day view on screen was opened by tapping a month cell, which Back undoes.
@@ -945,6 +951,13 @@ fun CalendarScreen(
                             // 2 December 2026), so the bar carries none there.
                             onAddEvent = addEventOnScreenDay.takeUnless { swapHeaderShown || !barCarriesAdd }
                         )
+                        coParentBusy?.let { busy ->
+                            CoParentCalendarLine(
+                                name = busy.name,
+                                updatedAtMillis = coParentLayer?.updatedAtMillis,
+                                nowMillis = rememberNowMillis()
+                            )
+                        }
                         // Calendar content based on view mode
                         Crossfade(
                             targetState = viewMode,
@@ -999,7 +1012,8 @@ fun CalendarScreen(
                                             holidays = holidays,
                                             // FAM-5: the members the filter strip already lists, so a chip
                                             // can say who it is about; no listener of its own.
-                                            familyMembers = familyMembers
+                                            familyMembers = familyMembers,
+                                            coParentBusy = coParentBusy
                                         )
                                     }
                                     CalendarViewMode.MONTH -> {
@@ -1036,7 +1050,8 @@ fun CalendarScreen(
                                                 calendarViewModel.showMonth(newMonth)
                                             },
                                             holidays = holidays,
-                                            schoolVacationDays = schoolVacationDays
+                                            schoolVacationDays = schoolVacationDays,
+                                            coParentBusy = coParentBusy
                                         )
                                     }
                                 }
