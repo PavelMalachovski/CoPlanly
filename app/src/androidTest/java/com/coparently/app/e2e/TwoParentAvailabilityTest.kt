@@ -121,7 +121,7 @@ class TwoParentAvailabilityTest : TwoParentTest() {
 
         EmulatorEnvironment.step("availability: Alice unpairs; the share and the layer end")
         alice.pairingRepository.unpair().getOrThrow()
-        eventually("the share and the layer to be deleted") {
+        eventually<Boolean>("the share and the layer to be deleted") {
             val gone = !EmulatorEnvironment.documentExists("$SHARES/$shareId") &&
                 !EmulatorEnvironment.documentExists("$LAYERS/$shareId")
             gone.takeIf { it }
@@ -240,7 +240,7 @@ class TwoParentAvailabilityTest : TwoParentTest() {
         )
         parent.eventRepository.insertEvent(event)
         if (!isPrivate) {
-            eventually("event ${event.id} to reach the server") {
+            eventually<Boolean>("event ${event.id} to reach the server") {
                 EmulatorEnvironment.documentExists("events/${event.id}").takeIf { it }
             }
         }
