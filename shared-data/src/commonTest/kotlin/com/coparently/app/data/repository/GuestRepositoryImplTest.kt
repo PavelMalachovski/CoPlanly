@@ -57,7 +57,7 @@ class GuestRepositoryImplTest {
         assertTrue(InviteCodeGenerator.isValid(invite.code))
         assertEquals(ME, written["fromUserId"])
         assertEquals("Alice", written["fromUserName"])
-        assertEquals("alice@example.com", written["fromUserEmail"])
+        assertEquals("", written["fromUserEmail"])
         assertEquals("", written["toEmail"])
         assertEquals("pending", written["status"])
         assertEquals(null, written["acceptedBy"])

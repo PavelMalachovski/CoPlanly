@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The family subscription (docs/superpowers/specs/2026-12-03-family-subscription-design.md):
+         the paywall, the purchase flow's answers and, from Task 10, the Subscription screen.
+         Prices come from the store (formattedPrice), never from a string here. -->
+    <string name="billing_paywall_title">CoPlanly pro rodiny</string>
+    <string name="billing_feature_line">%1$s je součástí CoPlanly pro rodiny.</string>
+    <string name="billing_feature_events">Přidávání a úprava událostí</string>
+    <string name="billing_feature_schedule">Změna rozvrhu péče</string>
+    <string name="billing_feature_swaps">Nabízení výměny dnů</string>
+    <string name="billing_feature_requests">Posílání žádostí o změnu</string>
+    <string name="billing_feature_expenses">Zapisování výdajů</string>
+    <string name="billing_feature_settle_up">Vyrovnání</string>
+    <string name="billing_feature_support">Dohody o výživném</string>
+    <string name="billing_feature_export">Export záznamu</string>
+    <string name="billing_feature_calendar_link">Odkazy na kalendář</string>
+    <string name="billing_feature_google_import">Import z Kalendáře Google</string>
+    <string name="billing_feature_school_import">Import ze školy</string>
+    <string name="billing_feature_documents">Přidávání dokumentů</string>
+    <string name="billing_feature_journal">Soukromý deník</string>
+    <string name="billing_feature_parenting_plan">Psaní rodičovského plánu</string>
+    <string name="billing_feature_invites">Zvaní přátel rodiny, hostů a odborníků</string>
+    <string name="billing_feature_ai">Asistent AI</string>
+    <string name="billing_free_title">Co zůstává zdarma</string>
+    <string name="billing_free_reading">Čtení kalendáře a všech záznamů</string>
+    <string name="billing_free_chat">Chat</string>
+    <string name="billing_free_answering">Odpovídání na žádosti druhého rodiče</string>
+    <string name="billing_one_for_both">Jedno předplatné pro vás oba.</string>
+    <string name="billing_all_families">Platí pro všechny vaše rodiny.</string>
+    <string name="billing_plan_monthly">%1$s měsíčně</string>
+    <string name="billing_plan_yearly">%1$s ročně</string>
+    <string name="billing_yearly_saving">Zhruba dva měsíce zdarma</string>
+    <string name="billing_trial_now">Placené období začne hned a zbytek bezplatného období skončí.</string>
+    <string name="billing_legal">Obnovuje se automaticky, dokud ho nezrušíte. Zrušit ho můžete kdykoli v Google Play. Ceny jsou včetně DPH.</string>
+    <string name="billing_restore">Obnovit nákupy</string>
+    <string name="billing_not_now">Teď ne</string>
+    <string name="billing_unavailable">Předplatné v této aplikaci zatím nelze sjednat.</string>
+    <string name="billing_plans_loading">Načítání cen…</string>
+    <string name="billing_plans_failed">Google Play není dostupný. Zkuste to později.</string>
+    <string name="billing_done">Děkujeme. Předplatné vaší rodiny je aktivní.</string>
+    <string name="billing_error_wrong_account">Tento nákup patří jinému účtu CoPlanly.</string>
+    <string name="billing_error_already_bound">Tento nákup už používá jiný účet CoPlanly.</string>
+    <string name="billing_error_unconfirmed">Nákup zatím nejde potvrdit. Zůstává v Google Play: zkuste později Obnovit nákupy.</string>
+    <string name="billing_error_store">Google Play nákup nedokončil. Zkuste to později.</string>
+    <string name="billing_error_nothing_to_restore">Pro tento účet Google jsme žádné předplatné nenašli.</string>
+    <string name="billing_close">Zavřít</string>
+    <string name="billing_subscription_title">Předplatné</string>
+    <string name="billing_state_trial">Bezplatné období máte do %1$s.</string>
+    <string name="billing_state_mine_renews">Platíte za své rodiny. Předplatné se obnoví %1$s.</string>
+    <string name="billing_state_mine_ends">Platíte za své rodiny. Předplatné skončí %1$s.</string>
+    <string name="billing_state_other">Za tuto rodinu platí druhý rodič. Zaplaceno do %1$s.</string>
+    <string name="billing_state_comped">Zdarma pro testery. Děkujeme, že nám pomáháte CoPlanly vytvářet.</string>
+    <string name="billing_state_locked">Bez předplatného. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="billing_state_unknown">Ověřujeme předplatné vaší rodiny…</string>
+    <string name="billing_state_solo">Zdarma, dokud jste sami. Bezplatné období začne, až se připojí druhý rodič.</string>
+    <string name="billing_manage">Spravovat nebo zrušit v Google Play</string>
+    <string name="billing_double_notice">Předplatné máte oba. Stačí jedno: to druhé zrušte v Google Play.</string>
+    <string name="billing_choose_plan">Vybrat tarif</string>
+    <string name="billing_banner_trial_ending">Bezplatné období skončí %1$s. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="billing_home_locked">Vaše rodina nemá předplatné. Čtení, chat a odpovídání zůstávají zdarma.</string>
+    <string name="billing_subscription_row">Předplatné</string>
+    <string name="billing_delete_keeps_subscription">Smazáním účtu se předplatné v Google Play nezruší. Pokud předplatné máte, nejdřív ho zrušte v Nastavení → Účet → Předplatné → Spravovat nebo zrušit v Google Play, jinak se bude dál obnovovat.</string>
+    <string name="billing_unpair_keeps_subscription">Zrušením propojení se předplatné v Google Play nezruší; dál platí pro vaše další rodiny. Pokud ho už nepotřebujete, zrušte ho v Google Play.</string>
+    <string name="billing_payment_pending">Google Play platbu ještě zpracovává. Rodina se odemkne, jakmile platba projde.</string>
+</resources>

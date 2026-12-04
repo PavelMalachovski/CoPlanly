@@ -157,6 +157,16 @@ fun appleSignInFlag(default: Boolean): String =
     (project.findProperty("COPLANLY_APPLE_SIGN_IN") as String?)?.trim()?.toBooleanStrictOrNull()?.toString()
         ?: default.toString()
 
+/**
+ * The `BILLING` value for a build type whose own default is [default]:
+ * `-PCOPLANLY_BILLING=true|false` overrides it for one build. The family subscription's paywall and
+ * gates wait behind it, off in release until the first public release (owner decision, 3 December
+ * 2026; docs/superpowers/specs/2026-12-03-family-subscription-design.md).
+ */
+fun billingFlag(default: Boolean): String =
+    (project.findProperty("COPLANLY_BILLING") as String?)?.trim()?.toBooleanStrictOrNull()?.toString()
+        ?: default.toString()
+
 /** The `AI_ASSIST_ENABLED` value for a build type whose own default is [default]. */
 fun aiAssistFlag(default: Boolean): String = aiAssistOverride ?: default.toString()
 
@@ -271,6 +281,7 @@ android {
             buildConfigField("Boolean", "AI_ASSIST_ENABLED", aiAssistFlag(default = true))
             buildConfigField("boolean", "EDUPAGE_IMPORT", edupageImportFlag(default = true))
             buildConfigField("boolean", "APPLE_SIGN_IN", appleSignInFlag(default = true))
+            buildConfigField("boolean", "BILLING", billingFlag(default = true))
         }
 
         release {
@@ -291,6 +302,7 @@ android {
             buildConfigField("boolean", "EDUPAGE_IMPORT", edupageImportFlag(default = true))
             // Sign in with Apple is hidden in a release until Apple is set up in Firebase.
             buildConfigField("boolean", "APPLE_SIGN_IN", appleSignInFlag(default = false))
+            buildConfigField("boolean", "BILLING", billingFlag(default = false))
         }
 
         // REL-7's runtime proof: `release` as R8 builds it, plus the probe in `src/r8Test/`, run on
@@ -532,6 +544,11 @@ dependencies {
     // New Credential Manager API
     implementation("androidx.credentials:credentials:1.2.2")
     implementation("androidx.credentials:credentials-play-services-auth:1.2.2")
+    // The family subscription's purchases (Google Play Billing, docs/superpowers/specs/
+    // 2026-12-03-family-subscription-design.md): the phone starts a purchase and lists what it
+    // owns; the server verifies and acknowledges. 8.0.0, the Java API through
+    // `suspendCancellableCoroutine` (AndroidStoreBilling), so no ktx surface is relied on.
+    implementation("com.android.billingclient:billing:8.0.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     // Google Calendar's one call, `events.list`, is made on Ktor from `:shared-data` since MON-24

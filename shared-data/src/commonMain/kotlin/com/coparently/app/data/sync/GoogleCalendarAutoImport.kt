@@ -1,5 +1,6 @@
 package com.coparently.app.data.sync
 
+import com.coparently.app.data.billing.FamilyEntitlementSource
 import com.coparently.app.data.local.preferences.PreferenceKeys
 import com.coparently.app.data.platform.SecurePreferences
 import com.coparently.app.data.platform.logger
@@ -26,11 +27,13 @@ import kotlin.time.Clock
 class GoogleCalendarAutoImport(
     private val calendarSyncRepository: CalendarSyncRepository,
     private val credentialManagerService: GoogleCalendarConnectionSource,
-    private val encryptedPreferences: SecurePreferences
+    private val encryptedPreferences: SecurePreferences,
+    private val entitlements: FamilyEntitlementSource
 ) {
 
     /**
-     * Imports when [isDue] says so, and records the attempt.
+     * Imports when [isDue] says so and the family subscription does not pause it (every family of
+     * the parent locked), and records the attempt.
      *
      * The attempt is recorded before the import, success or not: a failing import must not ask
      * Google again on every foreground. A failure stays in the log; the Settings row shows it the
@@ -48,6 +51,9 @@ class GoogleCalendarAutoImport(
             nowMillis = nowMillis
         )
         if (!due) return null
+        // The family subscription: the import writes the parent's own (private) events, so it
+        // pauses only when every family of theirs is locked; a parent alone imports freely.
+        if (entitlements.everyFamilyLocked()) return null
         encryptedPreferences.putString(PreferenceKeys.GOOGLE_CALENDAR_LAST_AUTO_IMPORT, nowMillis.toString())
         val result = calendarSyncRepository.syncFromGoogle().lastOrNull()
         if (result is SyncResult.Error) {

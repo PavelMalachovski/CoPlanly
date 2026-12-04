@@ -57,6 +57,8 @@ import com.coparently.app.domain.changerequests.AnswerByPick
 import com.coparently.app.domain.custody.SeasonalLayer
 import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.domain.model.CustodyModelType
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AdaptiveSegmented
 import com.coparently.app.presentation.common.AdaptiveSwitch
 import com.coparently.app.presentation.common.AnswerByField
@@ -145,6 +147,7 @@ fun CustodySetupScreen(
     onNavigateBack: () -> Unit,
     viewModel: CustodySetupViewModel = koinViewModel()
 ) {
+    val paidGate = LocalPaidActionGate.current
     val dims = dimensions()
     val uiState by viewModel.uiState.collectAsState()
     val parentNames = rememberParentNames(viewModel.parents.collectAsState().value)
@@ -263,7 +266,8 @@ fun CustodySetupScreen(
                 ),
                 viewModel = viewModel,
                 seasonalViewModel = seasonalViewModel,
-                onOpen = { section = it }
+                // The overview is reading and stays free; opening a part edits it (spec §8.2).
+                onOpen = { opened -> paidGate.guard(PaidFeature.SCHEDULE) { section = opened } }
             )
 
             Spacer(modifier = Modifier.height(80.dp)) // Space for bottom bar

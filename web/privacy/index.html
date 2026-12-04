@@ -372,6 +372,26 @@ one-way fingerprint (a SHA-256 hash) of the link, never the link itself, togethe
 it belongs to, who created it and when a calendar last fetched it. You can revoke a link at any
 time; a link no calendar has fetched for <strong>90 days</strong> is deleted automatically, and every link into
 a family ends when the co-parents unlink or either account is deleted.</p>
+<h3>The family subscription</h3>
+<p>Once two parents are linked, their family has a free period of 14 days, after which creating and
+changing shared records needs a subscription (the terms, §3a). For this we keep, on our servers:</p>
+<ul>
+<li><strong>The family&#39;s subscription record</strong> — its two members, when its free period started and ends,
+whether the family has free access, and which subscription pays for it (plan, state, the end of
+the paid period, whether it renews, and which parent bought it). Both parents can read it.</li>
+<li><strong>The purchase record</strong> — when you buy on Android: the Google Play purchase token and order
+number, the plan, its state and dates, and your account. Nobody but our servers reads it. Google
+Play also receives a one-way fingerprint (SHA-256) of your account identifier with the purchase,
+so a restored purchase can be matched to you; never your name or address.</li>
+</ul>
+<p>We process both to perform the contract you made by subscribing, and to give the family the access
+it paid for (Art. 6(1)(b)). <strong>Google Play takes the payment</strong>, as a controller in its own right
+under its own terms and privacy policy: we never see your card or bank details.</p>
+<p><strong>Free access for testers.</strong> A short list of email addresses — people who tested CoPlanly before
+its release — gives their families free access. We keep it on our servers, never in the app or in
+its published source, on the basis of our legitimate interest in thanking them (Art. 6(1)(f)), and
+it is matched only to an address your sign-in provider has verified. An address is deleted from it
+when we end that access or when its owner asks.</p>
 <h3>Reporting a message, and blocking</h3>
 <p>If a message from your co-parent is abusive, you can <strong>report</strong> it: press and hold it in the chat
 and choose <em>Report message</em>. The app then opens <strong>your own email app</strong> with a message to
@@ -639,6 +659,11 @@ the phone erases them.</p>
 <td>Sign in with Apple, which you chose — for your Apple ID, Apple is responsible under its own privacy policy</td>
 </tr>
 <tr>
+<td>Google Play, <strong>a controller in its own right</strong>, if you subscribe</td>
+<td>The purchase and its payment, and a fingerprint of your account identifier</td>
+<td>Selling the subscription and taking payment, under Google Play&#39;s terms — we never see your card</td>
+</tr>
+<tr>
 <td>Apple (Apple Push Notification service), <strong>our processor</strong>, if you use an iPhone</td>
 <td>Your iPhone&#39;s push token and each notification sent to it, with the facts it carries (who, what, a title, an amount, a child&#39;s first name, the start of a message)</td>
 <td>Delivering notifications to an iPhone, which only Apple&#39;s service can do</td>
@@ -721,6 +746,18 @@ daily on our servers, not by hand.</p>
 <td>Until revoked; deleted after <strong>90 days</strong> without use</td>
 </tr>
 <tr>
+<td>A family&#39;s subscription record</td>
+<td>While both parents&#39; accounts exist; deleted when either deletes their account</td>
+</tr>
+<tr>
+<td>A purchase record</td>
+<td>Until the parent who bought it deletes their account</td>
+</tr>
+<tr>
+<td>An address on the testers&#39; free-access list</td>
+<td>Until we end that access, or its owner asks us to remove it</td>
+</tr>
+<tr>
 <td>Notifications waiting to be delivered</td>
 <td><strong>30 days</strong></td>
 </tr>
@@ -793,6 +830,9 @@ from the child&#39;s record as well);</li>
 itself stays with the person who sent it, because it is their record that the two of you were
 once linked;</li>
 <li>deletes every read-only calendar link into your families, whichever of you created it;</li>
+<li>deletes your families&#39; subscription records and the purchase records of subscriptions you
+bought. Deleting your account <strong>does not cancel a Google Play subscription</strong>: cancel it in Google
+Play first, or it renews;</li>
 <li>unlinks the two of you, so their access ends immediately;</li>
 <li>revokes CoPlanly&#39;s access to your Apple ID and deletes the token kept for that, if you signed
 in with Apple on an iPhone;</li>

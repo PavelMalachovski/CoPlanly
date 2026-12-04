@@ -147,4 +147,14 @@ class DailySchoolImportTest {
         override fun observeCurrentUid(): Flow<String?> = flowOf(uid)
         override fun getCurrentAccount(): SignedInAccount? = null
     }
+
+    @Test
+    fun aLockedFamilysConnectionIsSkippedAndItsDayKept() = runTest {
+        nextResults = listOf(SchoolSyncResult.Paused, SchoolSyncResult.Success(1, 0, 0))
+        assertTrue(daily.runIfDue())
+        clock.now += 1.hours
+        // Paused is not a failure: the day counts as done and is not asked again.
+        assertFalse(daily.runIfDue())
+        assertEquals(1, imports)
+    }
 }

@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import com.coparently.app.presentation.ai.AiAssistState
 import com.coparently.app.presentation.ai.AiConsentDialog
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.asString
 import com.coparently.app.presentation.theme.IconSizes
@@ -54,6 +56,7 @@ fun ReplySuggestionRow(
     if (!viewModel.available) return
     val state by viewModel.state.collectAsState()
     val suggestion by viewModel.suggestion.collectAsState()
+    val gate = LocalPaidActionGate.current
     // The language the parent reads the app in — the per-app choice included — is the one the
     // draft is written in: Compose's `Locale.current`, which on Android is the locale the app
     // speaks (`AppLocale.follow` puts it first in the process's list, as the Activity's
@@ -95,8 +98,10 @@ fun ReplySuggestionRow(
             null
         },
         modifier = Modifier.clickable(enabled = !working) {
-            viewModel.dismissFailure()
-            viewModel.suggest(conversationId, locale, draftHint)
+            gate.guard(PaidFeature.AI) {
+                viewModel.dismissFailure()
+                viewModel.suggest(conversationId, locale, draftHint)
+            }
         }
     )
     HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.S))

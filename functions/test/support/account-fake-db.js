@@ -71,6 +71,10 @@ function fakeDb(collections) {
   };
 
   const collection = (name) => ({
+    async get() {
+      const found = docsOf(name).slice();
+      return {docs: found.map((doc) => wrap(name, doc)), size: found.length};
+    },
     where(field, op, value) {
       const build = (predicates, max) => ({
         where(f2, o2, v2) {

@@ -21,6 +21,8 @@ const recordPhotos = require('./record-photos');
 const aiAssist = require('./ai-assist');
 const redeemGuard = require('./redeem-guard');
 const appleAuth = require('./apple-auth');
+const billing = require('./billing');
+const playApi = require('./play-api');
 
 /**
  * Where every function here runs. The European Union, because the payloads are a family's own —
@@ -859,6 +861,8 @@ async function acceptGuestInvitationImpl(db, acceptingUserId, acceptingEmail, re
           'permission-denied', 'The inviter cannot grant access to this record',
           {reason: 'inviter-not-entitled'});
     }
+    // Inviting a child's guest is a paid action of the record's family (spec §4).
+    if (recordFamily !== '') await assertFamilyEntitledImpl(db, recordFamily, Date.now());
 
     // Somebody who already reads this record gains nothing from a grant, and a co-parent who
     // took one would gain a trap: they would sit in `guests` while also being a parent in
@@ -1219,6 +1223,8 @@ async function acceptCalendarFriendInvitationImpl(db, acceptingUserId, accepting
     }
     familyParents = [invite.fromUserId, partnerId].sort();
     familyId = custodyModelKey(invite.fromUserId, partnerId);
+    // Admitting a family friend is a paid action of the family (spec §4).
+    await assertFamilyEntitledImpl(db, familyId, Date.now());
 
     // A per-person grant from before L-5 over *another* family moves to its own per-family id,
     // unless a grant already stands there; one over this same family is simply superseded by the
@@ -1469,6 +1475,8 @@ async function acceptProfessionalInvitationImpl(
 
   const familyId = custodyModelKey(invite.fromUserId, partnerId);
   const familyParents = [invite.fromUserId, partnerId].sort();
+  // Admitting a professional is a paid action of the family (spec §4).
+  await assertFamilyEntitledImpl(db, familyId, now);
   const inviterRef = db.collection('users').doc(invite.fromUserId);
   const partnerRef = db.collection('users').doc(partnerId);
   const familyRef = db.collection('families').doc(familyId);
@@ -3766,8 +3774,567 @@ exports.onFamilyCreated = regional.runWith({timeoutSeconds: 540}).firestore
       } catch (err) {
         console.error(`onFamilyCreated failed for ${context.params.familyId}`, err);
       }
+      // The family subscription's trial starts when the pair forms. Apart from the stamping, so a
+      // failure of either never costs the other.
+      try {
+        const outcome = await billingOnFamilyCreatedImpl(
+            admin.firestore(), context.params.familyId, billingDeps());
+        console.log(`Family ${context.params.familyId} billing: ${outcome}`);
+      } catch (err) {
+        console.error(`billing on family created failed for ${context.params.familyId}`, err);
+      }
       return null;
     });
+
+// ---------------------------------------------------------------------------------------------
+// The family subscription (docs/superpowers/specs/2026-12-03-family-subscription-design.md).
+// `family_billing/{familyId}` is written here alone: the trial, the comp list's answer and the
+// subscription that pays. Nothing is charged or gated until BILLING_ENABLED is 'true'.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Whether billing is live: the trial starts, the sweep runs and the server gates paid actions.
+ * Off until the first public release (owner decision, 3 December 2026).
+ *
+ * @return {boolean}
+ */
+function billingEnabled() {
+  return process.env.BILLING_ENABLED === 'true';
+}
+
+exports.billingEnabled = billingEnabled;
+
+/**
+ * What the billing functions ask of Firebase Auth, behind a seam the tests replace.
+ *
+ * @param {number=} nowMillis the clock, now by default.
+ * @return {!Object} `{nowMillis, getUser(uid), getUserByEmail(email)}`, each user
+ *   `{email, emailVerified}` or `{uid, emailVerified}`, or null when there is none.
+ */
+function billingDeps(nowMillis) {
+  const notFound = (err) => err && err.code === 'auth/user-not-found';
+  return {
+    nowMillis: typeof nowMillis === 'number' ? nowMillis : Date.now(),
+    getUser: async (uid) => {
+      try {
+        const user = await admin.auth().getUser(uid);
+        return {email: user.email || '', emailVerified: user.emailVerified === true};
+      } catch (err) {
+        if (notFound(err)) return null;
+        throw err;
+      }
+    },
+    getUserByEmail: async (email) => {
+      try {
+        const user = await admin.auth().getUserByEmail(email);
+        return {uid: user.uid, emailVerified: user.emailVerified === true};
+      } catch (err) {
+        if (notFound(err)) return null;
+        throw err;
+      }
+    },
+  };
+}
+
+/**
+ * The two parents a family id names, or null when it does not name exactly two.
+ *
+ * @param {string} familyId
+ * @return {?Array<string>}
+ */
+function familyMembersOf(familyId) {
+  const parts = String(familyId || '').split('__');
+  return parts.length === 2 && parts[0] && parts[1] && parts[0] !== parts[1] ? parts : null;
+}
+
+/**
+ * A new family's billing document, while billing is live.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} familyId The new family.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<string>} 'disabled', 'skipped' (the id is not a pair), 'created' or 'existed'.
+ */
+async function billingOnFamilyCreatedImpl(db, familyId, deps) {
+  if (!billingEnabled()) return 'disabled';
+  const members = familyMembersOf(familyId);
+  if (!members) return 'skipped';
+  return billing.ensureFamilyBillingImpl(db, familyId, members, deps);
+}
+
+exports.billingOnFamilyCreatedImpl = billingOnFamilyCreatedImpl;
+
+/**
+ * Every live family gets its billing document, and every existing one is worked out again. The
+ * launch backfill (a family that formed before billing went live starts its trial at the backfill)
+ * and the daily sweep share it.
+ *
+ * @param {!Object} db Firestore.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<{created: number, existed: number, skipped: number}>}
+ */
+async function ensureAllFamilyBillingImpl(db, deps) {
+  const out = {created: 0, existed: 0, skipped: 0};
+  const families = await db.collection('families').get();
+  for (const doc of families.docs) {
+    const members = familyMembersOf(doc.id);
+    if (!members) {
+      out.skipped += 1;
+      continue;
+    }
+    // One family that fails (an Auth lookup, a contended write) is counted and the sweep goes on:
+    // the next day's run retries it, and the other families are not held back.
+    try {
+      const outcome = await billing.ensureFamilyBillingImpl(db, doc.id, members, deps);
+      out[outcome] += 1;
+    } catch (err) {
+      out.failed = (out.failed || 0) + 1;
+      console.error(`billing sweep failed for ${doc.id}`, err.message);
+    }
+  }
+  return out;
+}
+
+exports.ensureAllFamilyBillingImpl = ensureAllFamilyBillingImpl;
+
+/**
+ * The families [uid] pays for or could be comped through: every co-parent their profile names whose
+ * `families/{id}` still exists (one subscription covers all of the payer's families).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The payer.
+ * @return {!Promise<!Array<string>>} family ids, sorted.
+ */
+async function livePayerFamiliesImpl(db, uid) {
+  const profile = await db.collection('users').doc(uid).get();
+  const ids = [];
+  for (const partner of partnersOf(profile.exists ? profile.data() : null)) {
+    const id = custodyModelKey(uid, partner);
+    const family = await db.collection('families').doc(id).get();
+    if (family.exists) ids.push(id);
+  }
+  return ids.sort();
+}
+
+exports.livePayerFamiliesImpl = livePayerFamiliesImpl;
+
+/**
+ * Works out again every live family of [uid], after their purchase or comp changed.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The payer.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<number>} how many families were updated.
+ */
+async function recomputePayerFamiliesImpl(db, uid, deps) {
+  let updated = 0;
+  for (const familyId of await livePayerFamiliesImpl(db, uid)) {
+    if (await billing.recomputeFamilyBillingImpl(db, familyId, deps) === 'updated') updated += 1;
+  }
+  return updated;
+}
+
+exports.recomputePayerFamiliesImpl = recomputePayerFamiliesImpl;
+
+/**
+ * A comp-list entry was added or removed: the families of the account with that address change.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} email the comp document's id, a lower-cased address.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail}`.
+ * @return {!Promise<number>} families updated.
+ */
+async function billingCompChangedImpl(db, email, deps) {
+  const user = await deps.getUserByEmail(String(email || '').trim().toLowerCase());
+  if (!user) return 0;
+  return recomputePayerFamiliesImpl(db, user.uid, deps);
+}
+
+exports.billingCompChangedImpl = billingCompChangedImpl;
+
+/**
+ * Refuses a paid action for a locked family (spec §8): a live family whose trial is over, with no
+ * comp and no entitling subscription. Passes while billing is off, for an ended family (whose
+ * records stay readable and exportable for free) and for a family with no billing document yet
+ * (the phone fails open in the same case).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} familyId The family the action is in.
+ * @param {number} nowMillis The clock.
+ * @return {!Promise<void>} Resolves when the action may go ahead.
+ */
+async function assertFamilyEntitledImpl(db, familyId, nowMillis) {
+  if (!billingEnabled() || typeof familyId !== 'string' || !familyId) return;
+  const [family, billingSnap] = await Promise.all([
+    db.collection('families').doc(familyId).get(),
+    db.collection('family_billing').doc(familyId).get(),
+  ]);
+  if (!family.exists || !billingSnap.exists) return;
+  const d = billingSnap.data() || {};
+  const sub = d.subscription && typeof d.subscription === 'object' ? {
+    state: d.subscription.state,
+    expiresAtMillis: billing.millisOf(d.subscription.expiresAt),
+  } : null;
+  const state = billing.evaluate({
+    trialEndsAtMillis: billing.millisOf(d.trialEndsAt),
+    comped: d.comped === true,
+    subscription: sub,
+  }, true, nowMillis);
+  if (!billing.isOpen(state)) {
+    throw new functions.https.HttpsError('failed-precondition', 'Subscription required',
+        {reason: 'subscription-required'});
+  }
+}
+
+exports.assertFamilyEntitledImpl = assertFamilyEntitledImpl;
+
+/**
+ * Launch backfill (operator only): every family formed before billing went live starts its
+ * fourteen-day trial now. Idempotent: a family with a billing document keeps it.
+ */
+exports.backfillFamilyBilling = regional.runWith({timeoutSeconds: 540}).https
+    .onCall(async (data, context) => {
+      if (!isBackfillOperator(context)) {
+        throw new functions.https.HttpsError('permission-denied', 'Not allowed.');
+      }
+      if (!billingEnabled()) {
+        throw new functions.https.HttpsError('failed-precondition', 'Billing is not enabled.');
+      }
+      return ensureAllFamilyBillingImpl(admin.firestore(), billingDeps());
+    });
+
+/**
+ * Daily: every live family has a billing document, and each is worked out again (a lapsed
+ * subscription, a comp the trigger missed). Does nothing while billing is off.
+ */
+exports.sweepFamilyBilling = regional.runWith({timeoutSeconds: 540}).pubsub
+    .schedule('0 4 * * *').timeZone('UTC')
+    .onRun(async () => {
+      if (!billingEnabled()) return null;
+      const deps = Object.assign(billingDeps(), {play: livePlayApi()});
+      const lapsed = await refreshLapsedPurchasesImpl(admin.firestore(), deps);
+      const out = await ensureAllFamilyBillingImpl(admin.firestore(), deps);
+      console.log(`sweepFamilyBilling: ${JSON.stringify(Object.assign({lapsed}, out))}`);
+      return null;
+    });
+
+/** A comp-list entry changed: the families of that address are worked out again. */
+exports.onBillingCompWritten = regional.firestore
+    .document('billing_comps/{email}')
+    .onWrite(async (change, context) => {
+      try {
+        const updated = await billingCompChangedImpl(
+            admin.firestore(), context.params.email, billingDeps());
+        console.log(`onBillingCompWritten: ${updated} families`);
+      } catch (err) {
+        console.error('onBillingCompWritten failed', err);
+      }
+      return null;
+    });
+
+/** The app whose purchases count, and its one subscription product. */
+const PLAY_PACKAGE = 'app.coplanly';
+const PLAY_PRODUCT = 'family';
+
+/** The stored states in which a purchase may still entitle, the sweep's candidates. */
+const PURCHASE_ENTITLING_STATES = ['active', 'grace', 'canceled'];
+
+let playApiInstance = null;
+
+/**
+ * The live Play API, made once per instance.
+ *
+ * @return {!Object} `{getSubscription, acknowledge}`.
+ */
+function livePlayApi() {
+  playApiInstance = playApiInstance || playApi.createPlayApi({packageName: PLAY_PACKAGE});
+  return playApiInstance;
+}
+
+/**
+ * An HttpsError with the reason the phone words.
+ *
+ * @param {string} code The HttpsError code.
+ * @param {string} reason `details.reason`.
+ * @return {!functions.https.HttpsError} The error.
+ */
+function billingError(code, reason) {
+  return new functions.https.HttpsError(code, reason, {reason});
+}
+
+/**
+ * What a `subscriptionsv2` resource says, in the words `billing_purchases` stores.
+ *
+ * @param {!Object} resource The Play resource.
+ * @return {!Object} `{productId, basePlanId, state, expiresAtMillis, autoRenewing, acknowledged,
+ *     latestOrderId, linkedPurchaseToken, accountHash}`.
+ */
+function purchaseFromPlay(resource) {
+  const r = resource || {};
+  const items = Array.isArray(r.lineItems) ? r.lineItems : [];
+  // The line item that runs longest is the one the purchase is paid up to.
+  const item = items.slice().sort((a, b) =>
+    (Date.parse(b.expiryTime) || 0) - (Date.parse(a.expiryTime) || 0))[0] || {};
+  const expires = Date.parse(item.expiryTime);
+  return {
+    productId: typeof item.productId === 'string' ? item.productId : '',
+    basePlanId: (item.offerDetails && item.offerDetails.basePlanId) || '',
+    state: billing.stateFromPlay(r.subscriptionState),
+    expiresAtMillis: Number.isFinite(expires) ? expires : 0,
+    autoRenewing: Boolean(item.autoRenewingPlan && item.autoRenewingPlan.autoRenewEnabled),
+    acknowledged: r.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
+    latestOrderId: typeof r.latestOrderId === 'string' ? r.latestOrderId : '',
+    linkedPurchaseToken: typeof r.linkedPurchaseToken === 'string' ? r.linkedPurchaseToken : '',
+    accountHash: (r.externalAccountIdentifiers &&
+        r.externalAccountIdentifiers.obfuscatedExternalAccountId) || '',
+  };
+}
+
+/**
+ * Reads a purchase from Play; an unknown token is `invalid-argument`, anything else that fails is
+ * `store-unavailable`.
+ *
+ * @param {!Object} play The Play API.
+ * @param {string} token The purchase token.
+ * @return {!Promise<!Object>} The resource.
+ */
+async function readPlayPurchase(play, token) {
+  try {
+    return await play.getSubscription(token);
+  } catch (err) {
+    const status = err && (err.status || (err.response && err.response.status) || err.code);
+    if (status === 400 || status === 404 || status === 410) {
+      throw billingError('invalid-argument', 'invalid-argument');
+    }
+    throw billingError('unavailable', 'store-unavailable');
+  }
+}
+
+/**
+ * Writes `billing_purchases/{sha256hex(token)}` from Play's answer, keeping what was there
+ * (`createdAt`, `supersededBy`), and marks the purchase it replaced superseded.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} token The purchase token.
+ * @param {!Object} fromPlay [purchaseFromPlay]'s answer.
+ * @param {string} purchaserUid The payer, or '' while unknown.
+ * @param {!Object} deps `{nowMillis}`.
+ * @return {!Promise<string>} The document id.
+ */
+async function recordPurchase(db, token, fromPlay, purchaserUid, deps) {
+  const id = billing.sha256hex(token);
+  const ref = db.collection('billing_purchases').doc(id);
+  const before = await ref.get();
+  const old = before.exists ? before.data() || {} : {};
+  const now = Timestamp.fromMillis(deps.nowMillis);
+  await ref.set({
+    store: 'play',
+    purchaseToken: token,
+    packageName: PLAY_PACKAGE,
+    productId: fromPlay.productId,
+    basePlanId: fromPlay.basePlanId,
+    purchaserUid,
+    accountHash: fromPlay.accountHash,
+    state: fromPlay.state,
+    expiresAt: Timestamp.fromMillis(fromPlay.expiresAtMillis),
+    autoRenewing: fromPlay.autoRenewing,
+    acknowledged: fromPlay.acknowledged,
+    latestOrderId: fromPlay.latestOrderId,
+    linkedPurchaseToken: fromPlay.linkedPurchaseToken,
+    supersededBy: old.supersededBy || null,
+    createdAt: old.createdAt || now,
+    updatedAt: now,
+  });
+  if (fromPlay.linkedPurchaseToken) {
+    const linked = db.collection('billing_purchases').doc(billing.sha256hex(fromPlay.linkedPurchaseToken));
+    if ((await linked.get()).exists) await linked.update({supersededBy: id, updatedAt: now});
+  }
+  return id;
+}
+
+/**
+ * Acknowledges a purchase Play has not seen acknowledged (Play refunds one after three days).
+ *
+ * @param {!Object} play The Play API.
+ * @param {!Object} db Firestore.
+ * @param {string} id The purchase document.
+ * @param {string} token The purchase token.
+ * @param {!Object} fromPlay [purchaseFromPlay]'s answer.
+ */
+async function acknowledgeIfNeeded(play, db, id, token, fromPlay) {
+  if (fromPlay.acknowledged || fromPlay.state === 'pending' || fromPlay.state === 'expired') return;
+  try {
+    await play.acknowledge(fromPlay.productId, token);
+    await db.collection('billing_purchases').doc(id).update({acknowledged: true});
+  } catch (err) {
+    // A later verify, notification or sweep acknowledges it: Play allows three days.
+    console.error('acknowledging a Play purchase failed', err && err.message);
+  }
+}
+
+/**
+ * The phone's report of a purchase (or a restore): reads it from Play, refuses another account's or
+ * another product's, records it under the caller, acknowledges it, and works out every live family
+ * of the caller again (spec §7.3).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The caller.
+ * @param {{purchaseToken: string}} data The call's data.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<{state: string}>} The purchase's state.
+ */
+async function verifyPlaySubscriptionImpl(db, uid, data, deps) {
+  const token = data && typeof data.purchaseToken === 'string' ? data.purchaseToken : '';
+  if (!token || token.length > 4096) throw billingError('invalid-argument', 'invalid-argument');
+  const resource = await readPlayPurchase(deps.play, token);
+  const fromPlay = purchaseFromPlay(resource);
+  if (fromPlay.productId !== PLAY_PRODUCT) throw billingError('invalid-argument', 'invalid-argument');
+  if (fromPlay.accountHash !== billing.sha256hex(uid)) {
+    throw billingError('permission-denied', 'wrong-account');
+  }
+  const existing = await db.collection('billing_purchases').doc(billing.sha256hex(token)).get();
+  const holder = existing.exists ? (existing.data() || {}).purchaserUid : '';
+  if (holder && holder !== uid) throw billingError('already-exists', 'already-bound');
+
+  const id = await recordPurchase(db, token, fromPlay, uid, deps);
+  await acknowledgeIfNeeded(deps.play, db, id, token, fromPlay);
+  await recomputePayerFamiliesImpl(db, uid, deps);
+  return {state: fromPlay.state};
+}
+
+exports.verifyPlaySubscriptionImpl = verifyPlaySubscriptionImpl;
+
+/**
+ * The payer a purchase's account hash names: a member of a family billing document whose hash
+ * matches. Every parent who can see the paywall is in a family.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} accountHash `sha256hex(uid)` as Play holds it.
+ * @return {!Promise<string>} The uid, or ''.
+ */
+async function payerByAccountHash(db, accountHash) {
+  if (!accountHash) return '';
+  const found = await db.collection('family_billing')
+      .where('memberHashes', 'array-contains', accountHash).limit(1).get();
+  for (const doc of found.docs) {
+    const d = doc.data() || {};
+    const i = (d.memberHashes || []).indexOf(accountHash);
+    if (i >= 0 && Array.isArray(d.members) && typeof d.members[i] === 'string') return d.members[i];
+  }
+  return '';
+}
+
+/**
+ * Re-reads one purchase from Play and records it, binding it by its account hash while nobody
+ * holds it, then works out its payer's families again.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} token The purchase token.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<string>} 'updated', 'unbound' or 'ignored' (another product).
+ */
+async function refreshPurchase(db, token, deps) {
+  const fromPlay = purchaseFromPlay(await readPlayPurchase(deps.play, token));
+  if (fromPlay.productId !== PLAY_PRODUCT) return 'ignored';
+  const existing = await db.collection('billing_purchases').doc(billing.sha256hex(token)).get();
+  let payer = existing.exists ? (existing.data() || {}).purchaserUid || '' : '';
+  if (!payer) payer = await payerByAccountHash(db, fromPlay.accountHash);
+  const id = await recordPurchase(db, token, fromPlay, payer, deps);
+  await acknowledgeIfNeeded(deps.play, db, id, token, fromPlay);
+  if (!payer) return 'unbound';
+  await recomputePayerFamiliesImpl(db, payer, deps);
+  return 'updated';
+}
+
+/**
+ * A Real-time developer notification: only a wake-up. The purchase is re-read whatever the
+ * notification's type says (spec §7.3).
+ *
+ * @param {!Object} db Firestore.
+ * @param {!Object} message The decoded notification.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<string>} 'test', 'ignored', 'updated' or 'unbound'.
+ */
+async function onPlayBillingNotificationImpl(db, message, deps) {
+  const m = message || {};
+  if (m.testNotification) return 'test';
+  const sub = m.subscriptionNotification;
+  if (!sub || typeof sub.purchaseToken !== 'string' || !sub.purchaseToken) return 'ignored';
+  if (m.packageName && m.packageName !== PLAY_PACKAGE) return 'ignored';
+  return refreshPurchase(db, sub.purchaseToken, deps);
+}
+
+exports.onPlayBillingNotificationImpl = onPlayBillingNotificationImpl;
+
+/**
+ * The sweep's half for missed notifications: every recorded purchase whose stored state entitles
+ * but whose paid period has passed is read again from Play.
+ *
+ * @param {!Object} db Firestore.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<{refreshed: number, failed: number}>} Counts.
+ */
+async function refreshLapsedPurchasesImpl(db, deps) {
+  const out = {refreshed: 0, failed: 0};
+  for (const state of PURCHASE_ENTITLING_STATES) {
+    const found = await db.collection('billing_purchases').where('state', '==', state).get();
+    for (const doc of found.docs) {
+      const d = doc.data() || {};
+      const expires = billing.millisOf(d.expiresAt);
+      if (d.supersededBy || expires === null || expires > deps.nowMillis || !d.purchaseToken) continue;
+      try {
+        await refreshPurchase(db, d.purchaseToken, deps);
+        out.refreshed += 1;
+      } catch (err) {
+        out.failed += 1;
+      }
+    }
+  }
+  return out;
+}
+
+exports.refreshLapsedPurchasesImpl = refreshLapsedPurchasesImpl;
+
+/** The phone reports a purchase, or restores one. */
+exports.verifyPlaySubscription = regional.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  return verifyPlaySubscriptionImpl(admin.firestore(), context.auth.uid, data,
+      Object.assign(billingDeps(), {play: livePlayApi()}));
+});
+
+/** Google Play's Real-time developer notifications, through the `play-billing` topic. */
+exports.onPlayBillingNotification = regional.pubsub.topic('play-billing')
+    .onPublish(async (message) => {
+      try {
+        const outcome = await onPlayBillingNotificationImpl(admin.firestore(), message.json,
+            Object.assign(billingDeps(), {play: livePlayApi()}));
+        console.log(`onPlayBillingNotification: ${outcome}`);
+      } catch (err) {
+        console.error('onPlayBillingNotification failed', err && err.message);
+      }
+      return null;
+    });
+
+/**
+ * Operator only: puts an address on the comp list or takes it off. The address never appears in a
+ * log line, a response or the repository.
+ */
+exports.setBillingComp = regional.https.onCall(async (data, context) => {
+  if (!isBackfillOperator(context)) {
+    throw new functions.https.HttpsError('permission-denied', 'Not allowed.');
+  }
+  const email = typeof (data || {}).email === 'string' ? data.email.trim().toLowerCase() : '';
+  if (!email || !email.includes('@') || email.includes('/') || email.length > 254) {
+    throw new functions.https.HttpsError('invalid-argument', 'An address is required.');
+  }
+  const ref = admin.firestore().collection('billing_comps').doc(email);
+  if (data.comped === true) {
+    await ref.set({addedAt: FieldValue.serverTimestamp()});
+  } else {
+    await ref.delete();
+  }
+  return {ok: true};
+});
 
 /**
  * Moves every calendar-friend grant from before L-5 to its per-family id, stamping `familyId` on
@@ -5184,6 +5751,13 @@ async function deleteAccountDataImpl(db, uid, bucket, nowMillis, apple) {
   removed.notification_queue = await deleteQueryInBatches(
       db, db.collection('notification_queue').where('targetUserId', '==', uid));
 
+  // The family subscription: every family billing document naming this parent, and their own store
+  // purchases (the purchase token is a payment record of theirs; Google keeps the order).
+  removed.family_billing = await deleteQueryInBatches(
+      db, db.collection('family_billing').where('members', 'array-contains', uid));
+  removed.billing_purchases = await deleteQueryInBatches(
+      db, db.collection('billing_purchases').where('purchaserUid', '==', uid));
+
   // The profile last: while it exists, `isPartnerOf` and the rules keyed on it still resolve,
   // which keeps the deletions above evaluable if any of them are ever moved behind rules.
   await db.collection('users').doc(uid).delete();
@@ -6090,6 +6664,7 @@ async function createCalendarFeedImpl(db, callerUid, familyId, locale, nowMillis
     throw new functions.https.HttpsError(
         'permission-denied', 'Not a parent in this family', {reason: 'not-in-family'});
   }
+  await assertFamilyEntitledImpl(db, familyId, nowMillis);
   const owned = await db.collection(calendarFeed.FEED_COLLECTION)
       .where('ownerUid', '==', callerUid).get();
   const liveCount = owned.docs.filter((doc) => !calendarFeedExpired(doc.data(), nowMillis)).length;
@@ -6383,6 +6958,26 @@ async function asCallable(run) {
 }
 
 /**
+ * Reserves an export's record id once the family may make one: a live family's export is a paid
+ * action, an ended family's or a departed thread's is free (it names no live family).
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The caller.
+ * @param {*} data The callable's data.
+ * @param {!Object} deps The receipts' deps.
+ * @return {!Promise<{recordId: string}>} The reservation.
+ */
+async function reserveExportGatedImpl(db, uid, data, deps) {
+  const familyId = data && typeof data.familyId === 'string' ? data.familyId : '';
+  if (familyId && familyId.split('__').includes(uid)) {
+    await assertFamilyEntitledImpl(db, familyId, Date.now());
+  }
+  return asCallable(() => exportReceipts.reserveImpl(db, uid, data, deps));
+}
+
+exports.reserveExportGatedImpl = reserveExportGatedImpl;
+
+/**
  * Mints the record id an export prints on its face, before the file is rendered. Signed-in
  * parents only. See `export-receipts.js` for why the id comes first.
  */
@@ -6396,8 +6991,7 @@ exports.reserveExportRecordId = regional
         throw new functions.https.HttpsError('resource-exhausted', 'Too many exports',
             {reason: 'rate-limited'});
       }
-      return asCallable(() => exportReceipts.reserveImpl(
-          admin.firestore(), context.auth.uid, data, receiptDeps));
+      return reserveExportGatedImpl(admin.firestore(), context.auth.uid, data, receiptDeps);
     });
 
 /**
@@ -6454,6 +7048,7 @@ exports.aiAssist = regional
           config,
           provider: aiProvider,
           partnersOf,
+          assertEntitled: (familyId) => assertFamilyEntitledImpl(admin.firestore(), familyId, Date.now()),
         });
       } catch (err) {
         if (err instanceof aiAssist.AiAssistError) {

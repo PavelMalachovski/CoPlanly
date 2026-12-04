@@ -17,6 +17,8 @@ package com.coparently.app.presentation.platform
  * @property appleSignIn Whether Sign in with Apple is offered (MON-24 phase 4, spec §3.8 call 3): on
  *   in debug builds, off in release until the owner's console steps are done
  *   (`-PCOPLANLY_APPLE_SIGN_IN=true` on Android, the Info.plist key `CoplanlyAppleSignIn` on the iPhone)
+ * @property billing Whether the family subscription is live in this build (`BuildConfig.BILLING`): on in
+ *   debug builds, off in release until the first public release; off on the iPhone until StoreKit
  */
 data class AppBuildValues(
     val versionName: String,
@@ -26,4 +28,5 @@ data class AppBuildValues(
     val pairingWebLink: Boolean,
     val edupageImport: Boolean,
     val appleSignIn: Boolean,
+    val billing: Boolean = false,
 )

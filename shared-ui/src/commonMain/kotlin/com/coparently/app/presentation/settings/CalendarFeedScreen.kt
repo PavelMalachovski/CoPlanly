@@ -31,6 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.coparently.app.domain.feed.CalendarFeedLink
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.EmptyState
@@ -98,6 +100,7 @@ fun CalendarFeedScreen(
     onNavigateUp: () -> Unit,
     viewModel: CalendarFeedViewModel = koinViewModel()
 ) {
+    val paidGate = LocalPaidActionGate.current
     val state by viewModel.state.collectAsState()
     val textResolver = rememberUiTextResolver()
     // The feed's language: the one the app speaks. On Android `Locale.getDefault()`'s language, which
@@ -126,7 +129,8 @@ fun CalendarFeedScreen(
     ) { padding ->
         FeedBody(
             state = state,
-            onCreate = { viewModel.create(language) },
+            // Revoking stays free (spec §5); making a new link is paid.
+            onCreate = { paidGate.guard(PaidFeature.CALENDAR_LINK) { viewModel.create(language) } },
             onDone = viewModel::dismissCreated,
             onRevoke = { feedId -> revoking = feedId },
             modifier = Modifier

@@ -26,6 +26,30 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         open(URLContexts)
     }
 
+    /// The cover over the window while the app is in the background, or nil.
+    private var privacyCover: UIView?
+
+    /// Covers the window before iOS takes the snapshot the app switcher shows and keeps (security
+    /// audit, December 2026): the last screen may be a child's medical details or the chat, as
+    /// Android blanks its recents thumbnail. On entering the background, not on resigning active,
+    /// so an alert or Control Center over the running app does not hide it. Screenshots stay
+    /// allowed, as on Android.
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        guard let window, privacyCover == nil else { return }
+        let cover = UIView(frame: window.bounds)
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.backgroundColor = .systemBackground
+        cover.isAccessibilityElement = false
+        window.addSubview(cover)
+        privacyCover = cover
+    }
+
+    /// Takes the cover away as the app comes back.
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        privacyCover?.removeFromSuperview()
+        privacyCover = nil
+    }
+
     /// Hands each URL to Google's sign-in first, which its sheet returns through
     /// (`GoogleSignInBridge`), and to the app's own `coplanly://` links (`IosApp.openUrl`) when
     /// Google did not take it.

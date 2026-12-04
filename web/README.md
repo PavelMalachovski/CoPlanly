@@ -235,6 +235,17 @@ deletion page, and `publishedPrivacyPolicyUrl`, `publishedTermsUrl`, `publishedE
 the data-deletion field (`/delete-account/`) and the privacy-policy field (`/privacy/`). A page
 changed in this directory is live only after the next `firebase deploy --only hosting`.
 
+**Every path carries security headers** (security audit, December 2026): `firebase.json`'s
+`source: "**"` block sets a Content-Security-Policy (`default-src 'none'`, the Functions region as
+the one address a page may call, `frame-ancestors 'none'`), `X-Frame-Options`,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Permissions-Policy`. The
+pages' inline scripts are allowed **by their SHA-256**, never by `'unsafe-inline'`, so **an edit to
+an inline `<script>` needs its new hash in `script-src`**, or the live page stops running it:
+`node --test tools/test/web-headers.test.js` fails first and prints the hash to paste (drop the one
+it replaces). A page that adds a request to another host adds that host to `connect-src`. The
+`web` job serves the pages with these headers (`web-tests/support/static-server.js` reads
+`firebase.json`), so a page the policy breaks fails there too.
+
 **The app links the policy, but only once that value is set.** Settings → Account has a
 "Privacy policy" row and the telemetry consent screen a "Read the privacy policy" button, both
 behind `PrivacyPolicyLink.url`, which is null while `BuildConfig.PRIVACY_POLICY_URL` is blank. A

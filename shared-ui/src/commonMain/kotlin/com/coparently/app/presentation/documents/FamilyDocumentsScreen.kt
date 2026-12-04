@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.coparently.app.domain.documents.FamilyDocument
 import com.coparently.app.domain.files.SharedFilePolicy
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.EmptyState
@@ -108,7 +110,13 @@ fun FamilyDocumentsScreen(
         },
         bottomBar = {
             if (state.list !is DocumentsList.NoFamily && !state.readOnly) {
-                AddActions(enabled = canAdd, onPickFile = pickers.pickFile, onTakePhoto = pickers.takePhoto)
+                // Adding a document is a paid action (the family subscription); reading stays free.
+                val gate = LocalPaidActionGate.current
+                AddActions(
+                    enabled = canAdd,
+                    onPickFile = pickers.pickFile?.let { pick -> { gate.guard(PaidFeature.DOCUMENTS, pick) } },
+                    onTakePhoto = pickers.takePhoto?.let { take -> { gate.guard(PaidFeature.DOCUMENTS, take) } }
+                )
             }
         }
     ) { padding ->

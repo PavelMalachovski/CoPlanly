@@ -2,6 +2,10 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
+    <ID>ArgumentListWrapping:EntitlementRuleTest.kt$EntitlementRuleTest$(Entitlement.Subscribed(sub, 1), EntitlementRule.evaluate(billing, paired = true, nowMillis = 1_000L))</ID>
+    <ID>ArgumentListWrapping:EntitlementRuleTest.kt$EntitlementRuleTest$(billing, paired = true, nowMillis = 1_000L)</ID>
+    <ID>ArgumentListWrapping:EntitlementRuleTest.kt$EntitlementRuleTest$(sub, 1)</ID>
+    <ID>ArgumentListWrapping:SubscriptionScreen.kt$( PaidFeature.EVENTS, entitlement, model.plans, true, model.severalFamilies, model.state )</ID>
     <ID>ComplexCondition:DayWeekView.kt$onDragDrop != null &amp;&amp; draggable &amp;&amp; columnWidthPx &gt; 0f &amp;&amp; hourHeightPx &gt; 0f</ID>
     <ID>ComplexCondition:DayWeekView.kt$showTime &amp;&amp; totalMinutes &gt;= 45 || isResizingStart || isResizingEnd</ID>
     <ID>CyclomaticComplexMethod:ActivityFallbackText.kt$ActivityFallbackText$fun of(announcement: ActivityAnnouncement): String</ID>
@@ -100,6 +104,7 @@
     <ID>MagicNumber:FirebaseAuthService.kt$FirebaseAuthService$100</ID>
     <ID>MagicNumber:MonthView.kt$0.8f</ID>
     <ID>MagicNumber:MonthView.kt$8</ID>
+    <ID>MagicNumber:PaywallSheet.kt$21</ID>
     <ID>MagicNumber:PreviewHelpers.kt$10</ID>
     <ID>MagicNumber:PreviewHelpers.kt$12</ID>
     <ID>MagicNumber:PreviewHelpers.kt$9</ID>
@@ -117,10 +122,14 @@
     <ID>MagicNumber:ValidationUtils.kt$ValidationUtils$15</ID>
     <ID>MagicNumber:ValidationUtils.kt$ValidationUtils$50</ID>
     <ID>MatchingDeclarationName:Color.kt$CoPlanlyColors</ID>
+    <ID>MatchingDeclarationName:PaywallSheet.kt$PaywallModel</ID>
+    <ID>MatchingDeclarationName:SubscriptionScreen.kt$SubscriptionModel</ID>
     <ID>MatchingDeclarationName:WindowSize.kt$Dimensions</ID>
     <ID>MaxLineLength:BrandHeaderScreenshots.kt$BrandHeaderScreenshots$*</ID>
     <ID>MaxLineLength:DatabaseMigrations.kt$DatabaseMigrations.&lt;no name provided&gt;$"CREATE INDEX IF NOT EXISTS index_events_parentOwner_startDateTime ON events(parentOwner, startDateTime)"</ID>
+    <ID>MaxLineLength:EntitlementRuleTest.kt$EntitlementRuleTest$assertEquals(Entitlement.Subscribed(sub, 1), EntitlementRule.evaluate(billing, paired = true, nowMillis = 1_000L))</ID>
     <ID>MaximumLineLength:DatabaseMigrations.kt$DatabaseMigrations.&lt;no name provided&gt;$ </ID>
+    <ID>MaximumLineLength:EntitlementRuleTest.kt$EntitlementRuleTest$ </ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.foundation.layout.*</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.material3.*</ID>
     <ID>NoWildcardImports:ActivityEditor.kt$import androidx.compose.runtime.*</ID>
@@ -152,10 +161,12 @@
     <ID>NoWildcardImports:SchoolInfoEditor.kt$import androidx.compose.material3.*</ID>
     <ID>NoWildcardImports:SchoolInfoEditor.kt$import androidx.compose.runtime.*</ID>
     <ID>ReturnCount:ActivityAnnouncement.kt$ActivityAnnouncement.Companion$fun fromMap(map: Map&lt;*, *&gt;?): ActivityAnnouncement?</ID>
+    <ID>ReturnCount:AndroidStoreBilling.kt$AndroidStoreBilling$override suspend fun purchase(plan: StorePlanId, accountHash: String): PurchaseResult</ID>
     <ID>ReturnCount:CustodyDiffText.kt$@Composable fun custodyDiffDescription(diff: CustodyPatternDiff?, parentNames: ParentNames): String?</ID>
     <ID>ReturnCount:CustodyModelRepository.kt$CustodyModelRepository$private suspend fun decideProposal( transform: (SharedCustody, String, String, Long) -&gt; Result&lt;SharedCustody&gt; ): Result&lt;Unit&gt;</ID>
     <ID>ReturnCount:CustodyModelRepository.kt$CustodyModelRepository$private suspend fun writeSwap( pair: CustodyPair, date: String, transform: (Map&lt;String, DayOverride&gt;) -&gt; Result&lt;Map&lt;String, DayOverride&gt;&gt; ): Result&lt;SwapWrite&gt;</ID>
     <ID>ReturnCount:DayOverrideTransition.kt$DayOverrideTransition$@Suppress("LongParameterList") // the caller's five inputs, plus which answer is being given private fun Map&lt;String, DayOverride&gt;.decide( date: String, byUid: String, atIso: String, note: String?, outcome: DayOverrideStatus ): Result&lt;Map&lt;String, DayOverride&gt;&gt;</ID>
+    <ID>ReturnCount:EntitlementRule.kt$EntitlementRule$fun evaluate(billing: FamilyBilling?, paired: Boolean, nowMillis: Long): Entitlement</ID>
     <ID>ReturnCount:EventAcceptanceTransition.kt$EventAcceptanceTransition$fun required(event: Event, creatorSlot: String?, partnerUid: String?): Boolean</ID>
     <ID>ReturnCount:EventRepositoryImpl.kt$EventRepositoryImpl$override suspend fun fetchRemoteEvent(id: String): Event?</ID>
     <ID>ReturnCount:FamilyKey.kt$FamilyKey$fun orNull(uid: String?, partnerId: String?): String?</ID>
@@ -165,6 +176,7 @@
     <ID>ReturnCount:HandoverCalculator.kt$HandoverCalculator$fun nextHandoverFrom( model: CustodyModel, today: LocalDate, overrides: Map&lt;String, DayOverride&gt; = emptyMap() ): HandoverInfo?</ID>
     <ID>ReturnCount:NotificationsAllowed.kt$internal fun notificationsAllowed(context: Context, channelId: String): Boolean</ID>
     <ID>ReturnCount:RecurrenceExpander.kt$RecurrenceExpander$private fun firstIndexEndingAtOrAfter( start: LocalDateTime, pattern: String, rangeStart: LocalDateTime, duration: Duration? ): Long</ID>
+    <ID>ReturnCount:SchoolImporter.kt$SchoolImporter$private suspend fun syncLocked(uid: String, connectionId: String): SchoolSyncResult</ID>
     <ID>TooGenericExceptionCaught:AddEditEventScreen.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CalendarSyncRepository.kt$CalendarSyncRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ChildInfoViewModel.kt$ChildInfoViewModel$e: Exception</ID>

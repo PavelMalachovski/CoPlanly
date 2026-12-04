@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The family subscription (docs/superpowers/specs/2026-12-03-family-subscription-design.md):
+         the paywall, the purchase flow's answers and, from Task 10, the Subscription screen.
+         Prices come from the store (formattedPrice), never from a string here. -->
+    <string name="billing_paywall_title">CoPlanly for families</string>
+    <string name="billing_feature_line">%1$s is part of CoPlanly for families.</string>
+    <string name="billing_feature_events">Adding and changing events</string>
+    <string name="billing_feature_schedule">Changing the custody schedule</string>
+    <string name="billing_feature_swaps">Offering day swaps</string>
+    <string name="billing_feature_requests">Sending change requests</string>
+    <string name="billing_feature_expenses">Recording expenses</string>
+    <string name="billing_feature_settle_up">Settling up</string>
+    <string name="billing_feature_support">Child support agreements</string>
+    <string name="billing_feature_export">Exporting the record</string>
+    <string name="billing_feature_calendar_link">Calendar links</string>
+    <string name="billing_feature_google_import">The Google Calendar import</string>
+    <string name="billing_feature_school_import">The school import</string>
+    <string name="billing_feature_documents">Adding documents</string>
+    <string name="billing_feature_journal">The private journal</string>
+    <string name="billing_feature_parenting_plan">Writing the parenting plan</string>
+    <string name="billing_feature_invites">Inviting family friends, guests and professionals</string>
+    <string name="billing_feature_ai">The AI assistant</string>
+    <string name="billing_free_title">What stays free</string>
+    <string name="billing_free_reading">Reading the calendar and every record</string>
+    <string name="billing_free_chat">The chat</string>
+    <string name="billing_free_answering">Answering your co-parent\u0027s requests</string>
+    <string name="billing_one_for_both">One subscription for both of you.</string>
+    <string name="billing_all_families">It covers all your families.</string>
+    <string name="billing_plan_monthly">%1$s a month</string>
+    <string name="billing_plan_yearly">%1$s a year</string>
+    <string name="billing_yearly_saving">About two months free</string>
+    <string name="billing_trial_now">Subscribing now starts the paid period at once, and the rest of your free period ends.</string>
+    <string name="billing_legal">Renews automatically until you cancel. Cancel any time in Google Play. Prices include VAT.</string>
+    <string name="billing_restore">Restore purchases</string>
+    <string name="billing_not_now">Not now</string>
+    <string name="billing_unavailable">Subscribing is not available in this app yet.</string>
+    <string name="billing_plans_loading">Loading prices…</string>
+    <string name="billing_plans_failed">Google Play could not be reached. Try again later.</string>
+    <string name="billing_done">Thank you. Your family\u0027s subscription is active.</string>
+    <string name="billing_error_wrong_account">This purchase belongs to another CoPlanly account.</string>
+    <string name="billing_error_already_bound">This purchase is already used by another CoPlanly account.</string>
+    <string name="billing_error_unconfirmed">The purchase could not be confirmed yet. It is kept with Google Play: try Restore purchases later.</string>
+    <string name="billing_error_store">Google Play could not complete the purchase. Try again later.</string>
+    <string name="billing_error_nothing_to_restore">No subscription was found for this Google account.</string>
+    <string name="billing_close">Close</string>
+    <string name="billing_subscription_title">Subscription</string>
+    <string name="billing_state_trial">Your free period runs until %1$s.</string>
+    <string name="billing_state_mine_renews">You pay for your families. The subscription renews on %1$s.</string>
+    <string name="billing_state_mine_ends">You pay for your families. The subscription ends on %1$s.</string>
+    <string name="billing_state_other">Your co-parent pays for this family. Paid until %1$s.</string>
+    <string name="billing_state_comped">Free for testers. Thank you for helping us build CoPlanly.</string>
+    <string name="billing_state_locked">Not subscribed. Reading, the chat and answering stay free.</string>
+    <string name="billing_state_unknown">Checking your family\u0027s subscription…</string>
+    <string name="billing_state_solo">Free while you are on your own. The free period starts when your co-parent joins.</string>
+    <string name="billing_manage">Manage or cancel in Google Play</string>
+    <string name="billing_double_notice">Both of you are subscribed. One subscription is enough: cancel the other one in Google Play.</string>
+    <string name="billing_choose_plan">Choose a plan</string>
+    <string name="billing_banner_trial_ending">Your free period ends on %1$s. Reading, the chat and answering stay free.</string>
+    <string name="billing_home_locked">Your family is not subscribed. Reading, the chat and answering stay free.</string>
+    <string name="billing_subscription_row">Subscription</string>
+    <string name="billing_delete_keeps_subscription">Deleting your account does not cancel a Google Play subscription. If you subscribed, cancel it first in Settings → Account → Subscription → Manage or cancel in Google Play, or it keeps renewing.</string>
+    <string name="billing_unpair_keeps_subscription">Unlinking does not cancel a Google Play subscription you bought; it keeps covering your other families. Cancel it in Google Play if you no longer need it.</string>
+    <string name="billing_payment_pending">Google Play is still processing the payment. Your family opens as soon as it goes through.</string>
+</resources>

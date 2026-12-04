@@ -295,6 +295,29 @@ it belongs to, who created it and when a calendar last fetched it. You can revok
 time; a link no calendar has fetched for **90 days** is deleted automatically, and every link into
 a family ends when the co-parents unlink or either account is deleted.
 
+### The family subscription
+
+Once two parents are linked, their family has a free period of 14 days, after which creating and
+changing shared records needs a subscription (the terms, §3a). For this we keep, on our servers:
+
+- **The family's subscription record** — its two members, when its free period started and ends,
+  whether the family has free access, and which subscription pays for it (plan, state, the end of
+  the paid period, whether it renews, and which parent bought it). Both parents can read it.
+- **The purchase record** — when you buy on Android: the Google Play purchase token and order
+  number, the plan, its state and dates, and your account. Nobody but our servers reads it. Google
+  Play also receives a one-way fingerprint (SHA-256) of your account identifier with the purchase,
+  so a restored purchase can be matched to you; never your name or address.
+
+We process both to perform the contract you made by subscribing, and to give the family the access
+it paid for (Art. 6(1)(b)). **Google Play takes the payment**, as a controller in its own right
+under its own terms and privacy policy: we never see your card or bank details.
+
+**Free access for testers.** A short list of email addresses — people who tested CoPlanly before
+its release — gives their families free access. We keep it on our servers, never in the app or in
+its published source, on the basis of our legitimate interest in thanking them (Art. 6(1)(f)), and
+it is matched only to an address your sign-in provider has verified. An address is deleted from it
+when we end that access or when its owner asks.
+
 ### Reporting a message, and blocking
 
 If a message from your co-parent is abusive, you can **report** it: press and hold it in the chat
@@ -526,6 +549,7 @@ We do not sell personal data, and we do not use it for advertising.
 | Google (Vertex AI), **our processor**, running Anthropic's Claude model | Only if you use writing help: the last 20 messages of the thread and your note (reply suggestion), or the month's figures (summary) | To draft the text you asked for — see "Writing help (AI)" |
 | Google (Calendar API) | Only your calendar, only if you connect it | The integration you enabled — for your Google Calendar, Google is responsible under its own privacy policy |
 | Apple, if you sign in with Apple | The authorisation code to exchange and, when you remove Apple or delete your account, the token to revoke | Sign in with Apple, which you chose — for your Apple ID, Apple is responsible under its own privacy policy |
+| Google Play, **a controller in its own right**, if you subscribe | The purchase and its payment, and a fingerprint of your account identifier | Selling the subscription and taking payment, under Google Play's terms — we never see your card |
 | Apple (Apple Push Notification service), **our processor**, if you use an iPhone | Your iPhone's push token and each notification sent to it, with the facts it carries (who, what, a title, an amount, a child's first name, the start of a message) | Delivering notifications to an iPhone, which only Apple's service can do |
 
 **Where your data is processed.** Our database and file storage are located in
@@ -569,6 +593,9 @@ daily on our servers, not by hand.
 | An invitation nobody accepted | Deleted **30 days** after it expired (**90 days** after it was made, if it had no expiry) |
 | An invitation a co-parent accepted | For as long as either of the two accounts exists; when its sender deletes their account, their name and the email addresses are removed from it |
 | A read-only calendar link | Until revoked; deleted after **90 days** without use |
+| A family's subscription record | While both parents' accounts exist; deleted when either deletes their account |
+| A purchase record | Until the parent who bought it deletes their account |
+| An address on the testers' free-access list | Until we end that access, or its owner asks us to remove it |
 | Notifications waiting to be delivered | **30 days** |
 | The message thread, after your co-parent deletes their account | **30 days**, so you can export it — see below |
 | The token that lets us revoke Sign in with Apple (made on an iPhone) | While Apple is one of your sign-in methods; revoked and deleted when you remove it or delete your account |
@@ -614,6 +641,9 @@ within which a claim arising from the family's affairs can generally still be br
   itself stays with the person who sent it, because it is their record that the two of you were
   once linked;
 - deletes every read-only calendar link into your families, whichever of you created it;
+- deletes your families' subscription records and the purchase records of subscriptions you
+  bought. Deleting your account **does not cancel a Google Play subscription**: cancel it in Google
+  Play first, or it renews;
 - unlinks the two of you, so their access ends immediately;
 - revokes CoPlanly's access to your Apple ID and deletes the token kept for that, if you signed
   in with Apple on an iPhone;

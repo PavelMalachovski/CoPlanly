@@ -102,6 +102,30 @@ only what is specific to it.
 | Retention | Payments: until either parent deletes their account (kept after unpair as the family's history). Child support agreement: until unpair or either account's deletion. The reminder setting: until sign-out on that phone |
 | Where | `payments/{id}`, `support_agreements/{familyId}`; the reminder in the phone's `EncryptedPreferences` |
 
+### P2c. The family subscription (December 2026)
+
+| | |
+| --- | --- |
+| Purpose | Giving a linked family its 14-day free period, then the access a subscription pays for; verifying Google Play purchases and following their renewals and cancellations |
+| Data subjects | Parents |
+| Data | `family_billing/{familyId}`: the two members' uids and their SHA-256 fingerprints, the trial's start and end, whether the family is comped, the paying subscription (plan, state, end of period, renewal, purchaser's uid) and how many other subscriptions were found. `billing_purchases/{token hash}`: the Play purchase token, order id, product and base plan, state, dates, acknowledgement and the purchaser's uid. Google Play receives a SHA-256 fingerprint of the purchaser's uid as the obfuscated account id |
+| Legal basis | Art. 6(1)(b) — performing the subscription contract |
+| Recipients | The family's two parents read `family_billing`; nobody but the server reads `billing_purchases`. Google Play is an independent controller for the sale and payment |
+| Retention | `family_billing`: while both accounts exist, deleted with either. `billing_purchases`: until the purchaser deletes their account |
+| Where | `functions/billing.js`, `functions/play-api.js`, `verifyPlaySubscription`, `onPlayBillingNotification` (Pub/Sub topic `play-billing`), `sweepFamilyBilling`; both collections closed to client writes |
+
+### P2d. Free access for testers (December 2026)
+
+| | |
+| --- | --- |
+| Purpose | Giving the families of people who tested CoPlanly before release free access |
+| Data subjects | Testers |
+| Data | `billing_comps/{email}`: a lowercased email address and when it was added. Matched only to an address the sign-in provider verified |
+| Legal basis | Art. 6(1)(f) — the controller's interest in thanking its testers; the tester is told when the access is given |
+| Recipients | Nobody; closed to every client, never in the app or the public repository (seeded by `tools/billing/seed-comps.js` from a file outside it) |
+| Retention | Until the controller ends the access or the tester asks for removal |
+| Where | `billing_comps`, `setBillingComp`, `onBillingCompWritten` |
+
 ### P3. Event revision history
 
 | | |

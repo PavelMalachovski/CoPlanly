@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.professionals.ProfessionalGrant
 import com.coparently.app.domain.professionals.ProfessionalGrantPolicy
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.AccountAvatar
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
@@ -118,7 +120,10 @@ fun ProfessionalsScreen(
                 .padding(Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.L)
         ) {
-            FamilyGrantsSection(familyGrants, viewerUid, viewModel::openGrant, viewModel::openInvite)
+            val gate = LocalPaidActionGate.current
+            FamilyGrantsSection(familyGrants, viewerUid, viewModel::openGrant) {
+                gate.guard(PaidFeature.INVITES, viewModel::openInvite)
+            }
             if (myGrants.isNotEmpty()) {
                 MyAccessSection(myGrants, viewerUid, onOpenCalendar, onOpenPlan)
             }

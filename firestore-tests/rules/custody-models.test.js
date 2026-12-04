@@ -196,10 +196,13 @@ describe('custody_models', () => {
         db.doc(PATH).update({participants: [MOM, STRANGER].sort()}));
   });
 
-  it('lets a participant delete it, which is what unpairing does', async () => {
-    await seed(env, {[PATH]: custodyDoc({})});
-    const db = env.authenticatedContext(DAD).firestore();
-    await assertSucceeds(db.doc(PATH).delete());
+  it('refuses every client a delete, which unpair and account deletion make as admin', async () => {
+    // Security audit, December 2026: a delete followed by a create was a way round every update
+    // rule — the create starts with no day swaps, so it erased every agreed swap and its history.
+    await seed(env, {[PATH]: custodyDoc({dayOverrides: {'2026-09-05': Object.assign(
+        pendingSwap(MOM, 'dad'), {status: 'ACCEPTED', decidedBy: DAD, decidedAt: '2026-08-24T10:00:00'})}})});
+    await assertFails(env.authenticatedContext(DAD).firestore().doc(PATH).delete());
+    await assertFails(env.authenticatedContext(MOM).firestore().doc(PATH).delete());
   });
 
   describe('the id must match its own participants (squatting)', () => {
@@ -283,10 +286,9 @@ describe('custody_models', () => {
       await assertFails(momDb.doc(PATH).update({patternDays: 7}));
       await assertFails(dadDb.doc(PATH).update({patternDays: 7}));
 
-      // The document must still be deletable by either side - a stale document with a
-      // cleared pairing must not become permanent by a different route than the squatting
-      // one already closed above.
-      await assertSucceeds(dadDb.doc(PATH).delete());
+      // Nor deletable: `unpairCoParent` removes the document as admin, so a stale one with a
+      // cleared pairing is not left behind by any client path (security audit, December 2026).
+      await assertFails(dadDb.doc(PATH).delete());
     });
   });
 
@@ -990,6 +992,64 @@ describe('custody_models', () => {
       await seed(env, {[PATH]: custodyDoc({})});
       const db = env.authenticatedContext(STRANGER).firestore();
       await assertFails(db.doc(PATH).update({proposal: proposal(STRANGER)}));
+    });
+
+    describe('what is said about a proposal is the caller\'s own (security audit, December 2026)', () => {
+      const decision = (by, outcome, proposalAt) => ({
+        outcome, by, at: '2026-08-24T11:00:00', proposalAt, note: 'A note nobody wrote',
+      });
+
+      it('refuses a proposal credited to the co-parent, which the caller could then accept', async () => {
+        await seed(env, {[PATH]: custodyDoc({})});
+        const mom = env.authenticatedContext(MOM).firestore();
+        await assertFails(mom.doc(PATH).update({proposal: proposal(DAD)}));
+        await assertFails(mom.doc(PATH).set(custodyDoc({proposal: proposal(DAD)})));
+      });
+
+      it('refuses the proposer recording the co-parent\'s answer to their own proposal', async () => {
+        await seed(env, {[PATH]: custodyDoc({proposal: proposal(DAD)})});
+        const dad = env.authenticatedContext(DAD).firestore();
+        await assertFails(dad.doc(PATH).update({
+          proposal: null, lastDecision: decision(MOM, 'DECLINED', '2026-08-24T10:00:00'),
+        }));
+        await assertFails(dad.doc(PATH).update({
+          proposal: null, lastDecision: decision(DAD, 'ACCEPTED', '2026-08-24T10:00:00'),
+        }));
+      });
+
+      it('refuses rewriting a decision once the proposal is gone', async () => {
+        await seed(env, {[PATH]: custodyDoc({
+          lastDecision: decision(MOM, 'DECLINED', '2026-08-24T10:00:00'),
+        })});
+        const dad = env.authenticatedContext(DAD).firestore();
+        await assertFails(dad.doc(PATH).update({
+          lastDecision: decision(MOM, 'ACCEPTED', '2026-08-24T10:00:00'),
+        }));
+        const mom = env.authenticatedContext(MOM).firestore();
+        await assertFails(mom.doc(PATH).update({
+          lastDecision: decision(MOM, 'ACCEPTED', '2026-08-24T10:00:00'),
+        }));
+      });
+
+      it('refuses a decision that names another proposal or leaves this one standing', async () => {
+        await seed(env, {[PATH]: custodyDoc({proposal: proposal(DAD)})});
+        const mom = env.authenticatedContext(MOM).firestore();
+        await assertFails(mom.doc(PATH).update({
+          proposal: null, lastDecision: decision(MOM, 'DECLINED', '2026-01-01T10:00:00'),
+        }));
+        await assertFails(mom.doc(PATH).update({
+          lastDecision: decision(MOM, 'DECLINED', '2026-08-24T10:00:00'),
+        }));
+      });
+
+      it('still lets the proposer withdraw, which records no decision', async () => {
+        await seed(env, {[PATH]: custodyDoc({
+          proposal: proposal(DAD),
+          lastDecision: decision(MOM, 'DECLINED', '2026-08-20T10:00:00'),
+        })});
+        const dad = env.authenticatedContext(DAD).firestore();
+        await assertSucceeds(dad.doc(PATH).update({proposal: null}));
+      });
     });
 
     it('refuses a pattern rewrite disguised under a proposal accept without stamping the author',

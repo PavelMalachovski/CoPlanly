@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
@@ -57,7 +56,6 @@ import com.coparently.app.presentation.common.UiText
 import com.coparently.app.presentation.common.asString
 import com.coparently.app.presentation.common.rememberUiTextResolver
 import com.coparently.app.presentation.pairing.components.CodeEntryField
-import com.coparently.app.presentation.pairing.components.IncomingInviteCard
 import com.coparently.app.presentation.pairing.components.InviteCodeCard
 import com.coparently.app.presentation.pairing.components.PairedPartnerCard
 import com.coparently.app.presentation.platform.LocalAppBuildValues
@@ -69,6 +67,7 @@ import com.coparently.app.presentation.theme.ScreenContainerColor
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.presentation.theme.labelLargeEmphasized
 import com.coparently.app.resources.Res
+import com.coparently.app.resources.billing_unpair_keeps_subscription
 import com.coparently.app.resources.pairing_add_another_description
 import com.coparently.app.resources.pairing_add_another_title
 import com.coparently.app.resources.pairing_back
@@ -232,7 +231,6 @@ fun PairingScreen(
                 is PairingState.NotPaired ->
                     inviteSection(
                         activeInvite = current.activeInvite,
-                        incoming = current.incoming,
                         form = form,
                         viewModel = viewModel,
                         actions = actions,
@@ -485,7 +483,7 @@ private fun shareMessage(invite: PairingInvite, webLink: Boolean): UiText = if (
  * just a brief flash. The spinner alone would be a dead end if the recovery
  * never comes, so the code-entry, scan-QR and email paths render underneath
  * it too — they only need [form] and the [viewModel] actions, never the
- * active invite or incoming list that only [PairingState.NotPaired] carries.
+ * active invite that only [PairingState.NotPaired] carries.
  */
 private fun LazyListScope.loadingSection(
     form: PairingFormState,
@@ -538,7 +536,6 @@ private fun LazyListScope.pairedSection(
     if (addingAnother.value) {
         anotherCoParentSection(
             activeInvite = current.activeInvite,
-            incoming = current.incoming,
             form = form,
             viewModel = viewModel,
             actions = actions,
@@ -569,7 +566,6 @@ private fun LazyListScope.pairedSection(
  * enters is checked against the family it already has before anything is linked.
  *
  * @param activeInvite This user's own outstanding invite, if any.
- * @param incoming Invitations addressed to this user's email.
  * @param form Local form state.
  * @param viewModel Pairing actions.
  * @param actions Screen-level side effects the form cannot perform itself.
@@ -578,7 +574,6 @@ private fun LazyListScope.pairedSection(
 @Suppress("LongParameterList") // section state, split out of the screen body for readability
 private fun LazyListScope.inviteSection(
     activeInvite: PairingInvite?,
-    incoming: List<PairingInvite>,
     form: PairingFormState,
     viewModel: PairingViewModel,
     actions: NotPairedActions,
@@ -611,16 +606,6 @@ private fun LazyListScope.inviteSection(
     }
 
     item { TrustPanel() }
-
-    if (incoming.isNotEmpty()) {
-        items(incoming, key = { it.id }) { invite ->
-            IncomingInviteCard(
-                invite = invite,
-                onAccept = { viewModel.acceptIncoming(invite.id) },
-                onReject = { viewModel.rejectIncoming(invite.id) }
-            )
-        }
-    }
 }
 
 /**
@@ -636,7 +621,6 @@ private fun LazyListScope.inviteSection(
  * slot are refused, before anything is linked.
  *
  * @param activeInvite This user's own outstanding invite, or null while the row's code is minted.
- * @param incoming Invitations addressed to this user's email.
  * @param form Local form state.
  * @param viewModel Pairing actions.
  * @param actions Screen-level side effects the form cannot perform itself.
@@ -645,7 +629,6 @@ private fun LazyListScope.inviteSection(
 @Suppress("LongParameterList") // section state, split out of the screen body for readability
 private fun LazyListScope.anotherCoParentSection(
     activeInvite: PairingInvite?,
-    incoming: List<PairingInvite>,
     form: PairingFormState,
     viewModel: PairingViewModel,
     actions: NotPairedActions,
@@ -677,13 +660,6 @@ private fun LazyListScope.anotherCoParentSection(
         }
     }
     item { TrustPanel() }
-    items(incoming, key = { it.id }) { invite ->
-        IncomingInviteCard(
-            invite = invite,
-            onAccept = { viewModel.acceptIncoming(invite.id) },
-            onReject = { viewModel.rejectIncoming(invite.id) }
-        )
-    }
 }
 
 /**
@@ -814,7 +790,13 @@ private fun UnpairConfirmationDialog(
 ) {
     ConfirmationDialog(
         title = stringResource(Res.string.pairing_unpair_confirm_title),
-        message = stringResource(Res.string.pairing_unpair_confirm_message, partnerName),
+        // While billing is on, also that unlinking does not cancel a Play subscription (spec §6.5).
+        message = stringResource(Res.string.pairing_unpair_confirm_message, partnerName) +
+            if (LocalAppBuildValues.current.billing) {
+                "\n\n" + stringResource(Res.string.billing_unpair_keeps_subscription)
+            } else {
+                ""
+            },
         confirmText = stringResource(Res.string.pairing_unpair_confirm_action),
         dismissText = stringResource(Res.string.pairing_cancel),
         onConfirm = onConfirm,

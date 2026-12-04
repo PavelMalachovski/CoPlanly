@@ -392,3 +392,24 @@ describe('acceptPairingInvitation refuses a guest invitation', () => {
     assert.strictEqual(db._docs.invitations.inv1.status, 'pending');
   });
 });
+
+describe('guest-invite and the family subscription', () => {
+  const saved = process.env.BILLING_ENABLED;
+  const LOCKED_BILLING = {members: ['alice', 'bob'], trialEndsAt: 1, comped: false, subscription: null};
+  after(() => {
+    if (saved === undefined) delete process.env.BILLING_ENABLED;
+    else process.env.BILLING_ENABLED = saved;
+  });
+
+  it('an invitation into a locked family is refused', async () => {
+    process.env.BILLING_ENABLED = 'true';
+    const myFunctions_ = require('../index');
+    const db = seeded();
+    db._docs.child_info.child1.familyId = 'alice__bob';
+    db._docs.families = {alice__bob: {}};
+    db._docs.family_billing = {alice__bob: LOCKED_BILLING};
+    const call = myFunctions_.acceptGuestInvitationImpl(
+        db, 'nina', 'nina@example.com', {code: null, invitationId: 'inv1'});
+    await assert.rejects(call, (err) => err.details && err.details.reason === 'subscription-required');
+  });
+});

@@ -1,0 +1,300 @@
+{
+  "cases": [
+    {
+      "name": "solo without billing",
+      "paired": false,
+      "billing": null,
+      "nowMillis": 1767225600000,
+      "state": "solo"
+    },
+    {
+      "name": "solo with a lapsed trial",
+      "paired": false,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": null
+      },
+      "nowMillis": 1768435200001,
+      "state": "solo"
+    },
+    {
+      "name": "unknown while the billing document has not arrived",
+      "paired": true,
+      "billing": null,
+      "nowMillis": 1767225600000,
+      "state": "unknown"
+    },
+    {
+      "name": "trial one millisecond before its end",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": null
+      },
+      "nowMillis": 1768435199999,
+      "state": "trial"
+    },
+    {
+      "name": "locked exactly at the trial end",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": null
+      },
+      "nowMillis": 1768435200000,
+      "state": "locked"
+    },
+    {
+      "name": "comped over a lapsed trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": true,
+        "subscription": null
+      },
+      "nowMillis": 1768435200001,
+      "state": "comped"
+    },
+    {
+      "name": "comped while subscribed",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": true,
+        "subscription": {
+          "state": "active",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1768435200001,
+      "state": "comped"
+    },
+    {
+      "name": "active before its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "active",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299199999,
+      "state": "subscribed"
+    },
+    {
+      "name": "active at its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "active",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299200000,
+      "state": "locked"
+    },
+    {
+      "name": "grace before its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "grace",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299199999,
+      "state": "subscribed"
+    },
+    {
+      "name": "grace at its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "grace",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299200000,
+      "state": "locked"
+    },
+    {
+      "name": "canceled before its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "canceled",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299199999,
+      "state": "subscribed"
+    },
+    {
+      "name": "canceled at its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "canceled",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299200000,
+      "state": "locked"
+    },
+    {
+      "name": "on_hold before its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "on_hold",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299199999,
+      "state": "locked"
+    },
+    {
+      "name": "on_hold at its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "on_hold",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299200000,
+      "state": "locked"
+    },
+    {
+      "name": "paused before its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "paused",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299199999,
+      "state": "locked"
+    },
+    {
+      "name": "paused at its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "paused",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299200000,
+      "state": "locked"
+    },
+    {
+      "name": "pending before its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "pending",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299199999,
+      "state": "locked"
+    },
+    {
+      "name": "pending at its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "pending",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299200000,
+      "state": "locked"
+    },
+    {
+      "name": "expired before its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "expired",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299199999,
+      "state": "locked"
+    },
+    {
+      "name": "expired at its expiry after the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "expired",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1769299200000,
+      "state": "locked"
+    },
+    {
+      "name": "an expired subscription inside the trial is still the trial",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "expired",
+          "expiresAtMillis": 1767225600000
+        }
+      },
+      "nowMillis": 1767225600001,
+      "state": "trial"
+    },
+    {
+      "name": "an active subscription inside the trial is subscribed",
+      "paired": true,
+      "billing": {
+        "trialEndsAtMillis": 1768435200000,
+        "comped": false,
+        "subscription": {
+          "state": "active",
+          "expiresAtMillis": 1769299200000
+        }
+      },
+      "nowMillis": 1767225600001,
+      "state": "subscribed"
+    }
+  ]
+}

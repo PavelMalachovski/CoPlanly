@@ -18,7 +18,7 @@ class AppDestinationsTest {
         val routes = AppDestinationCatalog.all.map { it.first }
         assertEquals(routes.size, routes.toSet().size, "a route appears twice")
         assertEquals(SCREEN_ROUTES.toSet(), routes.toSet())
-        assertEquals(53, routes.size)
+        assertEquals(54, routes.size)
     }
 
     @Test
@@ -132,6 +132,7 @@ class AppDestinationsTest {
             Screen.CustodySetup.route,
             Screen.MyProfile.route,
             Screen.SignInMethods.route,
+            Screen.Subscription.route,
             Screen.CoParentProfile.route,
             Screen.CustodyConflict.route,
             Screen.EditEvent.route,

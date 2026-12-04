@@ -36,6 +36,8 @@ import com.coparently.app.domain.payment.PaymentQr
 import com.coparently.app.domain.payment.PaymentRequest
 import com.coparently.app.domain.payments.Payment
 import com.coparently.app.domain.time.IsoText
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.common.LocalAppMessages
 import com.coparently.app.presentation.common.PillChip
 import com.coparently.app.presentation.common.stacksAtLargeFont
@@ -114,7 +116,13 @@ fun SettleUpPanel(
         when (state) {
             is SettleUpPanelState.AskToSettle -> {
                 Note(stringResource(Res.string.payment_panel_not_settled, month))
-                Button(onClick = actions.onAskToSettle, enabled = actions.enabled) {
+                // Asking to settle is a paid action (the family subscription); paying and
+                // confirming are answers, and stay free.
+                val gate = LocalPaidActionGate.current
+                Button(
+                    onClick = { gate.guard(PaidFeature.SETTLE_UP, actions.onAskToSettle) },
+                    enabled = actions.enabled
+                ) {
                     ButtonLabel(stringResource(Res.string.payment_panel_ask, coParentName))
                 }
             }

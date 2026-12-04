@@ -55,6 +55,8 @@ import com.coparently.app.domain.custody.receiverOf
 import com.coparently.app.domain.family.FamilyMemberRef
 import com.coparently.app.domain.holidays.Holiday
 import com.coparently.app.domain.time.IsoText
+import com.coparently.app.presentation.billing.LocalPaidActionGate
+import com.coparently.app.presentation.billing.PaidFeature
 import com.coparently.app.presentation.calendar.components.CalendarGridCard
 import com.coparently.app.presentation.calendar.components.CalendarHeaderActions
 import com.coparently.app.presentation.calendar.components.CalendarHeaderState
@@ -318,12 +320,17 @@ fun CalendarScreen(
     // Null unless there is a co-parent: unpaired there is nobody to accept a swap, and a swap
     // that applies itself is just an edit the custody editor already does. Null removes the
     // long-press entirely rather than opening a sheet that would have to apologise.
+    // A swap is a paid action (the family subscription): starting one asks the gate, and a locked
+    // family is shown the paywall instead. Answering a swap stays free.
+    val paidGate = LocalPaidActionGate.current
     val offerSwapDay: ((LocalDate) -> Unit)? = parents.coParent?.let {
         fun(date: LocalDate) {
-            selectingSwap = true
-            swapAnchor = date
-            swapBeforeDrag = swapSelection - date
-            swapSelection = SwapSelection.toggled(swapSelection, date)
+            paidGate.guard(PaidFeature.SWAPS) {
+                selectingSwap = true
+                swapAnchor = date
+                swapBeforeDrag = swapSelection - date
+                swapSelection = SwapSelection.toggled(swapSelection, date)
+            }
         }
     }
     val dragSwapTo: ((LocalDate) -> Unit)? = parents.coParent?.let {
@@ -925,7 +932,7 @@ fun CalendarScreen(
                             onSwapDays = offerSwapDay?.takeIf {
                                 custodyModel != null && viewMode == CalendarViewMode.MONTH && !selectingSwap &&
                                     grid.followsFamily
-                            }?.let { { selectingSwap = true } },
+                            }?.let { { paidGate.guard(PaidFeature.SWAPS) { selectingSwap = true } } },
                             // In the bar on the iPhone; on Android the floating "+" (tester notes,
                             // 2 December 2026), so the bar carries none there.
                             onAddEvent = addEventOnScreenDay.takeUnless { swapHeaderShown || !barCarriesAdd }

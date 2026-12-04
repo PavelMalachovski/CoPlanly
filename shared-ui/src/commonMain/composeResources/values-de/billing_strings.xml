@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The family subscription (docs/superpowers/specs/2026-12-03-family-subscription-design.md):
+         the paywall, the purchase flow's answers and, from Task 10, the Subscription screen.
+         Prices come from the store (formattedPrice), never from a string here. -->
+    <string name="billing_paywall_title">CoPlanly für Familien</string>
+    <string name="billing_feature_line">%1$s ist Teil von CoPlanly für Familien.</string>
+    <string name="billing_feature_events">Termine anlegen und ändern</string>
+    <string name="billing_feature_schedule">Den Betreuungsplan ändern</string>
+    <string name="billing_feature_swaps">Tage tauschen</string>
+    <string name="billing_feature_requests">Änderungsanfragen senden</string>
+    <string name="billing_feature_expenses">Ausgaben erfassen</string>
+    <string name="billing_feature_settle_up">Abrechnen</string>
+    <string name="billing_feature_support">Unterhaltsvereinbarungen</string>
+    <string name="billing_feature_export">Den Verlauf exportieren</string>
+    <string name="billing_feature_calendar_link">Kalenderlinks</string>
+    <string name="billing_feature_google_import">Der Import aus Google Kalender</string>
+    <string name="billing_feature_school_import">Der Schulimport</string>
+    <string name="billing_feature_documents">Dokumente hinzufügen</string>
+    <string name="billing_feature_journal">Das private Tagebuch</string>
+    <string name="billing_feature_parenting_plan">Den Elternplan ausfüllen</string>
+    <string name="billing_feature_invites">Familienfreunde, Gäste und Fachleute einladen</string>
+    <string name="billing_feature_ai">Der KI-Assistent</string>
+    <string name="billing_free_title">Was kostenlos bleibt</string>
+    <string name="billing_free_reading">Kalender und alle Einträge lesen</string>
+    <string name="billing_free_chat">Der Chat</string>
+    <string name="billing_free_answering">Auf Anfragen des anderen Elternteils antworten</string>
+    <string name="billing_one_for_both">Ein Abo für Sie beide.</string>
+    <string name="billing_all_families">Es gilt für alle Ihre Familien.</string>
+    <string name="billing_plan_monthly">%1$s pro Monat</string>
+    <string name="billing_plan_yearly">%1$s pro Jahr</string>
+    <string name="billing_yearly_saving">Etwa zwei Monate gratis</string>
+    <string name="billing_trial_now">Mit dem Abo beginnt der bezahlte Zeitraum sofort, und der Rest Ihres kostenlosen Zeitraums endet.</string>
+    <string name="billing_legal">Verlängert sich automatisch, bis Sie kündigen. Jederzeit in Google Play kündbar. Preise inkl. MwSt.</string>
+    <string name="billing_restore">Käufe wiederherstellen</string>
+    <string name="billing_not_now">Nicht jetzt</string>
+    <string name="billing_unavailable">Ein Abo ist in dieser App noch nicht möglich.</string>
+    <string name="billing_plans_loading">Preise werden geladen…</string>
+    <string name="billing_plans_failed">Google Play ist nicht erreichbar. Versuchen Sie es später erneut.</string>
+    <string name="billing_done">Danke. Das Abo Ihrer Familie ist aktiv.</string>
+    <string name="billing_error_wrong_account">Dieser Kauf gehört zu einem anderen CoPlanly-Konto.</string>
+    <string name="billing_error_already_bound">Dieser Kauf wird bereits von einem anderen CoPlanly-Konto genutzt.</string>
+    <string name="billing_error_unconfirmed">Der Kauf lässt sich noch nicht bestätigen. Er bleibt bei Google Play: Versuchen Sie später „Käufe wiederherstellen“.</string>
+    <string name="billing_error_store">Google Play konnte den Kauf nicht abschließen. Versuchen Sie es später erneut.</string>
+    <string name="billing_error_nothing_to_restore">Für dieses Google-Konto wurde kein Abo gefunden.</string>
+    <string name="billing_close">Schließen</string>
+    <string name="billing_subscription_title">Abo</string>
+    <string name="billing_state_trial">Ihr kostenloser Zeitraum läuft bis %1$s.</string>
+    <string name="billing_state_mine_renews">Sie zahlen für Ihre Familien. Das Abo verlängert sich am %1$s.</string>
+    <string name="billing_state_mine_ends">Sie zahlen für Ihre Familien. Das Abo endet am %1$s.</string>
+    <string name="billing_state_other">Der andere Elternteil zahlt für diese Familie. Bezahlt bis %1$s.</string>
+    <string name="billing_state_comped">Kostenlos für Tester. Danke, dass Sie CoPlanly mit aufbauen.</string>
+    <string name="billing_state_locked">Kein Abo. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="billing_state_unknown">Das Abo Ihrer Familie wird geprüft…</string>
+    <string name="billing_state_solo">Kostenlos, solange Sie allein sind. Der kostenlose Zeitraum beginnt, wenn der andere Elternteil dazukommt.</string>
+    <string name="billing_manage">In Google Play verwalten oder kündigen</string>
+    <string name="billing_double_notice">Sie haben beide ein Abo. Eines genügt: Kündigen Sie das andere in Google Play.</string>
+    <string name="billing_choose_plan">Tarif wählen</string>
+    <string name="billing_banner_trial_ending">Ihr kostenloser Zeitraum endet am %1$s. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="billing_home_locked">Ihre Familie hat kein Abo. Lesen, der Chat und Antworten bleiben kostenlos.</string>
+    <string name="billing_subscription_row">Abo</string>
+    <string name="billing_delete_keeps_subscription">Wenn Sie Ihr Konto löschen, wird ein Google-Play-Abo nicht gekündigt. Haben Sie ein Abo, kündigen Sie es zuerst unter Einstellungen → Konto → Abo → In Google Play verwalten oder kündigen, sonst verlängert es sich weiter.</string>
+    <string name="billing_unpair_keeps_subscription">Das Trennen der Verbindung kündigt kein Google-Play-Abo, das Sie gekauft haben; es gilt weiter für Ihre anderen Familien. Kündigen Sie es in Google Play, wenn Sie es nicht mehr brauchen.</string>
+    <string name="billing_payment_pending">Google Play bearbeitet die Zahlung noch. Ihre Familie wird freigeschaltet, sobald sie durchgeht.</string>
+</resources>

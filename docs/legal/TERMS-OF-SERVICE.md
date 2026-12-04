@@ -48,9 +48,10 @@ about a child, a document store and a private message thread, and export a recor
 also grant time-limited access to a guest, a family friend or — with both parents' consent — a
 professional.
 
-**Price.** CoPlanly is **free of charge**. In return you provide personal data, used only as the
-privacy policy describes. If we introduce paid features, their price and terms will be shown in
-the app before you can buy anything, and these terms will be updated first (§12).
+**Price.** Using CoPlanly alone, and reading, the message thread and answering the other parent,
+are **free of charge**. Creating and changing a linked family's shared records needs the family
+subscription (§3a) once its free period has ended. In return for the free part you provide
+personal data, used only as the privacy policy describes.
 
 **What we owe you.** Because you receive a digital service, you have the rights the Civil Code
 gives a consumer for digital content and services (§ 2389a and following): the service must
@@ -62,6 +63,45 @@ you may end the contract (§11). This does not limit any other right the law giv
 We may change, add or remove features, within what this description promises. If a change
 materially worsens your access to or use of the service, we will tell you at least **30 days**
 before, and you may end the contract free of charge (§11).
+
+## 3a. The family subscription
+
+> Counsel to confirm the withdrawal wording below against § 1834 and § 1837 of the Civil Code
+> before publication.
+
+**What it costs.** **CZK 149 a month** or **CZK 1,490 a year**, VAT included, as Google Play shows
+before you buy. The price you pay is the one shown on the purchase screen.
+
+**The free period.** A family gets **14 days** free, counted from the moment the second parent
+joins it. A parent who is not linked to anybody pays nothing.
+
+**One subscription per payer.** It is bought by one parent and covers **every family that parent
+is in**. The other parent does not need to buy it too; if both do, the app says so and either may
+cancel theirs.
+
+**What the subscription opens.** Creating and changing the family's events, custody schedule, day
+swaps, expenses and settle-up, documents, invitations for guests, friends and professionals, the
+calendar link, the school and Google Calendar imports, the private journal's new entries and the
+assistant. **What stays free, always**: reading everything, the message thread, answering a request
+or a proposal, a child's card and the pets, an export of a family that has ended, and deleting your
+account.
+
+**Renewal and cancelling.** The subscription renews automatically at the end of each month or year
+until you cancel it in Google Play (Settings → Account → Subscription → Manage or cancel). Cancelling
+stops the next renewal; you keep what you paid for until the period ends. Payment and refunds are
+handled by Google Play, under Google Play's terms.
+
+**Withdrawal.** You have the right to withdraw from the subscription within 14 days of buying it.
+Because you ask for the subscription to start at once, if you withdraw you pay for the part of the
+period already provided. Ask Google Play for the refund or write to {{SUPPORT_CONTACT_EMAIL}}.
+
+**When it ends, nothing is deleted.** If the subscription ends or the free period runs out, nothing
+the family recorded is deleted or hidden: you can still read it, write in the thread, answer the
+other parent and export it.
+
+**Free access given as a gift.** We may give some people, such as those who tested the app before
+its release, free access for their family. It is a gift, not a contract term, and we may end it with
+**30 days'** notice in the app.
 
 ## 4. Your content
 
@@ -156,7 +196,7 @@ We are liable under the law for damage we cause by breaching this contract or ou
 or other natural rights, for damage caused intentionally or through gross negligence, or any other
 liability the law does not allow to be limited (§ 2898 of the Civil Code).
 
-**Otherwise**, because the service is free: we are not liable for loss that was not foreseeable
+**Otherwise**: we are not liable for loss that was not foreseeable
 when you accepted these terms, and our total liability to you for all claims under this contract
 is limited to the greater of what you paid us in the 12 months before the claim arose and
 **CZK 10,000**. Nothing here reduces the rights a consumer has under the law of the country they

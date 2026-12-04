@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The family subscription (docs/superpowers/specs/2026-12-03-family-subscription-design.md):
+         the paywall, the purchase flow's answers and, from Task 10, the Subscription screen.
+         Prices come from the store (formattedPrice), never from a string here. -->
+    <string name="billing_paywall_title">CoPlanly для семей</string>
+    <string name="billing_feature_line">%1$s — часть CoPlanly для семей.</string>
+    <string name="billing_feature_events">Добавление и изменение событий</string>
+    <string name="billing_feature_schedule">Изменение графика проживания</string>
+    <string name="billing_feature_swaps">Обмен днями</string>
+    <string name="billing_feature_requests">Запросы на изменения</string>
+    <string name="billing_feature_expenses">Учёт расходов</string>
+    <string name="billing_feature_settle_up">Взаиморасчёт</string>
+    <string name="billing_feature_support">Соглашения об алиментах</string>
+    <string name="billing_feature_export">Экспорт записи</string>
+    <string name="billing_feature_calendar_link">Ссылки на календарь</string>
+    <string name="billing_feature_google_import">Импорт из Google Календаря</string>
+    <string name="billing_feature_school_import">Импорт из школы</string>
+    <string name="billing_feature_documents">Добавление документов</string>
+    <string name="billing_feature_journal">Личный дневник</string>
+    <string name="billing_feature_parenting_plan">Заполнение родительского плана</string>
+    <string name="billing_feature_invites">Приглашение друзей семьи, гостей и специалистов</string>
+    <string name="billing_feature_ai">ИИ-помощник</string>
+    <string name="billing_free_title">Что остаётся бесплатным</string>
+    <string name="billing_free_reading">Просмотр календаря и всех записей</string>
+    <string name="billing_free_chat">Чат</string>
+    <string name="billing_free_answering">Ответы на запросы второго родителя</string>
+    <string name="billing_one_for_both">Одна подписка на вас двоих.</string>
+    <string name="billing_all_families">Она действует для всех ваших семей.</string>
+    <string name="billing_plan_monthly">%1$s в месяц</string>
+    <string name="billing_plan_yearly">%1$s в год</string>
+    <string name="billing_yearly_saving">Около двух месяцев бесплатно</string>
+    <string name="billing_trial_now">Платный период начнётся сразу, а остаток бесплатного периода закончится.</string>
+    <string name="billing_legal">Продлевается автоматически, пока вы её не отмените. Отменить можно в любой момент в Google Play. Цены включают НДС.</string>
+    <string name="billing_restore">Восстановить покупки</string>
+    <string name="billing_not_now">Не сейчас</string>
+    <string name="billing_unavailable">Оформить подписку в этом приложении пока нельзя.</string>
+    <string name="billing_plans_loading">Загружаем цены…</string>
+    <string name="billing_plans_failed">Google Play недоступен. Попробуйте позже.</string>
+    <string name="billing_done">Спасибо. Подписка вашей семьи активна.</string>
+    <string name="billing_error_wrong_account">Эта покупка принадлежит другому аккаунту CoPlanly.</string>
+    <string name="billing_error_already_bound">Эта покупка уже используется другим аккаунтом CoPlanly.</string>
+    <string name="billing_error_unconfirmed">Покупку пока не удаётся подтвердить. Она сохранена в Google Play: позже нажмите «Восстановить покупки».</string>
+    <string name="billing_error_store">Google Play не завершил покупку. Попробуйте позже.</string>
+    <string name="billing_error_nothing_to_restore">Для этого аккаунта Google подписка не найдена.</string>
+    <string name="billing_close">Закрыть</string>
+    <string name="billing_subscription_title">Подписка</string>
+    <string name="billing_state_trial">Бесплатный период действует до %1$s.</string>
+    <string name="billing_state_mine_renews">Вы платите за свои семьи. Подписка продлится %1$s.</string>
+    <string name="billing_state_mine_ends">Вы платите за свои семьи. Подписка закончится %1$s.</string>
+    <string name="billing_state_other">За эту семью платит второй родитель. Оплачено до %1$s.</string>
+    <string name="billing_state_comped">Бесплатно для тестировщиков. Спасибо, что помогаете создавать CoPlanly.</string>
+    <string name="billing_state_locked">Подписки нет. Просмотр, чат и ответы остаются бесплатными.</string>
+    <string name="billing_state_unknown">Проверяем подписку вашей семьи…</string>
+    <string name="billing_state_solo">Бесплатно, пока вы одни. Бесплатный период начнётся, когда присоединится второй родитель.</string>
+    <string name="billing_manage">Управлять или отменить в Google Play</string>
+    <string name="billing_double_notice">У вас обоих есть подписка. Достаточно одной: отмените вторую в Google Play.</string>
+    <string name="billing_choose_plan">Выбрать тариф</string>
+    <string name="billing_banner_trial_ending">Бесплатный период закончится %1$s. Просмотр, чат и ответы остаются бесплатными.</string>
+    <string name="billing_home_locked">У вашей семьи нет подписки. Просмотр, чат и ответы остаются бесплатными.</string>
+    <string name="billing_subscription_row">Подписка</string>
+    <string name="billing_delete_keeps_subscription">Удаление аккаунта не отменяет подписку в Google Play. Если вы оформили подписку, сначала отмените её в Настройки → Аккаунт → Подписка → Управлять или отменить в Google Play, иначе она продолжит продлеваться.</string>
+    <string name="billing_unpair_keeps_subscription">Разрыв связи не отменяет купленную вами подписку в Google Play: она продолжает действовать для других ваших семей. Отмените её в Google Play, если она больше не нужна.</string>
+    <string name="billing_payment_pending">Google Play ещё обрабатывает платёж. Семья откроется, как только он пройдёт.</string>
+</resources>

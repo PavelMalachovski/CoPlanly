@@ -130,6 +130,8 @@ import com.coparently.app.presentation.theme.ParentColors
 import com.coparently.app.presentation.theme.ScreenContainerColor
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.resources.Res
+import com.coparently.app.resources.billing_delete_keeps_subscription
+import com.coparently.app.resources.billing_subscription_row
 import com.coparently.app.resources.calendar_feed_settings_description
 import com.coparently.app.resources.calendar_feed_settings_title
 import com.coparently.app.resources.country_label
@@ -250,6 +252,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * @param onNavigateToSignInMethods Opens the account's sign-in methods (MON-24 phase 4, part A);
  *   its row in Account names the methods linked
  * @param signInMethodsViewModel The account's sign-in methods, which that row names
+ * @param onNavigateToSubscription Opens the family's subscription; null while billing is off
  */
 // The complexity is the optional-callback fan-out: each group is only rendered when the route
 // behind it was wired, and every one of those checks is a separate branch.
@@ -263,6 +266,7 @@ fun SettingsScreen(
     onNavigateToDataSources: (() -> Unit)? = null,
     onNavigateToMyProfile: (() -> Unit)? = null,
     onNavigateToSignInMethods: (() -> Unit)? = null,
+    onNavigateToSubscription: (() -> Unit)? = null,
     onSignOut: (() -> Unit)? = null,
     onAccountDeleted: (() -> Unit)? = null,
     syncViewModel: SyncViewModel = koinViewModel(),
@@ -920,6 +924,16 @@ fun SettingsScreen(
                         )
                         Divider()
                     }
+                    // The family's subscription (billing), only while billing is on.
+                    onNavigateToSubscription?.let { navigate ->
+                        SectionRow(
+                            icon = Icons.Default.Payments,
+                            title = stringResource(Res.string.billing_subscription_row),
+                            onClick = navigate,
+                            trailing = { Chevron() }
+                        )
+                        Divider()
+                    }
                     SectionRow(
                         icon = Icons.Default.Info,
                         title = stringResource(Res.string.settings_about),
@@ -1043,7 +1057,13 @@ fun SettingsScreen(
     if (showDeleteConfirm) {
         ConfirmationDialog(
             title = stringResource(Res.string.settings_account_delete_confirm_title),
-            message = stringResource(Res.string.settings_account_delete_confirm_message),
+            // While billing is on, also that deleting does not cancel a Play subscription (spec §6.5).
+            message = stringResource(Res.string.settings_account_delete_confirm_message) +
+                if (LocalAppBuildValues.current.billing) {
+                    "\n\n" + stringResource(Res.string.billing_delete_keeps_subscription)
+                } else {
+                    ""
+                },
             confirmText = stringResource(Res.string.settings_account_delete),
             dismissText = stringResource(Res.string.settings_account_delete_cancel),
             isDestructive = true,

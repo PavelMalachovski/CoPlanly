@@ -68,6 +68,16 @@ describe('Part 1c: notification_queue create', () => {
     await assertSucceeds(db.collection('notification_queue').add(queueDoc(ALICE)));
   });
 
+  it('denies a client taking a server push id, which would turn the server push into a silent update', async () => {
+    // Security audit, December 2026: the request clocks write their reminder, deadline and
+    // no-answer pushes under deterministic srv_ ids with set(), and the push is sent on create.
+    await seed(env, PAIRED_USERS);
+    const db = env.authenticatedContext(ALICE).firestore();
+    await assertFails(db.doc('notification_queue/srv_request_reminder_clock-1_1754000000000').set(queueDoc(ALICE)));
+    await assertFails(db.doc('notification_queue/srv_request_no_answer_clock-1').set(queueDoc(BOB)));
+    await assertSucceeds(db.doc('notification_queue/client-chosen-id').set(queueDoc(BOB)));
+  });
+
   it('denies an enqueue addressed at an unrelated user (the phishing primitive)', async () => {
     await seed(env, Object.assign({
       'users/carol-uid': {name: 'Carol', email: 'c@x.test', partnerId: ''},

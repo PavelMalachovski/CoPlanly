@@ -45,11 +45,18 @@ function fakeDb() {
       assert.strictEqual(name, guard.REDEEM_ATTEMPTS_COLLECTION);
       return {doc: ref};
     },
-    async runTransaction(fn) {
-      const writes = [];
-      const out = await fn({get: (r) => r.get(), set: (r, data) => writes.push([r, data])});
-      for (const [r, data] of writes) await r.set(data);
-      return out;
+    // Serialised, as Firestore's transactions are for one document: each runs alone, reads
+    // what the one before it committed, and commits its writes before the next starts.
+    _lock: Promise.resolve(),
+    runTransaction(fn) {
+      const run = this._lock.then(async () => {
+        const writes = [];
+        const out = await fn({get: (r) => r.get(), set: (r, data) => writes.push([r, data])});
+        for (const [r, data] of writes) await r.set(data);
+        return out;
+      });
+      this._lock = run.catch(() => {});
+      return run;
     },
   };
 }
@@ -62,13 +69,13 @@ describe('redeem-guard: wrong invitation codes are counted per account', () => {
     const db = fakeDb();
     const out = await guard.guardRedeem(db, 'alice', async () => ({ok: true}), https, NOW);
     assert.deepStrictEqual(out, {ok: true});
-    assert.strictEqual(db._store.alice, undefined);
+    assert.deepStrictEqual(db._store.alice, {windowStartMillis: NOW, failures: 0, pending: 0});
   });
 
   it('counts a miss and rethrows the redeem\'s own error', async () => {
     const db = fakeDb();
     await assert.rejects(guard.guardRedeem(db, 'alice', miss, https, NOW), (e) => e.code === 'not-found');
-    assert.deepStrictEqual(db._store.alice, {windowStartMillis: NOW, failures: 1});
+    assert.deepStrictEqual(db._store.alice, {windowStartMillis: NOW, failures: 1, pending: 0});
   });
 
   it('does not count a code that exists but is refused for another reason', async () => {
@@ -79,7 +86,7 @@ describe('redeem-guard: wrong invitation codes are counted per account', () => {
         new FakeHttpsError('failed-precondition', 'Guest code', {reason: 'guest-invitation'}));
     await assert.rejects(guard.guardRedeem(db, 'alice', expired, https, NOW));
     await assert.rejects(guard.guardRedeem(db, 'alice', wrongKind, https, NOW));
-    assert.strictEqual(db._store.alice, undefined);
+    assert.deepStrictEqual(db._store.alice, {windowStartMillis: NOW, failures: 0, pending: 0});
   });
 
   it('refuses the account once it reached the limit, without running the redeem', async () => {
@@ -113,21 +120,65 @@ describe('redeem-guard: wrong invitation codes are counted per account', () => {
     const later = NOW + guard.REDEEM_FAILURE_WINDOW_MS;
     assert.strictEqual(await guard.guardRedeem(db, 'alice', async () => 'linked', https, later), 'linked');
     await assert.rejects(guard.guardRedeem(db, 'alice', miss, https, later));
-    assert.deepStrictEqual(db._store.alice, {windowStartMillis: later, failures: 1});
+    assert.deepStrictEqual(db._store.alice, {windowStartMillis: later, failures: 1, pending: 0});
   });
 
   it('reads a stored window from the future or of the wrong shape as none', () => {
-    assert.deepStrictEqual(guard.liveWindow({windowStartMillis: NOW + 1, failures: 99}, NOW),
-        {windowStartMillis: NOW, failures: 0});
-    assert.deepStrictEqual(guard.liveWindow({windowStartMillis: 'x', failures: 'y'}, NOW),
-        {windowStartMillis: NOW, failures: 0});
-    assert.deepStrictEqual(guard.liveWindow(null, NOW), {windowStartMillis: NOW, failures: 0});
+    assert.deepStrictEqual(guard.liveWindow({windowStartMillis: NOW + 1, failures: 99, pending: 3}, NOW),
+        {windowStartMillis: NOW, failures: 0, pending: 0});
+    assert.deepStrictEqual(guard.liveWindow({windowStartMillis: 'x', failures: 'y', pending: 'z'}, NOW),
+        {windowStartMillis: NOW, failures: 0, pending: 0});
+    assert.deepStrictEqual(guard.liveWindow(null, NOW), {windowStartMillis: NOW, failures: 0, pending: 0});
   });
 
-  it('still answers with the redeem\'s error when counting fails', async () => {
+  it('lets no more than the limit run at once, however many calls arrive together', async () => {
+    // Security audit, December 2026: the guard used to read the count, run the redeem and count
+    // a miss afterwards, so a burst fired at once all read "under the limit".
+    const db = fakeDb();
+    let ran = 0;
+    const slowMiss = async () => {
+      ran++;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      throw new FakeHttpsError('not-found', 'Invitation not found', {reason: 'not-found'});
+    };
+    const burst = 3 * guard.REDEEM_FAILURE_LIMIT;
+    const results = await Promise.allSettled(
+        Array.from({length: burst}, () => guard.guardRedeem(db, 'mallory', slowMiss, https, NOW)));
+    assert.strictEqual(ran, guard.REDEEM_FAILURE_LIMIT);
+    const refused = results.filter((r) => r.status === 'rejected' && r.reason.code === 'resource-exhausted');
+    assert.strictEqual(refused.length, burst - guard.REDEEM_FAILURE_LIMIT);
+    assert.deepStrictEqual(db._store.mallory,
+        {windowStartMillis: NOW, failures: guard.REDEEM_FAILURE_LIMIT, pending: 0});
+  });
+
+  it('refuses the redeem, without running it, when the attempt cannot be counted', async () => {
     const db = fakeDb();
     db.runTransaction = async () => {
       throw new Error('aborted');
+    };
+    let ran = false;
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      await assert.rejects(
+          guard.guardRedeem(db, 'alice', async () => {
+            ran = true;
+          }, https, NOW),
+          (e) => e.code === 'unavailable');
+    } finally {
+      console.error = quiet;
+    }
+    assert.strictEqual(ran, false);
+  });
+
+  it('still answers with the redeem\'s error when settling fails, and keeps the attempt counted', async () => {
+    const db = fakeDb();
+    const real = db.runTransaction.bind(db);
+    let calls = 0;
+    db.runTransaction = (fn) => {
+      calls++;
+      if (calls === 1) return real(fn);
+      return Promise.reject(new Error('aborted'));
     };
     const quiet = console.error;
     console.error = () => {};
@@ -136,5 +187,6 @@ describe('redeem-guard: wrong invitation codes are counted per account', () => {
     } finally {
       console.error = quiet;
     }
+    assert.deepStrictEqual(db._store.alice, {windowStartMillis: NOW, failures: 0, pending: 1});
   });
 });

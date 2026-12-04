@@ -2139,7 +2139,9 @@ iosApp/    — the iPhone app (MON-24 phase 3, part A, November 2026): an Xcode 
              the icon, the XCUITest walk (CoPlanlyUITests/) and CI's simulator script
              (scripts/simulator.sh). Links Shared and the Firebase iOS SDK 11.8.0 and Google
              Sign-In 9.2.0 through Swift Package Manager. No GoogleService-Info.plist is
-             committed: without one it runs against the Firebase emulators. Since phase 4 part C
+             committed: without one a Debug build runs against the Firebase emulators, and a
+             Release build is refused at build time and never falls back to them (security
+             audit, December 2026; AppDelegate.emulatorHost). Since phase 4 part C
              it also holds the Notification Service Extension (CoPlanlyNotifications/: one Swift
              file that words each push through PushWording, embedded in the app) and
              PushTokenBridge (Firebase Messaging's token behind a Kotlin interface). Since part D
@@ -3119,7 +3121,8 @@ stay in the app (the first runs over the device's real credential store), so `to
 `AndroidAppLanguages`; `SystemDefaultRelaunch` stays with it. **Then pairing's and onboarding's
 screens** (slice 11f): `presentation/pairing/`'s `PairingScreen`, `InvitationView` (public for
 `InvitationViewTest` and the screenshots), `PairingLink.kt` and `components/` (`InviteCodeCard`,
-`IncomingInviteCard`, `PairedPartnerCard`, `CodeEntryField`), and `onboarding/OnboardingScreen.kt`.
+`PairedPartnerCard`, `CodeEntryField`; `IncomingInviteCard` was deleted in the December 2026
+security audit, with the e-mailed invitations it listed), and `onboarding/OnboardingScreen.kt`.
 `pairingLinkFor(code, web)` takes the build's choice as an argument now (the screen reads it from
 `AppBuildValues.pairingWebLink`), and the app's `pairing/BuildPairingLink.kt` keeps the one-argument
 `pairingLinkFor(code)` over `BuildConfig.PAIRING_WEB_LINK` for `AndroidInviteQrCodes` and the tests,
@@ -3953,7 +3956,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     parents in different time zones agree
     on what a mark means and on when a message was sent. The Firestore field keeps its name
     (`timestamp`) and the read path still accepts a legacy ISO string, so a co-parent on an
-    older build stays readable. Deliberately *not* changed: `Event`, `Expense`, `Budget`
+    older build stays readable. A new message must carry it as a number, at most five minutes
+    ahead of the server's clock and thirty days behind it (`firestore.rules`, security audit,
+    December 2026): a back-dated message would otherwise sort into the record before what it
+    answers. A message id starting `srv_` is the server's alone, as in `notification_queue`. Deliberately *not* changed: `Event`, `Expense`, `Budget`
     and `ChildInfo` dates, where a naive local time is often the right model — whether a
     custody handover follows the child's zone or the viewer's is an unmade product
     decision, not an oversight. **`CustodyModelEntity.lastModifiedAtMillis` made the same move
@@ -4999,6 +5005,15 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       `redeem_attempts/{uid}` (closed to clients, deleted with the account) and refuse an account
       past ten in an hour with `resource-exhausted`, `too-many-attempts`. Only a `not-found` counts:
       a real code refused for another reason was a hit. A new redeem callable goes through it too.
+      **The check and the count are one step** (security audit, December 2026): each redeem
+      reserves its attempt (`pending`) in a transaction before it runs and settles it after, so a
+      burst of parallel calls cannot all pass the check; a reservation that cannot be written
+      refuses (`unavailable`, `busy`), and a settle that fails leaves the attempt counted.
+    - **An invitation carries no e-mail address** (security audit, December 2026). The create rule
+      requires `toEmail` blank and the sender's `fromUserEmail` blank or their own verified
+      address, every client writes it blank, and the pairing screen lists no invitations addressed
+      to an e-mail (`PairingState`'s `incoming` is always empty). A code is how an invitation
+      travels; don't bring back an e-mailed one, which named its addressee to whoever wrote it.
     - **A preview that says nothing still asks.** `PairingError.Unknown` — a backend without the
       callable (a `NOT_FOUND` with no reason, which `PairingFunctions.previewInvitation` tells apart
       from a missing invitation) or its rate limit — opens the old nameless dialog and lets the
@@ -5647,6 +5662,47 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     - **A failed pending link on Android restarts the sheet** (`isOwnAppleLink`), and a link
       re-reads the methods (`AccountLinking.refresh`).
 
+52. **A family is paid for once, by its server-written document, and reading stays free** (MON-11,
+    December 2026; spec `docs/superpowers/specs/2026-12-03-family-subscription-design.md`, owner
+    decisions of 3 December 2026). A linked family has 14 days free from the pairing, then needs a
+    subscription to create or change (149 CZK a month, 1,490 CZK a year, on Google Play). Seven
+    things not to undo.
+    - **Three documents, all the server's.** `family_billing/{familyId}` (members, the trial, `comped`,
+      the paying subscription, `otherActiveSubscriptions`) is readable by `get` to its members and
+      written by Cloud Functions alone; `billing_purchases/{token hash}` and `billing_comps/{email}`
+      are closed to every client (`firestore-tests/rules/family-billing.test.js`). Never let a client
+      write a state, a date or `comped`.
+    - **One rule, two languages, one fixture.** `functions/billing.js`' `evaluate` and
+      `domain/billing/EntitlementRule` decide solo, unknown, comped, subscribed, trial and locked in
+      that order, both held to `functions/test/fixtures/entitlement-cases.json`. Change the two and
+      the fixture together. An unknown family (no document, a failed read) is **open**: a phone that
+      cannot read the state never locks a parent out.
+    - **The line is spec §5: reading, the chat and answering are free for ever**, and so are a solo
+      parent, a child's card and the pets, an export of an ended family or a departed co-parent's
+      thread, and deleting the account. A new create-or-change path is gated through
+      `LocalPaidActionGate.guard(PaidFeature.…)` at its entry (`AppDestination`, the screen's button)
+      and, where a callable does it, `assertFamilyEntitledImpl` on the server. A new answer path is
+      never gated.
+    - **No rule gates on billing.** `firestore.rules` does not read `family_billing`: a lapsed family
+      must still answer, sync and delete, and an older build must keep working. The gate is the app's
+      and the callables'; a determined client is not what it is for.
+    - **One subscription per payer covers every family they are in**, found by the purchaser's uid
+      (`billing_purchases.purchaserUid`, the obfuscated account id `sha256(uid)` on Play). When both
+      parents pay, both are told (`otherActiveSubscriptions`), and neither is charged twice by us.
+    - **The comp list never enters the repository**, which is public: testers' addresses live only
+      in `billing_comps`, seeded by `tools/billing/seed-comps.js` from a file it refuses inside the
+      working tree, and are matched only to an address the sign-in provider verified. Don't write a
+      tester's address in a fixture, a doc, a test or a commit message.
+    - **Off until release, in two switches.** The server's `BILLING_ENABLED` (on only in
+      `functions/.env.demo-coplanly` for the emulators) and the app's `BuildConfig.BILLING`
+      (`-PCOPLANLY_BILLING`, on in debug, off in release; on the iPhone `CoplanlyBilling`, absent so
+      off, with `NoStoreBilling` until its purchases are built). With either off nothing is gated or
+      sold. A purchase is verified on the server (`verifyPlaySubscription`, Play Developer API) and
+      followed by RTDN (`onPlayBillingNotification`, topic `play-billing`) and the daily
+      `sweepFamilyBilling`; the phone never decides a purchase is valid. Account deletion deletes the
+      families' billing documents and the purchaser's purchase records, and does not cancel a Play
+      subscription (the privacy policy says so).
+
 ## Legal and GDPR (September 2026) — keep consistent
 
 `docs/legal/LEGAL-REVIEW-2026-09.md` reviewed the app as a data-protection and consumer lawyer
@@ -6034,7 +6090,12 @@ whatever you were doing; a stale "known issue" costs more than a missing one.
     rather than `allow read` so no list query can ever be issued, and with
     `lastModifiedBy == request.auth.uid` required on create and update — the change banner
     suppresses a reader's own uid, so an unvalidated author field lets either parent
-    overwrite the shared schedule without the other being told). Do not resurrect the
+    overwrite the shared schedule without the other being told). Since the security audit of
+    December 2026 a proposal written or changed must name its writer (`proposedBy`), a recorded
+    decision must be the writer's answer to the other parent's proposal as it stood, clearing it
+    (`custodyProposalTruthful`; `splitDecisionTruthful` holds `family_settings` to the same), and
+    neither document can be deleted by a client — a deleted schedule or split took the agreed
+    history with it. Do not resurrect the
     `custody_schedules` block just because the Room table name is still there.
 - `strings.xml` is **no longer gitignored** (older docs/audit §2.1 claim otherwise —
   stale). No secrets live in resources, and none in the APK at all: since SEC-1 the Google

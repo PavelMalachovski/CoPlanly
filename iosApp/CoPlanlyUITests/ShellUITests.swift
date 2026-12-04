@@ -1508,7 +1508,7 @@ final class ShellUITests: XCTestCase {
         "professionals", "professional_calendar/{grantId}", "professional_plan/{grantId}",
         "custody_setup?planQuestion={planQuestion}", "my_profile", "sign_in_methods", "coparent_profile",
         "conversations?draft={draft}", "chat/{conversationId}?draft={draft}", "family", "expenses",
-        "add_expense", "edit_expense/{expenseId}",
+        "add_expense", "edit_expense/{expenseId}", "subscription",
     ]
 
     /// The system's controls the tour shows in use (MON-24 phase 3, part C), each a visit of its own
@@ -1522,6 +1522,7 @@ final class ShellUITests: XCTestCase {
     /// The destinations no signed-in parent of the seeded family can reach, each with the reason.
     private let tourUnreachable: [String: String] = [
         "loading": "shown only until the start destination is known, a moment no tap leads to",
+        "subscription": "its Settings row is drawn only while billing is on, and the iPhone has no store purchases yet",
         "privacy_consent": "the iPhone collects no telemetry, so the question is never asked (spec §5.2)",
         "onboarding": "the seeded parent finished onboarding; a new account would need the wizard's own walk",
         "unassigned_records": "its row is drawn only while records of no family wait, and every seeded record names the family",

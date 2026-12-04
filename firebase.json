@@ -28,6 +28,35 @@
     ],
     "headers": [
       {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'none'; script-src 'sha256-qsL0oR7ubOL946lUA8jaYy4ToLaAjkVE0IrkNafPsdI=' 'sha256-tiHaqieCcCEgh+lInr49QVILE0Wx+CHIOuDD72QgWbo=' 'sha256-YZGInyRG/yhfmODsonizQ9hQcXljec5qBopvtw7irnI='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://europe-west3-coparently-a39c9.cloudfunctions.net http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+          },
+          {
+            "key": "Cross-Origin-Opener-Policy",
+            "value": "same-origin"
+          }
+        ]
+      },
+      {
         "source": "/pair/**",
         "headers": [
           {
