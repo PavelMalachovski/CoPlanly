@@ -3,18 +3,14 @@ package com.coparently.app.presentation.common
 import com.coparently.app.data.availability.AvailabilityFlags
 import com.coparently.app.data.availability.AvailabilityLayer
 import com.coparently.app.data.availability.AvailabilitySource
-import com.coparently.app.data.availability.CalendarShareStore
 import com.coparently.app.data.family.FamilyViewSource
 import com.coparently.app.data.platform.SecurePreferences
-import com.coparently.app.data.platform.logger
 import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.domain.availability.CalendarShare
-import com.coparently.app.domain.availability.CalendarShareId
 import com.coparently.app.domain.availability.ShareStatus
 import com.coparently.app.domain.family.FamilyKey
 import com.coparently.app.domain.repository.PairingRepository
 import com.coparently.app.domain.repository.UserRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,8 +29,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Where the co-parent's calendar stands for this parent, the viewer, in the family on screen (design
@@ -115,7 +109,6 @@ sealed interface CoParentCalendarState {
 class CoParentCalendarSource(
     private val flags: AvailabilityFlags,
     private val availability: AvailabilitySource,
-    private val store: CalendarShareStore,
     private val familyView: FamilyViewSource,
     private val userRepository: UserRepository,
     private val pairingRepository: PairingRepository,
@@ -123,9 +116,6 @@ class CoParentCalendarSource(
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    /** Keeps two sightings of one closed share from purging twice before the marker is written. */
-    private val purgeLock = Mutex()
 
     /** Bumped on each change of a switch, so the state reads the switches again. */
     private val switchChanges = MutableStateFlow(0)
@@ -216,7 +206,7 @@ class CoParentCalendarSource(
                     ShareStatus.REQUESTED -> flowOf(CoParentCalendarState.Asked(ours))
                     ShareStatus.DECLINED -> flowOf(CoParentCalendarState.Refused(ours))
                     ShareStatus.CLOSED -> {
-                        scope.launch { forgetClosedLayer(ours) }
+                        scope.launch { availability.forgetClosedLayer(ours, prefs) }
                         flowOf(CoParentCalendarState.Refused(ours))
                     }
                     ShareStatus.GRANTED ->
@@ -225,34 +215,6 @@ class CoParentCalendarSource(
                         }
                 }
             }
-
-    /**
-     * Once a server read confirms [share] is closed, deletes the viewer's cached copy of the layer
-     * (M9), once per decision: the marker `availability_purged_<shareId>` holds the `decidedAt` it
-     * was done for. The snapshot that said `closed` may be the cache's, so the server is asked
-     * first and only its `closed` counts. A failed read or delete is logged by the store or here
-     * and left unmarked; nothing retries it but the next time the share is seen closed.
-     */
-    private suspend fun forgetClosedLayer(share: CalendarShare) = purgeLock.withLock {
-        val key = PURGED_KEY_PREFIX + CalendarShareId.of(share.familyId, share.ownerUid)
-        try {
-            val confirmed = store.readFromServer(share.familyId, share.ownerUid)
-                ?.takeIf { it.status == ShareStatus.CLOSED && it.isForSameShare(share) }
-                ?: return@withLock
-            val decision = (confirmed.decidedAtMillis ?: 0L).toString()
-            if (prefs.getString(key) == decision) return@withLock
-            if (store.purgeLayerCopy(share.familyId, share.ownerUid).isSuccess) prefs.putString(key, decision)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception
-        ) {
-            logger.w(TAG, "The closed share could not be confirmed on the server", e)
-        }
-    }
-
-    private fun CalendarShare.isForSameShare(other: CalendarShare): Boolean =
-        familyId == other.familyId && ownerUid == other.ownerUid && viewerUid == other.viewerUid
 
     private fun CalendarShare.isFor(viewed: ViewedShare): Boolean =
         familyId == viewed.familyId && ownerUid == viewed.ownerUid && viewerUid == viewed.viewerUid
@@ -291,11 +253,6 @@ class CoParentCalendarSource(
     private companion object {
         /** Keeps the listeners across a tab change or a configuration change, as [ParentsSource]. */
         const val STOP_TIMEOUT_MS = 5_000L
-
-        const val TAG = "CoParentCalendarSource"
-
-        /** `availability_purged_<shareId>` holds the `decidedAt` whose closing the layer copy was purged for. */
-        const val PURGED_KEY_PREFIX = "availability_purged_"
 
         fun layerKey(familyId: String) = "coparent_calendar_layer_$familyId"
 

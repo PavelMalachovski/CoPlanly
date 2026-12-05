@@ -1,5 +1,6 @@
 package com.coparently.app.data.availability
 
+import com.coparently.app.data.platform.SecurePreferences
 import com.coparently.app.data.platform.logger
 import com.coparently.app.data.remote.firebase.DocumentPath
 import com.coparently.app.data.remote.firebase.FirestoreClient
@@ -10,6 +11,7 @@ import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.domain.availability.CalendarShare
 import com.coparently.app.domain.availability.CalendarShareId
 import com.coparently.app.domain.availability.ShareMode
+import com.coparently.app.domain.availability.ShareStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -22,6 +24,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * What the viewer's phone reads of the owner's layer ([AvailabilitySource.observeLayer]).
@@ -106,6 +110,34 @@ class AvailabilitySource(
                 .reconnecting(LAYER, failed = AvailabilityLayer.Unreadable)
         }.distinctUntilChanged()
 
+    /** Keeps two sightings of one closed share from purging twice before the marker is written. */
+    private val purgeLock = Mutex()
+
+    /**
+     * Once a server read confirms [share] is closed, deletes the viewer's cached copy of the layer
+     * (M9), once per decision: the marker `availability_purged_<shareId>` in [markers] holds the
+     * `decidedAt` it was done for. The snapshot that said `closed` may be the cache's, so the
+     * server is asked first and only its `closed` counts. A failed read or delete is logged and
+     * left unmarked; nothing retries it but the next time the share is seen closed. Never throws.
+     */
+    suspend fun forgetClosedLayer(share: CalendarShare, markers: SecurePreferences) = purgeLock.withLock {
+        val key = PURGED_KEY_PREFIX + CalendarShareId.of(share.familyId, share.ownerUid)
+        try {
+            val confirmed = store.readFromServer(share.familyId, share.ownerUid)
+                ?.takeIf { it.status == ShareStatus.CLOSED && it.viewerUid == share.viewerUid }
+                ?: return@withLock
+            val decision = (confirmed.decidedAtMillis ?: 0L).toString()
+            if (markers.getString(key) == decision) return@withLock
+            if (store.purgeLayerCopy(share.familyId, share.ownerUid).isSuccess) markers.putString(key, decision)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            logger.w(TAG, "The closed share could not be confirmed on the server", e)
+        }
+    }
+
     /**
      * [attach]'s flow, attached again [RESTART_DELAY_MILLIS] after each time it ends, for as long as
      * it is collected. A snapshot listener never ends by itself, so [attach]'s flow ends only when
@@ -152,6 +184,9 @@ class AvailabilitySource(
     companion object {
         private const val TAG = "AvailabilitySource"
         private const val SHARE = "calendar share"
+
+        /** `availability_purged_<shareId>` holds the `decidedAt` whose closing the layer copy was purged for. */
+        private const val PURGED_KEY_PREFIX = "availability_purged_"
         private const val LAYER = "availability"
 
         /** Same bound as `MessageRepositoryImpl.reconnecting()`. */

@@ -86,7 +86,6 @@ class CoParentCalendarSourceTest {
     private fun source(sharing: Boolean = true) = CoParentCalendarSource(
         flags = AvailabilityFlags(sharing = sharing, google = false),
         availability = AvailabilitySource(firestore, store()),
-        store = store(),
         familyView = testFamilyViewSource(signedInUid = BOB, row = row),
         userRepository = mockk<UserRepository> {
             every { observeCurrentUserId() } returns flowOf(BOB)
@@ -382,12 +381,14 @@ class CoParentCalendarSourceTest {
         }
     }
 
-    /** Waits (on real time: the purge runs on the source's own dispatcher) for [reads] server reads and their purge. */
+    /** Waits on real time (the purge runs on the source's dispatcher) for [reads] server reads and the purge. */
     private suspend fun awaitCalls(reads: Int) {
         withContext(Dispatchers.Default) {
             withTimeout(5.seconds) {
                 while (true) {
-                    val done = runCatching { coVerify(atLeast = reads) { firestore.get(any<DocumentPath>(), ReadSource.SERVER) } }
+                    val done = runCatching {
+                        coVerify(atLeast = reads) { firestore.get(any<DocumentPath>(), ReadSource.SERVER) }
+                    }
                     if (done.isSuccess) break
                     delay(20)
                 }
