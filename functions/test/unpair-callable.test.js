@@ -577,6 +577,66 @@ describe('unpairCoParentImpl', () => {
       assert.deepStrictEqual(Object.keys(db._docs.availability), ['alice__carol__alice']);
     });
 
+    /**
+     * Seeds the four by-id documents a pair's calendar sharing may hold, plus another family's.
+     *
+     * @param {!Object} seed The seed to extend.
+     */
+    function seedSharing(seed) {
+      seed.calendar_shares = {
+        [`${CUSTODY_KEY}__alice`]: {familyId: CUSTODY_KEY, ownerUid: 'alice', status: 'granted'},
+        [`${CUSTODY_KEY}__bob`]: {familyId: CUSTODY_KEY, ownerUid: 'bob', status: 'granted'},
+        'alice__carol__alice': {familyId: 'alice__carol', ownerUid: 'alice'},
+      };
+      seed.availability = {
+        [`${CUSTODY_KEY}__alice`]: {familyId: CUSTODY_KEY, ownerUid: 'alice'},
+        [`${CUSTODY_KEY}__bob`]: {familyId: CUSTODY_KEY, ownerUid: 'bob'},
+        'alice__carol__alice': {familyId: 'alice__carol', ownerUid: 'alice'},
+      };
+    }
+
+    it('deletes both shares and both layers inside the transaction (M8)', async () => {
+      // Every query sweep fails here, so only the by-id deletes of the transaction can have
+      // removed the four documents.
+      const seed = seedWithCustodyModel();
+      seedSharing(seed);
+      const db = fakeDb(seed, {failSweepFor: CUSTODY_KEY});
+
+      await unpairCoParentImpl(db, 'alice');
+
+      assert.deepStrictEqual(Object.keys(db._docs.calendar_shares), ['alice__carol__alice']);
+      assert.deepStrictEqual(Object.keys(db._docs.availability), ['alice__carol__alice']);
+    });
+
+    it('deletes the four documents on a half-torn link too (M8)', async () => {
+      const seed = seedWithCustodyModel();
+      seed.users.bob.partnerId = 'carol';
+      seedSharing(seed);
+      const db = fakeDb(seed, {failSweepFor: CUSTODY_KEY});
+
+      await unpairCoParentImpl(db, 'alice');
+
+      assert.deepStrictEqual(Object.keys(db._docs.calendar_shares), ['alice__carol__alice']);
+      assert.deepStrictEqual(Object.keys(db._docs.availability), ['alice__carol__alice']);
+    });
+
+    it('deletes nothing when the transaction fails (M8)', async () => {
+      const seed = seedWithCustodyModel();
+      seedSharing(seed);
+      const db = fakeDb(seed);
+      const run = db.runTransaction.bind(db);
+      db.runTransaction = (fn) => run(async (tx) => {
+        await fn(tx);
+        throw new Error('simulated commit failure');
+      });
+
+      await assert.rejects(() => unpairCoParentImpl(db, 'alice'), /simulated commit failure/);
+
+      assert.strictEqual(Object.keys(db._docs.calendar_shares).length, 3);
+      assert.strictEqual(Object.keys(db._docs.availability).length, 3);
+      assert.ok(CUSTODY_KEY in db._docs.custody_models);
+    });
+
     it('leaves the co-parent local copies alone when unpairing', async () => {
       // The custody_models document is the one *shared* Firestore document a pair has;
       // each parent's own Room copy never leaves the device and this call has no way to

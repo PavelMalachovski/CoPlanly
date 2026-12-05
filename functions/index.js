@@ -517,6 +517,12 @@ async function acceptPairingInvitationImpl(db, acceptingUserId, acceptingEmail, 
     // Written here, as admin, and by no client ever: the membership *is* the grant, so a
     // create path open to clients would let anyone name themselves a member of any pair. The
     // same reasoning rules out keeping the list on `users/{uid}`, which its owner may write.
+    // A new family never inherits an old share or layer (M8): leftovers of an earlier failed
+    // cleanup sit at these deterministic ids. Accept refuses an already-paired pair above, so
+    // this cannot touch a live family's sharing.
+    deleteCalendarSharing(tx, db, custodyModelKey(invite.fromUserId, acceptingUserId),
+        invite.fromUserId, acceptingUserId);
+
     tx.set(db.collection('families').doc(
         custodyModelKey(invite.fromUserId, acceptingUserId)), {
       members: [invite.fromUserId, acceptingUserId].sort(),
@@ -609,6 +615,26 @@ async function acceptPairingInvitationImpl(db, acceptingUserId, acceptingEmail, 
 }
 
 exports.acceptPairingInvitationImpl = acceptPairingInvitationImpl;
+
+/**
+ * Stages, inside a transaction, the deletion of both parents' calendar shares and availability
+ * layers for one family (M8). The ids are `familyId__ownerUid` (the rules bind them), so they
+ * are deleted by id and a missing document is a no-op. Used when the family ends and when it
+ * forms, so a share left behind by an earlier failed cleanup can never revive.
+ *
+ * @param {!Object} tx The Firestore transaction.
+ * @param {FirebaseFirestore.Firestore} db Firestore instance.
+ * @param {string} familyId The family's id.
+ * @param {string} uidA One parent.
+ * @param {string} uidB The other parent.
+ */
+function deleteCalendarSharing(tx, db, familyId, uidA, uidB) {
+  for (const collection of ['calendar_shares', 'availability']) {
+    for (const uid of [uidA, uidB]) {
+      tx.delete(db.collection(collection).doc(`${familyId}__${uid}`));
+    }
+  }
+}
 
 /**
  * Accepts a pairing invitation identified either by its short code or by its
@@ -2645,6 +2671,11 @@ async function unpairCoParentImpl(db, callerUid, requestedPartnerId, options) {
     // membership would let them all back in.
     tx.delete(db.collection('families').doc(custodyModelKey(callerUid, partnerId)));
 
+    // Calendar sharing ends atomically with the family (M8): by id, in this transaction, so a
+    // failed best-effort cleanup afterwards can never leave a granted share to revive on a
+    // re-pair.
+    deleteCalendarSharing(tx, db, custodyModelKey(callerUid, partnerId), callerUid, partnerId);
+
     // Re-verify the link is still mutually intact before clearing it. If the
     // partner has already unpaired or re-paired with someone else, the link
     // this call was asked to remove is already gone from their side — but the
@@ -2739,8 +2770,8 @@ async function unpairCoParentImpl(db, callerUid, requestedPartnerId, options) {
     } catch (err) {
       console.error(`Stickers of ${result.endedFamilyId} were not removed`, err);
     }
-    // Consent-based busy-time sharing (December 2026): the shares and the availability they
-    // published belong to the relationship, so they end with it.
+    // Consent-based busy-time sharing (December 2026): ended by id in the transaction (M8);
+    // this query is only a backstop for anything stamped with the family under another id.
     for (const collection of ['calendar_shares', 'availability']) {
       try {
         await deleteQueryInBatches(db, db.collection(collection)
