@@ -115,7 +115,11 @@ class CoParentCalendarSource(
     private val prefs: SecurePreferences
 ) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * Where the shared state and the closed-layer purge run. Settable only so a test can run them on
+     * its own scope, on virtual time and ended with the test; set it before the first [observe].
+     */
+    internal var scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Bumped on each change of a switch, so the state reads the switches again. */
     private val switchChanges = MutableStateFlow(0)

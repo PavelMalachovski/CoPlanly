@@ -5783,15 +5783,17 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       carries `titlesConsentVersion`. **Before bumping that version**, make an existing titles grant
       fall back to busy times: today a new version only asks again before the next "Everything".
     - **No Room copy, ever**: the viewer reads a listener; nothing of the owner's survives the share,
-      a sign-out or a family switch (`CoParentCalendarSource` answers None at once on a switch). **The viewer's phone forgets a closed share's layer** (M9): once a server read confirms `closed`, `CoParentCalendarSource` deletes the cached layer (`CalendarShareStore.purgeLayerCopy`), once per `decidedAt` (marker `availability_purged_<shareId>`); a stale cached `closed` never purges, a failure is logged and not retried, and there is no unpair hook (the listener sees that deletion). The
+      a sign-out or a family switch (`CoParentCalendarSource` answers None at once on a switch). **The viewer's phone forgets a closed share's layer** (M9): once a server read confirms `closed`, `AvailabilitySource.forgetClosedLayer` (which `CoParentCalendarSource` only launches) deletes the cached layer (`CalendarShareStore.purgeLayerCopy`), once per `decidedAt` (marker `availability_purged_<shareId>`); a stale cached `closed` never purges, a failure is logged and not retried, and there is no unpair hook (the listener sees that deletion). The
       owner's phone keeps only a hash of the last layer (`availability_hash_<shareId>`) and never
       reads her own layer, which the rules refuse her.
     - **No nagging and no score.** A "No" or a closing is a state that holds seven days, on the
       server's clock, before the viewer may ask again, and the viewer cannot delete a declined or
       closed share to skip it; a request is an agreement row on Home (`Waiting.calendarShare`, no
       pop-up, no chat card); no count or share of anybody's time is drawn.
-    - **It ends with the family and the account**: `unpairCoParent` deletes both collections for the
-      ended family, `deleteAccountDataImpl` every document naming the uid in `familyParents`. The two
+    - **It ends with the family and the account**: `unpairCoParent` deletes the family's two shares and
+      two layers by id inside its own transaction (`deleteCalendarSharing`, M8), so an unpair never
+      leaves one behind, and `acceptPairingInvitation` deletes any leftover the same way when the pair
+      re-forms; `deleteAccountDataImpl` deletes every document naming the uid in `familyParents`. The two
       pushes, `calendar_share_requested` and `calendar_share_answered` (with `shareMode`), are client
       types in item 15's four places; a narrowing or closing pushes nobody.
     - **Two flags, both off in release**: `BuildConfig.CALENDAR_SHARING` (`-PCOPLANLY_CALENDAR_SHARING`;

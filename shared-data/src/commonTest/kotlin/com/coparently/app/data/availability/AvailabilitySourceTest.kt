@@ -1,9 +1,13 @@
 package com.coparently.app.data.availability
 
+import com.coparently.app.data.platform.MemoryTextStore
+import com.coparently.app.data.platform.SealedSecurePreferences
 import com.coparently.app.data.remote.firebase.DocumentPath
+import com.coparently.app.data.remote.firebase.FirestoreClient
 import com.coparently.app.data.remote.firebase.FirestoreErrorCode
 import com.coparently.app.data.remote.firebase.FirestoreTimestamp
 import com.coparently.app.data.remote.firebase.PushQueue
+import com.coparently.app.data.remote.firebase.ReadSource
 import com.coparently.app.data.remote.firebase.RecordingFirestoreClient
 import com.coparently.app.data.remote.firebase.SignedInAccount
 import com.coparently.app.data.remote.firebase.SignedInUser
@@ -32,7 +36,9 @@ import kotlin.test.assertTrue
  * [AvailabilitySource]: the viewer reads the owner's layer defensively — wrong types are
  * unreadable, an inconsistent layer is empty, a bad interval is dropped and a long title is cut —
  * and a refused listener answers at once, reconnects a bounded number of times, then is attached
- * again after [AvailabilitySource.RESTART_DELAY_MILLIS] (the CQ-8 shape `ChatMirror` has).
+ * again after [AvailabilitySource.RESTART_DELAY_MILLIS] (the CQ-8 shape `ChatMirror` has). A
+ * closed share's cached layer is forgotten only once the server confirms the closing, once per
+ * decision ([AvailabilitySource.forgetClosedLayer], M9).
  */
 class AvailabilitySourceTest {
 
@@ -240,6 +246,101 @@ class AvailabilitySourceTest {
         assertEquals(ShareMode.BUSY, read?.mode)
     }
 
+    // ---- forgetting a closed share's layer (M9) --------------------------------------------------
+
+    @Test
+    fun aClosingConfirmedByTheServerDeletesTheLayerCopyOncePerDecision() = runTest {
+        val markers = SealedSecurePreferences(MemoryTextStore())
+        firestore.put(SHARE_PATH, shareDocument("closed", decidedAt = 5_000L))
+
+        source.forgetClosedLayer(share(status = ShareStatus.CLOSED), markers)
+        assertEquals(listOf(LAYER), layerDeletes())
+        assertEquals("5000", markers.getString(PURGED_KEY))
+
+        // The same decision seen again, the share differing in a field that is not the decision.
+        firestore.put(SHARE_PATH, shareDocument("closed", decidedAt = 5_000L) + ("requestedAt" to 1_000L))
+        source.forgetClosedLayer(share(status = ShareStatus.CLOSED), markers)
+        assertEquals(listOf(LAYER), layerDeletes())
+
+        // A later closing is another decision.
+        firestore.put(SHARE_PATH, shareDocument("closed", decidedAt = 9_000L))
+        source.forgetClosedLayer(share(status = ShareStatus.CLOSED), markers)
+        assertEquals(listOf(LAYER, LAYER), layerDeletes())
+        assertEquals("9000", markers.getString(PURGED_KEY))
+        assertEquals(3, serverReads())
+    }
+
+    @Test
+    fun aCachedClosingTheServerHoldsGrantedDeletesNothing() = runTest {
+        val markers = SealedSecurePreferences(MemoryTextStore())
+        firestore.put(SHARE_PATH, shareDocument("granted", decidedAt = 5_000L))
+
+        source.forgetClosedLayer(share(status = ShareStatus.CLOSED), markers)
+
+        assertEquals(1, serverReads())
+        assertTrue(layerDeletes().isEmpty())
+        assertNull(markers.getString(PURGED_KEY))
+    }
+
+    @Test
+    fun aDeclinedShareOnTheServerDeletesNothing() = runTest {
+        val markers = SealedSecurePreferences(MemoryTextStore())
+        firestore.put(SHARE_PATH, shareDocument("declined", decidedAt = 5_000L))
+
+        source.forgetClosedLayer(share(status = ShareStatus.CLOSED), markers)
+
+        assertTrue(layerDeletes().isEmpty())
+        assertNull(markers.getString(PURGED_KEY))
+    }
+
+    @Test
+    fun aFailedDeleteIsSwallowedAndLeavesNoMarker() = runTest {
+        val markers = SealedSecurePreferences(MemoryTextStore())
+        firestore.put(SHARE_PATH, shareDocument("closed", decidedAt = 5_000L))
+        val refusing = object : FirestoreClient by firestore {
+            override suspend fun delete(path: DocumentPath) {
+                firestore.delete(path)
+                throw RecordingFirestoreClient.Failure(FirestoreErrorCode.PERMISSION_DENIED)
+            }
+        }
+        val refusingSource = AvailabilitySource(refusing, CalendarShareStore(refusing, SignedInAs(VIEWER), NoPushes))
+
+        refusingSource.forgetClosedLayer(share(status = ShareStatus.CLOSED), markers)
+
+        assertEquals(listOf(LAYER), layerDeletes())
+        assertNull(markers.getString(PURGED_KEY))
+    }
+
+    @Test
+    fun anUnreachableServerDeletesNothingAndDoesNotThrow() = runTest {
+        val markers = SealedSecurePreferences(MemoryTextStore())
+        firestore.put(SHARE_PATH, shareDocument("closed", decidedAt = 5_000L))
+        firestore.failNext(RecordingFirestoreClient.Failure(FirestoreErrorCode.UNAVAILABLE))
+
+        source.forgetClosedLayer(share(status = ShareStatus.CLOSED), markers)
+
+        assertEquals(1, serverReads())
+        assertTrue(layerDeletes().isEmpty())
+        assertNull(markers.getString(PURGED_KEY))
+    }
+
+    private fun layerDeletes(): List<DocumentPath> =
+        firestore.operations.filterIsInstance<RecordingFirestoreClient.Operation.Delete>().map { it.path }
+
+    private fun serverReads(): Int =
+        firestore.operations.count {
+            it is RecordingFirestoreClient.Operation.Get && it.path == SHARE_PATH && it.source == ReadSource.SERVER
+        }
+
+    private fun shareDocument(status: String, decidedAt: Long): Map<String, Any?> = mapOf(
+        "familyId" to FAMILY,
+        "ownerUid" to OWNER,
+        "viewerUid" to VIEWER,
+        "familyParents" to listOf(OWNER, VIEWER),
+        "status" to status,
+        "decidedAt" to decidedAt
+    )
+
     private fun grantedShare(): Map<String, Any?> = mapOf(
         "familyId" to FAMILY,
         "ownerUid" to OWNER,
@@ -249,11 +350,11 @@ class AvailabilitySourceTest {
         "mode" to "busy"
     )
 
-    private fun share(mode: ShareMode = ShareMode.BUSY) = CalendarShare(
+    private fun share(mode: ShareMode = ShareMode.BUSY, status: ShareStatus = ShareStatus.GRANTED) = CalendarShare(
         familyId = FAMILY,
         ownerUid = OWNER,
         viewerUid = VIEWER,
-        status = ShareStatus.GRANTED,
+        status = status,
         mode = mode,
         titlesConsentVersion = if (mode == ShareMode.TITLES) 1 else null,
         requestedAtMillis = null,
@@ -300,6 +401,8 @@ class AvailabilitySourceTest {
         const val VIEWER = "bob"
         const val FAMILY = "alice__bob"
         val LAYER = DocumentPath("availability", "alice__bob__alice")
+        val SHARE_PATH = DocumentPath("calendar_shares", "alice__bob__alice")
+        const val PURGED_KEY = "availability_purged_alice__bob__alice"
         const val WINDOW_FROM = 1_000L
         const val WINDOW_TO = 5_000_000L
     }

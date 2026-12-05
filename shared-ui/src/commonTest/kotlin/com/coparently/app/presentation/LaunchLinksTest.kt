@@ -259,12 +259,17 @@ class LaunchLinksTest {
 
     @Test
     fun `a calendar share push opens nothing in a build without calendar sharing`() {
-        for (type in listOf("calendar_share_requested", "calendar_share_answered")) {
+        // A request is answered on Home's row; an answer opens the sharing screen.
+        val opens = mapOf(
+            "calendar_share_requested" to PushDestination.HOME,
+            "calendar_share_answered" to PushDestination.CALENDAR_SHARING
+        )
+        for ((type, destination) in opens) {
             val data = mapOf("type" to type, "targetUserId" to "bob", "familyId" to "alice__bob")
 
             assertNull(LaunchLinks.forPush(data, "bob", calendarSharing = false), type)
             assertEquals(
-                PushTap(familyId = "alice__bob", link = null, destination = PushDestination.CALENDAR_SHARING),
+                PushTap(familyId = "alice__bob", link = null, destination = destination),
                 LaunchLinks.forPush(data, "bob", calendarSharing = true),
                 type
             )
