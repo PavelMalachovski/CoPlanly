@@ -80,7 +80,7 @@ Severity is the lawyer's view of exposure, not of engineering effort:
 | L-15 | Low | Console settings a regulator will ask about | **Ops**: §4 checklist |
 | L-16 | Low | Inactive accounts are kept indefinitely | **Fixed** in code (December 2026): warned at 24 months, deleted 60 days later. **Ops**: email provider, then the switch |
 | L-17 | Low | A departed parent's event revisions go at once, their chat after 30 days | **Owner decision** |
-| L-18 | Low | No second factor on sign-in | **Open** |
+| L-18 | Low | No second factor on sign-in | **Designed** (owner decision 5 December 2026: optional TOTP; `docs/superpowers/specs/2026-12-05-two-step-sign-in-design.md`), not built |
 
 ### L-1. The parent's own medical profile (Critical, fixed)
 
