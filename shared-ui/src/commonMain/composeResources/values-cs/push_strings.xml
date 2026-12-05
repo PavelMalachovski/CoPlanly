@@ -137,6 +137,8 @@
     <string name="push_trial_ending_soon_body">Bezplatné období vaší rodiny skončí %1$s. Čtení, chat a odpovídání zůstávají zdarma.</string>
     <string name="push_trial_ends_today_title">Bezplatné období skončí do 24 hodin</string>
     <string name="push_trial_ends_today_body">Bezplatné období vaší rodiny skončí %1$s. Čtení, chat a odpovídání zůstávají zdarma; vytváření a změny vyžadují předplatné.</string>
+    <string name="push_account_inactive_warning_title">Váš účet bude smazán</string>
+    <string name="push_account_inactive_warning_body">CoPlanly jste nepoužili dva roky. Otevřete aplikaci do %1$s, abyste si účet a své záznamy ponechali.</string>
 
     <!-- A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and the
          other answers by its mode (busy times only, everything, or no). Client pushes; %1$s = the

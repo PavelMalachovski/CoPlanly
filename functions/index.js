@@ -23,6 +23,7 @@ const redeemGuard = require('./redeem-guard');
 const appleAuth = require('./apple-auth');
 const billing = require('./billing');
 const trialNotices = require('./trial-notices');
+const inactiveAccounts = require('./inactive-accounts');
 const playApi = require('./play-api');
 
 /**
@@ -5721,6 +5722,9 @@ async function deleteAccountDataImpl(db, uid, bucket, nowMillis, apple) {
   // The count of wrong invitation codes (redeem-guard.js): a window and a number, keyed by uid.
   await db.collection(redeemGuard.REDEEM_ATTEMPTS_COLLECTION).doc(uid).delete();
 
+  // An inactivity warning (inactive-accounts.js): two times and the last activity, keyed by uid.
+  await db.collection(inactiveAccounts.NOTICES_COLLECTION).doc(uid).delete();
+
   // Files first: the documents deleted next are the only record of which files exist.
   removed.storage = await deleteAuthoredFiles(db, bucket || null, uid);
 
@@ -5901,6 +5905,38 @@ async function keepAcceptedCoParentInvitations(db, uid) {
   }
   return result;
 }
+
+/**
+ * Erases an account's data and then its Auth user — the order [deleteAccount] keeps, for the
+ * inactive-account sweep, which deletes an account nobody signed in to.
+ *
+ * @param {string} uid The account.
+ * @return {!Promise<void>} Resolves once the Auth user is gone; rejects, with the data deleted,
+ *     when it could not be removed (the next run tries again).
+ */
+async function deleteInactiveAccount(uid) {
+  await deleteAccountDataImpl(admin.firestore(), uid, admin.storage().bucket());
+  await admin.auth().deleteUser(uid);
+}
+
+/**
+ * The daily inactive-account sweep (GDPR Art. 5(1)(e), LEGAL-REVIEW L-16; inactive-accounts.js):
+ * a warning after 24 months without use, deletion 60 days later unless the account is used.
+ * At 09:00 UTC, an hour after the trial notices. Nothing runs until `INACTIVE_ACCOUNTS_ENABLED`
+ * is `true`; the log carries counts, never a uid but a failed account's.
+ */
+exports.sweepInactiveAccounts = regional.runWith({timeoutSeconds: 540}).pubsub
+    .schedule('0 9 * * *').timeZone('UTC')
+    .onRun(async () => {
+      if (!inactiveAccounts.inactiveSweepEnabled()) return null;
+      const out = await inactiveAccounts.sweepInactiveAccountsImpl(admin.firestore(), Date.now(), {
+        listUsers: async (pageToken) => admin.auth().listUsers(1000, pageToken),
+        getUser: (uid) => admin.auth().getUser(uid),
+        deleteAccount: deleteInactiveAccount,
+      });
+      console.log(`sweepInactiveAccounts: ${JSON.stringify(out)}`);
+      return null;
+    });
 
 /**
  * Erases the caller's account and everything it holds.

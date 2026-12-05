@@ -99,6 +99,8 @@ enum class PushDestination(val key: String) {
             PushPayload.RECORDS_SHARED,
             // A calendar share is asked for on Home, where its row waits with the three answers.
             PushPayload.CALENDAR_SHARE_REQUESTED,
+            // An unused account's warning: opening the app is what keeps it.
+            PushPayload.ACCOUNT_INACTIVE_WARNING,
             // A sticker is drawn on Home, where its card waits to be seen.
             PushPayload.STICKER_RECEIVED -> HOME
             PushPayload.CUSTODY_PROPOSAL_ACCEPTED,

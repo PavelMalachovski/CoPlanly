@@ -127,6 +127,8 @@
     <string name="push_trial_ending_soon_body">Der kostenlose Zeitraum Ihrer Familie endet am %1$s. Lesen, der Chat und Antworten bleiben kostenlos.</string>
     <string name="push_trial_ends_today_title">Kostenloser Zeitraum endet in weniger als einem Tag</string>
     <string name="push_trial_ends_today_body">Der kostenlose Zeitraum Ihrer Familie endet am %1$s. Lesen, der Chat und Antworten bleiben kostenlos; Erstellen und Ändern brauchen ein Abo.</string>
+    <string name="push_account_inactive_warning_title">Ihr Konto wird gelöscht</string>
+    <string name="push_account_inactive_warning_body">Sie haben CoPlanly seit zwei Jahren nicht verwendet. Öffnen Sie die App bis %1$s, um Ihr Konto und Ihre Einträge zu behalten.</string>
 
     <!-- A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and the
          other answers by its mode (busy times only, everything, or no). Client pushes; %1$s = the

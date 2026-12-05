@@ -186,6 +186,16 @@ class PushWordingTest {
     }
 
     @Test
+    fun theInactivityWarningSaysWhenTheAccountIsDeletedOnThisPhonesClock() {
+        assertEquals(
+            PushText("push_account_inactive_warning_title", "push_account_inactive_warning_body(by:42)"),
+            wording.compose("account_inactive_warning", mapOf("endsAt" to "42"))
+        )
+        assertNull(wording.compose("account_inactive_warning", emptyMap()))
+        assertNull(wording.compose("account_inactive_warning", mapOf("endsAt" to "soon")))
+    }
+
+    @Test
     fun aTrialNoticeWithoutAReadableEndWordsNothing() {
         for (ends in listOf(null, "", "soon")) {
             val data = buildMap {

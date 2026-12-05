@@ -906,6 +906,24 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ---- Inactive accounts (LEGAL-REVIEW L-16, December 2026) --------------------
+    // `inactive_notices/{uid}` is `{warnedAtMillis, deleteAfterMillis, lastActiveMillis}`: when the
+    // daily sweep warned an account idle for 24 months, and when it will delete it. **Closed to
+    // every client**: a parent who could delete their notice would only delay a warning, but one
+    // who could write a past `warnedAtMillis` would make the sweep delete a co-parent's account.
+    // `sweepInactiveAccounts` runs on Admin credentials and is its only reader and writer.
+    match /inactive_notices/{userId} {
+      allow read, write: if false;
+    }
+
+    // `mail/{id}` is what Firebase's "Trigger Email from Firestore" extension sends: today only the
+    // inactivity warning, written by `sweepInactiveAccounts`. **Closed to every client**: a writable
+    // queue would let anybody send mail from the project's address, and a readable one would show
+    // the recipients' addresses.
+    match /mail/{mailId} {
+      allow read, write: if false;
+    }
+
     // ---- Calendar feeds (MON-17) ---------------------------------------------
     // `calendar_feeds/{sha256(token)}` — one read-only iCalendar link each: the family it
     // serves, who made it, and when it was last fetched. **No client may touch it, in either

@@ -5835,6 +5835,12 @@ below hold what it fixed in place.
    - Invitations never accepted: **30 days** after expiry, **90** after creation if they have no
      expiry. Accepted co-parent invitations are never swept: `hadAnotherCoParent` and the
      `familyId` stamping read them.
+   - **An account unused for 24 months** (Firebase Auth's last sign-in or token refresh) is warned
+     by push and email and deleted **60 days** later unless used (`sweepInactiveAccounts`,
+     `functions/inactive-accounts.js`, L-16, owner decision 5 December 2026), through
+     `deleteAccountDataImpl` as "Delete account" does. Three guards not to drop: never on
+     unreadable metadata, the account re-read before each deletion, at most 50 a run. Off until
+     `INACTIVE_ACCOUNTS_ENABLED=true`, which waits for the email provider's DPA.
    - The table in the privacy policy is the list. A new collection arrives with its period and its
      sweep.
 7. **What signing in agrees to is on the sign-in screen** (`AuthLegalNotice`).

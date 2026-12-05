@@ -304,6 +304,16 @@ describe('SEC-3: notification payloads', () => {
       }
     });
 
+    it('refuses a forged inactivity warning', async () => {
+      // LEGAL-REVIEW L-16: only the server knows an account has been unused for two years; a
+      // co-parent who could queue it would tell the other their account is about to be deleted.
+      const db = env.authenticatedContext(ALICE).firestore();
+      await assertFails(db.collection('notification_queue').add(queued({
+        type: 'account_inactive_warning',
+        endsAt: '1790000000000',
+      })));
+    });
+
     it('refuses a type nobody defines', async () => {
       const db = env.authenticatedContext(ALICE).firestore();
       await assertFails(db.collection('notification_queue').add(queued({

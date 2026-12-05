@@ -853,7 +853,7 @@ failure the accept-path re-stamp exists to prevent, delivered by this migration 
 
 ## Scheduled sweeps
 
-Seven daily jobs, spread so they never contend (all UTC):
+Eight daily jobs, spread so they never contend (all UTC):
 
 | time | function | what it removes |
 | --- | --- | --- |
@@ -864,8 +864,44 @@ Seven daily jobs, spread so they never contend (all UTC):
 | 05:00 | `sweepLapsedCalendarFriends` | `calendar_friends/{uid}` grants whose `expiresAtMillis` has passed |
 | 06:00 | `sweepLapsedProfessionalGrants` | `professional_grants/{familyId}__{proUid}` grants whose `expiresAtMillis` has passed (MON-18) |
 | 07:00 | `sweepRetentionLimits` | a departed parent's retained conversation once its 30 days are up, files included (L-5); export receipts 10 years after registration and reservations never registered after 7 days; invitations never accepted, 30 days after expiry or 90 after creation when undated |
+| 09:00 | `sweepInactiveAccounts` | accounts unused for 24 months: warned (push + email), deleted 60 days later unless used; **off until `INACTIVE_ACCOUNTS_ENABLED=true`** (below) |
 
 Beside them, `sweepRequestClocks` runs every five minutes (above, "Request clocks on the server").
+
+### sweepInactiveAccounts (LEGAL-REVIEW L-16, December 2026)
+
+GDPR's storage limitation (Art. 5(1)(e)): an account nobody uses is not kept for ever.
+`functions/inactive-accounts.js`, tested in `test/inactive-accounts.test.js`.
+
+- **Inactive**: no sign-in and no token refresh for 24 months, read from Firebase Authentication's
+  metadata (`listUsers`). Every launch of the app refreshes the token, so nothing new is written
+  by the app, and an older build counts the same.
+- **Warning**: one push (`account_inactive_warning`, server-only, worded on the phone) and one
+  email to the account address, written to `mail/{id}` in the "Trigger Email from Firestore"
+  extension's shape, in the language of the parent's country (cs, de, ru, uk, else en). Recorded
+  in `inactive_notices/{uid}` (closed to clients), so it is sent once.
+- **Deletion** 60 days after the warning, through `deleteAccountDataImpl` and then the Auth user,
+  as "Delete account" does: the co-parent keeps the shared chat for 30 days with a notice.
+- **Cancelled** by any use after the warning.
+- **Safety**:
+  - an account whose metadata cannot be read is skipped;
+  - the account is read again just before it is deleted;
+  - at most 50 deletions per run (`MAX_DELETIONS_PER_RUN`), the rest the next day.
+
+**Switching it on, in this order:**
+
+1. Choose an email provider (prefer one processing in the EU), sign its DPA, and fill
+   `{{EMAIL_PROVIDER}}` in the privacy policy and the ROPA's processor table.
+2. Install the **Trigger Email from Firestore** extension with the collection **`mail`**, the
+   provider's SMTP URI, the sender address, and a TTL that deletes delivered documents (the
+   extension's "expire" setting, e.g. 30 days): a `mail` document holds an address.
+3. `firebase deploy --only firestore:rules` (`inactive_notices`, `mail` closed), then
+   `firebase deploy --only functions`.
+4. Set `INACTIVE_ACCOUNTS_ENABLED=true` in `functions/.env` and deploy the functions again.
+   The first run warns every account already idle for 24 months; none is deleted for 60 days.
+
+The log carries counts only (`{scanned, warned, cancelled, deleted, deferred, unreadable,
+failed}`), and a failed account's uid.
 
 The grant sweeps enforce nothing: the rules already refuse an expired guest or friend from the
 instant the grant ends, and an idle feed link is refused only once it is deleted.

@@ -70,6 +70,12 @@
     "google_oauth": {
       "exempt": "Server-only (closed to every client) and needs a real Google OAuth exchange; functions/test covers the hash check, firestore-tests the closed rule."
     },
+    "inactive_notices": {
+      "exempt": "Closed to every client; written only by the scheduled sweepInactiveAccounts for an account unused for 24 months, which no emulator run can age (functions/test/inactive-accounts.test.js); firestore-tests pins the closed rule."
+    },
+    "mail": {
+      "exempt": "Closed to every client; the e-mail extension's queue, written only by sweepInactiveAccounts (functions/test/inactive-accounts.test.js); firestore-tests pins the closed rule."
+    },
     "billing_comps": {
       "exempt": "Closed to every client; the operator writes the comp list (setBillingComp, tools/billing/seed-comps.js), and functions/test/billing-family.test.js covers what a comp changes."
     },
@@ -483,6 +489,9 @@
         "FamilyBillingTest#bothParentsAreToldBeforeTheTrialEnds"
       ],
       "checklist": ["3.50"]
+    },
+    "account_inactive_warning": {
+      "exempt": "Queued only by the scheduled sweepInactiveAccounts for an account unused for 24 months, which no emulator run can age; functions/test/inactive-accounts.test.js reads the queued push back, and firestore-tests refuses a client queuing it."
     },
     "request_reminder": {
       "e2e": [

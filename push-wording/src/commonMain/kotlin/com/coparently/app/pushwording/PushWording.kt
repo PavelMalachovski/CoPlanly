@@ -261,7 +261,10 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
         /** A new expense's sentence, which picks its own string. */
         EXPENSE,
 
-        /** When the family's free period ends, from its epoch millis, on this phone's clock. */
+        /**
+         * When the family's free period ends, or an inactive account is deleted, from its epoch
+         * millis, on this phone's clock.
+         */
         ENDS_AT,
 
         /**
@@ -477,6 +480,13 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
             "trial_ends_today" to PushTextSpec(
                 "push_trial_ends_today_title",
                 "push_trial_ends_today_body",
+                BodyArgs.ENDS_AT
+            ),
+            // An account unused for two years, warned before it is deleted (LEGAL-REVIEW L-16):
+            // server-only, its `endsAt` the deletion said on this phone's clock. Names nobody.
+            "account_inactive_warning" to PushTextSpec(
+                "push_account_inactive_warning_title",
+                "push_account_inactive_warning_body",
                 BodyArgs.ENDS_AT
             ),
             // A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and

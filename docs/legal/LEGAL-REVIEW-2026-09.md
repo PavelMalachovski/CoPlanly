@@ -78,7 +78,7 @@ Severity is the lawyer's view of exposure, not of engineering effort:
 | L-13 | Medium | The telemetry consent called pseudonymous data "anonymous" | **Fixed**: five locales |
 | L-14 | Low | DPO: not appointed, and the decision not recorded | **Recorded**: §2.14 |
 | L-15 | Low | Console settings a regulator will ask about | **Ops**: §4 checklist |
-| L-16 | Low | Inactive accounts are kept indefinitely | **Owner decision** |
+| L-16 | Low | Inactive accounts are kept indefinitely | **Fixed** in code (December 2026): warned at 24 months, deleted 60 days later. **Ops**: email provider, then the switch |
 | L-17 | Low | A departed parent's event revisions go at once, their chat after 30 days | **Owner decision** |
 | L-18 | Low | No second factor on sign-in | **Open** |
 
@@ -404,6 +404,14 @@ Storage limitation (Art. 5(1)(e)) favours a rule. The recommended rule:
 - delete it 60 days later unless the person signs in.
 
 This is an owner decision because it deletes families' records.
+
+**Decided and built (5 December 2026).** The owner chose the recommended rule, a warning by push
+**and** email, and deletion through the ordinary account-deletion path (the co-parent keeps the
+shared chat for 30 days, and their own records). `functions/inactive-accounts.js` reads the last
+use from Firebase Authentication's own metadata, so the app writes nothing new. It never acts on
+unreadable metadata, re-reads the account before deleting it, and deletes at most 50 a run. The
+sweep is off until the email provider has a DPA and the extension is installed
+(`functions/README.md`, "sweepInactiveAccounts").
 
 ### L-17. Revisions and chat on account deletion (Low, owner decision)
 
