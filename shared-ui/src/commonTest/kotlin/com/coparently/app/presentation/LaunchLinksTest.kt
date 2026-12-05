@@ -136,19 +136,20 @@ class LaunchLinksTest {
     fun `a push for another uid opens nothing`() {
         val data = mapOf("type" to "expense_added", "targetUserId" to "bob", "familyId" to "alice__bob")
 
-        assertNull(LaunchLinks.forPush(data, signedInUid = "carol"))
+        assertNull(LaunchLinks.forPush(data, signedInUid = "carol", calendarSharing = true))
     }
 
     @Test
     fun `a push opens nothing while nobody is signed in`() {
-        assertNull(LaunchLinks.forPush(mapOf("type" to "expense_added", "targetUserId" to "bob"), signedInUid = null))
+        val data = mapOf("type" to "expense_added", "targetUserId" to "bob")
+        assertNull(LaunchLinks.forPush(data, signedInUid = null, calendarSharing = true))
     }
 
     @Test
     fun `a push with no addressee is the signed-in account's`() {
         assertEquals(
             PushTap(familyId = null, link = null, destination = PushDestination.EXPENSES),
-            LaunchLinks.forPush(mapOf("type" to "expense_added"), signedInUid = "bob")
+            LaunchLinks.forPush(mapOf("type" to "expense_added"), signedInUid = "bob", calendarSharing = true)
         )
     }
 
@@ -158,7 +159,7 @@ class LaunchLinksTest {
 
         assertEquals(
             PushTap(familyId = "alice__bob", link = null, destination = PushDestination.CHANGE_REQUESTS),
-            LaunchLinks.forPush(data, signedInUid = "bob")
+            LaunchLinks.forPush(data, signedInUid = "bob", calendarSharing = true)
         )
     }
 
@@ -177,7 +178,7 @@ class LaunchLinksTest {
                 link = LaunchLink.Chat(familyId = null, conversationId = "alice__bob"),
                 destination = null,
             ),
-            LaunchLinks.forPush(data, signedInUid = "bob")
+            LaunchLinks.forPush(data, signedInUid = "bob", calendarSharing = true)
         )
     }
 
@@ -192,7 +193,7 @@ class LaunchLinksTest {
 
         assertEquals(
             PushTap(familyId = "alice__bob", link = null, destination = PushDestination.HOME),
-            LaunchLinks.forPush(data, signedInUid = "bob")
+            LaunchLinks.forPush(data, signedInUid = "bob", calendarSharing = true)
         )
     }
 
@@ -200,8 +201,8 @@ class LaunchLinksTest {
     fun `a sticker's chat push opens its thread`() {
         val data = mapOf("type" to "chat_message", "conversationId" to "alice__bob", "activityKind" to "STICKER_SENT")
 
-        assertEquals(LaunchLink.Chat(null, "alice__bob"), LaunchLinks.forPush(data, "bob")?.link)
-        assertNull(LaunchLinks.forPush(data, "bob")?.destination)
+        assertEquals(LaunchLink.Chat(null, "alice__bob"), LaunchLinks.forPush(data, "bob", true)?.link)
+        assertNull(LaunchLinks.forPush(data, "bob", calendarSharing = true)?.destination)
     }
 
     @Test
@@ -209,8 +210,8 @@ class LaunchLinksTest {
         val notice = mapOf("type" to "coparent_account_deleted", "conversationId" to "alice__bob")
         val bare = mapOf("type" to "chat_message")
 
-        assertEquals(LaunchLink.Chat(null, "alice__bob"), LaunchLinks.forPush(notice, "bob")?.link)
-        assertEquals(LaunchLink.Chat(null, null), LaunchLinks.forPush(bare, "bob")?.link)
+        assertEquals(LaunchLink.Chat(null, "alice__bob"), LaunchLinks.forPush(notice, "bob", true)?.link)
+        assertEquals(LaunchLink.Chat(null, null), LaunchLinks.forPush(bare, "bob", calendarSharing = true)?.link)
     }
 
     @Test
@@ -218,7 +219,7 @@ class LaunchLinksTest {
         for (type in listOf("pairing_accepted", "pairing_removed")) {
             assertEquals(
                 PushTap(familyId = null, link = LaunchLink.Pair(""), destination = null),
-                LaunchLinks.forPush(mapOf("type" to type), "bob"),
+                LaunchLinks.forPush(mapOf("type" to type), "bob", calendarSharing = true),
                 type
             )
         }
@@ -228,7 +229,7 @@ class LaunchLinksTest {
     fun `a type this build does not know opens the app alone`() {
         assertEquals(
             PushTap(familyId = "alice__bob", link = null, destination = null),
-            LaunchLinks.forPush(mapOf("type" to "from_the_future", "familyId" to "alice__bob"), "bob")
+            LaunchLinks.forPush(mapOf("type" to "from_the_future", "familyId" to "alice__bob"), "bob", true)
         )
     }
 
@@ -243,16 +244,37 @@ class LaunchLinksTest {
 
         assertEquals(
             PushTap(familyId = "alice__bob", link = null, destination = PushDestination.SUPPORT),
-            LaunchLinks.forPush(support, "bob")
+            LaunchLinks.forPush(support, "bob", calendarSharing = true)
         )
-        assertEquals(PushDestination.CALENDAR, LaunchLinks.forPush(event, "bob")?.destination)
-        assertNull(LaunchLinks.forPush(event, "carol"))
+        assertEquals(PushDestination.CALENDAR, LaunchLinks.forPush(event, "bob", calendarSharing = true)?.destination)
+        assertNull(LaunchLinks.forPush(event, "carol", calendarSharing = true))
     }
 
     @Test
     fun `a screen named beside a type that names one is not read`() {
         val data = mapOf("type" to "expense_added", "coplanly.destination" to "support")
 
-        assertEquals(PushDestination.EXPENSES, LaunchLinks.forPush(data, "bob")?.destination)
+        assertEquals(PushDestination.EXPENSES, LaunchLinks.forPush(data, "bob", calendarSharing = true)?.destination)
+    }
+
+    @Test
+    fun `a calendar share push opens nothing in a build without calendar sharing`() {
+        for (type in listOf("calendar_share_requested", "calendar_share_answered")) {
+            val data = mapOf("type" to type, "targetUserId" to "bob", "familyId" to "alice__bob")
+
+            assertNull(LaunchLinks.forPush(data, "bob", calendarSharing = false), type)
+            assertEquals(
+                PushTap(familyId = "alice__bob", link = null, destination = PushDestination.CALENDAR_SHARING),
+                LaunchLinks.forPush(data, "bob", calendarSharing = true),
+                type
+            )
+        }
+    }
+
+    @Test
+    fun `a build without calendar sharing still opens every other push`() {
+        val data = mapOf("type" to "expense_added", "targetUserId" to "bob")
+
+        assertEquals(PushDestination.EXPENSES, LaunchLinks.forPush(data, "bob", calendarSharing = false)?.destination)
     }
 }

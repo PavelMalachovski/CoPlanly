@@ -5801,6 +5801,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       off imports are left out entirely and the answer sheet does not mention Google. **Turning the
       Google flag on is its own pull request** that changes the policy's Google paragraph,
       `web/index.html` (Legal item 10) and the ROPA's P11 and P16 together. Device check §3.51.
+      With the first flag off the two pushes are dropped on the phone, never by a server switch
+      (`PushPayload.CALENDAR_SHARING_TYPES`): `PushNotifier` posts nothing (the sync still runs),
+      the notification extension does not word them from its own `CoplanlyCalendarSharing` key
+      (`wordPushFrom`, so iOS shows the neutral alert), and `LaunchLinks.forPush` opens nothing.
 
 ## Legal and GDPR (September 2026) — keep consistent
 

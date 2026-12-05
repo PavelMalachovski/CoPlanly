@@ -323,6 +323,16 @@ object PushPayload {
      */
     const val CALENDAR_SHARE_ANSWERED = "calendar_share_answered"
 
+    /**
+     * The two calendar-share pushes, which a build whose calendar-sharing flag is off never shows
+     * and whose tap opens nothing there (hardening M7; CLAUDE.md item 53): `PushNotifier` drops them
+     * before a notification is built and `LaunchLinks.forPush` arms nothing for them. They stay in
+     * [CLIENT_TYPES] and every other list of item 15: only the reader decides. `:push-wording`, which
+     * the iPhone's notification extension links alone, keeps the same set as
+     * `PushWording.CALENDAR_SHARING_TYPES` (`CalendarSharingPushTypesTest` holds the two equal).
+     */
+    val CALENDAR_SHARING_TYPES: Set<String> = setOf(CALENDAR_SHARE_REQUESTED, CALENDAR_SHARE_ANSWERED)
+
     // ---- types only a Cloud Function may produce -------------------------------
 
     /** Queued by `acceptPairingInvitation`. */

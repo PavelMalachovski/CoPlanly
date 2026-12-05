@@ -100,11 +100,17 @@ object LaunchLinks {
      * reminders put it on the launcher intent: [PushDestination.EXTRA] with a key [PushDestination.fromKey]
      * reads — the calendar for an event's, Family → Child support for the payer's. Read only where the
      * type names no screen, and only ever picks one.
+     *
+     * A calendar-share push ([PushPayload.CALENDAR_SHARING_TYPES]) opens nothing — no family switch,
+     * no screen — while [calendarSharing], the build's `AppBuildValues.calendarSharing`, is off
+     * (hardening M7): the iPhone still shows the server's neutral alert for one, and the feature it
+     * would open is not in this build.
      */
-    fun forPush(data: Map<String, String>, signedInUid: String?): PushTap? {
+    fun forPush(data: Map<String, String>, signedInUid: String?, calendarSharing: Boolean): PushTap? {
         val addressee = data[PushPayload.TARGET_USER_ID]?.takeIf { it.isNotBlank() }
         if (signedInUid == null || (addressee != null && addressee != signedInUid)) return null
         val type = data[PushPayload.TYPE]
+        if (!calendarSharing && type in PushPayload.CALENDAR_SHARING_TYPES) return null
         // A chat card the thread no longer draws opens Home, as on Android (November 2026).
         val card = if (type == PushPayload.CHAT_MESSAGE) {
             PushDestination.forChatCard(data[PushPayload.ACTIVITY_KIND])
