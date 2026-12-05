@@ -5850,6 +5850,18 @@ below hold what it fixed in place.
      and Settings links both.
    - Telemetry is never described as "anonymous". It carries a pseudonymous installation
      identifier (L-13).
+7a. **The first screen says what happens to a parent's data, and asks only one thing** (GDPR Art.
+   13, owner decision of 5 December 2026). `TelemetryConsentScreen` (the `PrivacyConsent` route,
+   before sign-in) opens with four facts (`consent_data_*`): what the co-parent sees, that a
+   child's health details wait for their own consent, that records are kept in the EU, and that
+   everything can be exported or deleted. Then comes the telemetry question. Three things not to
+   undo.
+   - **The facts are a notice, not a consent**: no tick box. The core service rests on the contract
+     (Art. 6(1)(b)). A bundled "I agree to everything" would be invalid (Art. 7(4), EDPB 05/2020),
+     and a withdrawal would stop the calendar.
+   - **Each optional processing keeps its own consent at the point of use**: health details,
+     telemetry, AI help, and event names shown to the co-parent.
+   - **A fact changes with the rule under it**, in all five languages.
 8. **A record's photo is stored under its family's path, read only by the family's two parents,
    and never reached by a download URL** (L-4, September 2026; MON-23's shape, item 31). Medical,
    a child's portrait, pet, receipt and event photos live at `{prefix}/{owner}/{recordId}/{random}.jpg`

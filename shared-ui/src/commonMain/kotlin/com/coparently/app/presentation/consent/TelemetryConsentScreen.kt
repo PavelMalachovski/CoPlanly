@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -20,6 +21,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.coparently.app.presentation.common.HeroIcon
@@ -30,6 +33,11 @@ import com.coparently.app.resources.Res
 import com.coparently.app.resources.consent_accept
 import com.coparently.app.resources.consent_body
 import com.coparently.app.resources.consent_changeable
+import com.coparently.app.resources.consent_data_control
+import com.coparently.app.resources.consent_data_health
+import com.coparently.app.resources.consent_data_shared
+import com.coparently.app.resources.consent_data_title
+import com.coparently.app.resources.consent_data_where
 import com.coparently.app.resources.consent_decline
 import com.coparently.app.resources.consent_never
 import com.coparently.app.resources.consent_privacy_policy_link
@@ -53,6 +61,13 @@ import org.koin.compose.viewmodel.koinViewModel
  * The answer is changeable afterwards from Settings → App, which is the other half of what makes
  * this a consent — a decision you cannot revisit is not one.
  *
+ * **It opens with what happens to the parent's data** (GDPR Art. 13, December 2026, owner
+ * decision): four facts — what the co-parent sees, that a child's health details wait for their
+ * own consent, where records are kept, and that everything can be exported or deleted — above the
+ * question. They are a notice, not a consent: nothing is ticked, and the core service rests on the
+ * contract (Art. 6(1)(b)), never on a bundled "I agree to everything", which Art. 7(4) would make
+ * invalid. Each fact must stay true of the code; change the string with the rule under it.
+ *
  * @param onAnswered Called once the answer is stored, to leave this screen.
  * @param viewModel Stores the answer.
  */
@@ -71,12 +86,15 @@ fun TelemetryConsentScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.L)
     ) {
         HeroIcon(Icons.Default.Lock)
+        DataNotice()
+        HorizontalDivider()
         Text(
             text = stringResource(Res.string.consent_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             // Centred on every line, as on one: a wrapped title was drawn start-aligned.
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
         )
         Text(
             text = stringResource(Res.string.consent_body),
@@ -124,6 +142,44 @@ fun TelemetryConsentScreen(
         }
     }
 }
+
+/**
+ * What happens to a parent's data, in four sentences (GDPR Art. 13), before the question: what the
+ * co-parent sees, the health details' own consent, where records are kept, and that everything can
+ * be exported or deleted. A heading for TalkBack, then the facts in reading order.
+ */
+@Composable
+private fun DataNotice() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S)
+    ) {
+        Text(
+            text = stringResource(Res.string.consent_data_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { heading() }
+        )
+        for (fact in DATA_FACTS) {
+            Text(
+                text = stringResource(fact),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** The notice's facts, in the order a parent asks them: who sees it, health, where, and leaving. */
+private val DATA_FACTS = listOf(
+    Res.string.consent_data_shared,
+    Res.string.consent_data_health,
+    Res.string.consent_data_where,
+    Res.string.consent_data_control
+)
 
 /**
  * The full account of what is processed, for whoever wants more than three sentences before

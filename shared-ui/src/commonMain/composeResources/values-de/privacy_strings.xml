@@ -7,6 +7,11 @@
   consent screen that leaves a parent guessing what refusing costs them is not one.
 -->
 <resources>
+    <string name="consent_data_title">Was mit Ihren Daten geschieht</string>
+    <string name="consent_data_shared">Was Sie hinzufügen — Termine, Nachrichten, Ausgaben und die Einträge Ihrer Kinder — wird nach dem Verknüpfen mit dem anderen Elternteil geteilt. Private Termine bleiben privat.</string>
+    <string name="consent_data_health">Gesundheitsangaben Ihrer Kinder werden nur mit Ihrer Einwilligung gespeichert, um die die App bittet, wenn Sie sie zum ersten Mal hinzufügen.</string>
+    <string name="consent_data_where">Die Einträge Ihrer Familie werden in der Europäischen Union gespeichert. Wir verkaufen nie Daten und zeigen keine Werbung.</string>
+    <string name="consent_data_control">Sie können Ihre Einträge jederzeit in der App exportieren oder Ihr Konto mit allem, was es enthält, löschen.</string>
     <string name="consent_title">Hilfst du, CoPlanly zu verbessern?</string>
     <string name="consent_body">CoPlanly kann Nutzungsstatistiken und Absturzberichte an Google Firebase senden. Sie enthalten eine zufällige Kennung dieser Installation, nicht deinen Namen oder deine E-Mail-Adresse, und zeigen uns, welche Bildschirme langsam sind und welche Abstürze echt sind – mehr nicht.</string>
     <string name="consent_never">Niemals enthalten: Namen oder Gesundheitsdaten deiner Kinder, deine Nachrichten, Termine, Ausgaben oder Belege. Diese sind nie Teil von Statistiken oder Absturzberichten.</string>
