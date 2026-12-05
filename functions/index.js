@@ -4664,8 +4664,16 @@ function familyBoundAudience(collection, data, members) {
  * Idempotent: a second run finds every audience already inside its family and writes nothing.
  *
  * @param {FirebaseFirestore.Firestore} db Firestore instance.
- * @param {{dryRun: (boolean|undefined)}=} options `dryRun` counts what would change and writes
- *     nothing — the scope of the leak, for the breach assessment, before anything is touched.
+ * **Who was exposed** (breach response, December 2026): with `report: true` the summary also
+ * carries `affectedFamilies`, one entry per family whose child or pet record named somebody outside
+ * the family — `{familyId, childRecords, petRecords, outsiders}`, `outsiders` the uids that were
+ * (or would be) taken out of `sharedWith` or `guests`. It is what an Art. 33 notification and the
+ * Art. 34 messages to the families need, and it is returned to the operator only: the callable
+ * never logs it, and it is never computed without `report`.
+ *
+ * @param {{dryRun: (boolean|undefined), report: (boolean|undefined)}=} options `dryRun` counts
+ *     what would change and writes nothing — the scope of the leak, for the breach assessment,
+ *     before anything is touched; `report` adds `affectedFamilies`.
  * @return {!Promise<{scanned: number, repaired: number, removed: number, readded: number,
  *     guestsDropped: number, dryRun: boolean, perCollection: !Object<string, number>,
  *     skipped: {blankFamily: number, malformedFamily: number, creatorOutsideFamily: number}}>}
@@ -4675,6 +4683,9 @@ function familyBoundAudience(collection, data, members) {
  */
 async function repairChildAndPetAudiencesImpl(db, options) {
   const dryRun = Boolean(options && options.dryRun === true);
+  const report = Boolean(options && options.report === true);
+  /** @type {!Map<string, {childRecords: number, petRecords: number, outsiders: !Set<string>}>} */
+  const exposed = new Map();
   const summary = {
     scanned: 0,
     repaired: 0,
@@ -4733,6 +4744,19 @@ async function repairChildAndPetAudiencesImpl(db, options) {
       const audienceKept = next.length === stored.length && next.every((uid, i) => uid === stored[i]);
       if (audienceKept && guestsDropped === 0) continue;
 
+      if (report && (removed > 0 || guestsDropped > 0)) {
+        if (!exposed.has(data.familyId)) {
+          exposed.set(data.familyId, {childRecords: 0, petRecords: 0, outsiders: new Set()});
+        }
+        const entry = exposed.get(data.familyId);
+        if (collection === 'child_info') entry.childRecords++;
+        else entry.petRecords++;
+        stored.filter((uid) => !next.includes(uid)).forEach((uid) => entry.outsiders.add(uid));
+        if (storedGuests) {
+          Object.keys(storedGuests).filter((uid) => !keptGuests.includes(uid))
+              .forEach((uid) => entry.outsiders.add(uid));
+        }
+      }
       summary.repaired++;
       summary.perCollection[collection]++;
       summary.removed += removed;
@@ -4754,10 +4778,36 @@ async function repairChildAndPetAudiencesImpl(db, options) {
     }
     if (pending > 0) await batch.commit();
   }
+  if (report) {
+    summary.affectedFamilies = Array.from(exposed.keys()).sort().map((familyId) => {
+      const entry = exposed.get(familyId);
+      return {
+        familyId,
+        childRecords: entry.childRecords,
+        petRecords: entry.petRecords,
+        outsiders: Array.from(entry.outsiders).sort(),
+      };
+    });
+  }
   return summary;
 }
 
 exports.repairChildAndPetAudiencesImpl = repairChildAndPetAudiencesImpl;
+
+/**
+ * What [repairChildAndPetAudiences] may log: the summary without `affectedFamilies`, whose family
+ * ids and uids go back to the operator alone.
+ *
+ * @param {!Object} summary What [repairChildAndPetAudiencesImpl] returned.
+ * @return {!Object} The counts.
+ */
+function audienceRepairCounts(summary) {
+  // eslint-disable-next-line no-unused-vars
+  const {affectedFamilies, ...counts} = summary;
+  return counts;
+}
+
+exports.audienceRepairCounts = audienceRepairCounts;
 
 /**
  * Takes another family's parent out of every child's and pet's record — the server half of the
@@ -4767,7 +4817,8 @@ exports.repairChildAndPetAudiencesImpl = repairChildAndPetAudiencesImpl;
  * one pass over two bounded collections. Run it with `{dryRun: true}` first — the counts are the
  * scope of the leak — then without, once `firestore.rules` with the family bound on `child_info` and
  * `pets` is deployed (from then on no client can write the leak again). Idempotent, so a second run
- * is harmless. Logs the counts and nothing else: never a uid, a name or a record id.
+ * is harmless. Logs the counts and nothing else: never a uid, a name or a record id. With
+ * `{report: true}` it also returns, never logs, the affected families for the breach response.
  *
  * @return {!Promise<!Object>} See [repairChildAndPetAudiencesImpl].
  */
@@ -4777,9 +4828,11 @@ exports.repairChildAndPetAudiences = regional.runWith({timeoutSeconds: 540}).htt
         throw new functions.https.HttpsError(
             'permission-denied', 'Operator access only', {reason: 'not-operator'});
       }
-      const summary = await repairChildAndPetAudiencesImpl(
-          admin.firestore(), {dryRun: Boolean(data && data.dryRun === true)});
-      console.log(`repairChildAndPetAudiences: ${JSON.stringify(summary)}`);
+      const summary = await repairChildAndPetAudiencesImpl(admin.firestore(), {
+        dryRun: Boolean(data && data.dryRun === true),
+        report: Boolean(data && data.report === true),
+      });
+      console.log(`repairChildAndPetAudiences: ${JSON.stringify(audienceRepairCounts(summary))}`);
       return summary;
     },
 );

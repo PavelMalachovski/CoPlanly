@@ -722,10 +722,14 @@ included), the reference on the record rewritten, and the personal copy deleted.
 summary's `photos` counts `moved`, `rewritten` and `missing` (a reference whose object was in
 neither place, left as it is).
 
-### repairChildAndPetAudiences (October 2026, once — not run)
+### repairChildAndPetAudiences (October 2026, once — to run now)
 
-**Not run on the live project: owner decision, 20 October 2026** (`docs/legal/DPIA.md` R20). The
-runbook below stays for the day that decision changes.
+**Not run on the live project by the owner's decision of 20 October 2026; reversed on 5 December
+2026** (`docs/legal/DPIA.md` R20): the leak is handled as a breach, and
+`docs/legal/incidents/2026-10-cross-family-leak.md` §4 is the order to follow. Its dry run takes
+**`{"dryRun": true, "report": true}`** there: `report` adds `affectedFamilies` (`{familyId,
+childRecords, petRecords, outsiders}` per family), returned to the operator and never logged, for
+the notices. Save it in the private breach register, never in the repository.
 
 Operator-only on the same `BACKFILL_ADMIN_UIDS` allow-list, with 540 seconds like the other
 one-off passes. It undoes what the cross-family leak already wrote (CLAUDE.md item 38): a parent in

@@ -5086,10 +5086,12 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       record, a guest its `guests` map names, and puts the family's other parent back only while
       the family is live (both profiles name each other) — an unpair's narrowing is never undone.
       It writes `sharedWith`, and `guests` where a grant was given by anyone outside the family
-      (counted as `guestsDropped`), skips a blank family, and logs counts only. **It has not been
-      run on the live project, by the owner's decision of 20 October 2026** (`docs/legal/DPIA.md`
-      R20): what the leak already wrote stays until its own parent saves the record again. Don't
-      run it, or describe it as pending, without a new decision.
+      (counted as `guestsDropped`), skips a blank family, and logs counts only
+      (`audienceRepairCounts`). **It was not run by the owner's decision of 20 October 2026,
+      reversed on 5 December 2026**: the leak is a breach of a child's health data, assessed,
+      notified and repaired by `docs/legal/incidents/2026-10-cross-family-leak.md`. Its
+      `{report: true}` returns the affected families to the operator alone; never put them in the
+      repository, a log or a ticket.
 
 39. **A pairing transition is a change of the co-parent set** (October 2026, tester report #4).
     `PairingRepositoryImpl.onPairingStateObserved` keys its applied marker (`AppliedPairing`) on the

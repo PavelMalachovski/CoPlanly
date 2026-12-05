@@ -372,6 +372,42 @@ describe('repairChildAndPetAudiences', () => {
     assert.strictEqual(summary.readded, 1);
   });
 
+  it('a report names each exposed family and who could read it, and only when asked', async () => {
+    const db = fakeDb(twoFamilies({
+      child_info: {
+        'child-1': child({sharedWith: ['alice', 'carol']}),
+        'child-2': child({id: 'child-2', familyId: WITH_CAROL, sharedWith: ['alice', 'carol']}),
+        'child-3': child({id: 'child-3', sharedWith: ['alice'], guests: {
+          mallory: {grantedBy: 'carol', expiresAtMillis: 1}}}),
+      },
+      pets: {'pet-1': pet({sharedWith: ['alice', 'bob', 'carol']})},
+    }));
+
+    const plain = await index.repairChildAndPetAudiencesImpl(db, {dryRun: true});
+    assert.strictEqual(plain.affectedFamilies, undefined);
+
+    const summary = await index.repairChildAndPetAudiencesImpl(db, {dryRun: true, report: true});
+
+    assert.deepStrictEqual(db._commits, []);
+    assert.deepStrictEqual(summary.affectedFamilies, [{
+      familyId: WITH_BOB, childRecords: 2, petRecords: 1, outsiders: ['carol', 'mallory'],
+    }]);
+  });
+
+  it('what the callable logs carries the counts and never the affected families', async () => {
+    const db = fakeDb(twoFamilies({
+      child_info: {'child-1': child({sharedWith: ['alice', 'carol']})},
+    }));
+    const summary = await index.repairChildAndPetAudiencesImpl(db, {dryRun: true, report: true});
+
+    const line = JSON.stringify(index.audienceRepairCounts(summary));
+
+    assert.ok(!line.includes('affectedFamilies'));
+    assert.ok(!line.includes('carol'));
+    assert.ok(!line.includes(WITH_BOB));
+    assert.strictEqual(JSON.parse(line).repaired, 1);
+  });
+
   it('commits in batches below Firestore\'s 500-write cap', async () => {
     const records = {};
     for (let i = 0; i < 901; i++) {
