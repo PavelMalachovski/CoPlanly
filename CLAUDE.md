@@ -347,6 +347,12 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    dragged — and a short dashed `outline` mark along a month tile's **top** edge (the bottom is the
    school-vacation line); while it is drawn, one line under the grid card's bar says whose calendar it
    is and how long ago their phone wrote it (`CoParentCalendarLine` in `components/CalendarMonthBar.kt`).
+   **The line says one sentence at a time** (`coParentLineSentence`, December 2026 hardening, M2/M3):
+   while their layer cannot be read, "Lana's calendar can't be loaded right now" (the grid draws no
+   busy time and reserves no column, the avatar stays); else, while the view shows days past the
+   layer's `windowTo` (`lastDayShown`: the month grid's last cell, the week's Sunday, the day),
+   "Lana's calendar is not shared after 3 Feb", the event form's own wording, with no busy time
+   drawn past it; else the age. No fill or hatch marks the days past the window (design item 10).
    **Home is variant G1** (Home Requests, November 2026, board HomeG1; spec
    `docs/superpowers/specs/2026-11-22-home-requests-calendar-concepts-design.md`;
    `home/HomeSection.kt` decides the order): the brand row (`BrandHeader`: wordmark, the
@@ -5738,7 +5744,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     everything (titles) or no, and her phone publishes `availability/{familyId}__{ownerUid}`
     (`AvailabilityPublisher`, after every sync, a Google import and, debounced, a save): 60 days of
     intervals from `AvailabilitySources`, encoded by `AvailabilityCodec`, two flat fields the rules
-    bound without a loop. The viewer's phone reads it live (`AvailabilitySource`,
+    bound without a loop. **A layer claims only what it holds**: past the codec's cap (1,000
+    intervals) its `windowTo` is the start of the first interval it dropped
+    (`EncodedAvailability.coveredToMillis`), never the 60-day end, so the viewer reads "not shared
+    after" rather than "free" there; the kept hash counts the cut. The viewer's phone reads it live (`AvailabilitySource`,
     `CoParentCalendarSource`) and draws it (design items 1 and 5, the event form's
     `CoParentConflict`). Eight things not to undo, the anti-goals of the design.
     - **Nothing of this writes `events`** (item 3): the export, the calendar feed, friends,
@@ -5749,28 +5758,42 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       read follows the share**: a layer with titles is unreadable the moment the share says `busy`,
       before the owner's phone rewrites it, and `CalendarShareStore` deletes the layer in the
       narrowing's or closing's own transaction. A layer that cannot be read is `Unavailable`, never
-      the last intervals read.
+      the last intervals read; the avatar stays while it is (access is still granted), and the
+      calendar's line and the event form say the calendar cannot be loaded right now. **Its listener
+      recovers by itself** (`AvailabilitySource`, the CQ-8 shape `ChatMirror` has): a bounded fast
+      retry, then a fresh listener every `RESTART_DELAY_MILLIS` (five minutes) for as long as a
+      screen collects it. Don't make the inner retry unbounded or shorten the restart.
     - **Another family's events are busy, never titled, in either mode**, live or ended, and count
       only when the owner created them or they are important (item 46); this family's shared events, school hours,
       waiting, declined and deleted events never count, and neither does a Google import marked
-      free or declined (`events.availability`, schema 48, on the phone only), and no Google import
-      on any path while `CALENDAR_SHARING_GOOGLE` is off (`isGoogleLeftOut`). A private event's
-      title is shared in titles mode whatever family it was stamped with (`placementFamilyId`).
+      free or declined, and no Google import on any path while `CALENDAR_SHARING_GOOGLE` is off
+      (`isGoogleLeftOut`). **An import is known by its mark, never its event type**, which the parent
+      may edit in the form: `events.availability` (schema 48, on the phone only, never uploaded) is
+      `busy` or `free` on every Google import, written by the import and brought up to date by a
+      re-import, and null on everything else (`AvailabilityCandidate.fromGoogle`; a row imported
+      before the mark falls back to the type `google` until the next import marks it). Nothing but
+      the import may write that column. A private event's title is shared in titles mode whatever
+      family it was stamped with (`placementFamilyId`); **a private event with no creator stamp never
+      counts** (`isOwnPrivate`), for item 16's reason: on a phone older than the account-switch
+      guard such a row may be another account's, and counting it could publish another person's
+      time. Only an old Android build wrote such rows; editing one keeps the null creator.
     - **Titles need a recorded consent** on the owner's profile, `users/{uid}.calendarTitlesConsent
       {version, grantedAt}` (`UserRepository.setCalendarTitlesConsent`, `calendarTitlesConsentShapeValid`),
       checked inside the grant's transaction against `CALENDAR_TITLES_CONSENT_VERSION`, and the grant
       carries `titlesConsentVersion`. **Before bumping that version**, make an existing titles grant
       fall back to busy times: today a new version only asks again before the next "Everything".
     - **No Room copy, ever**: the viewer reads a listener; nothing of the owner's survives the share,
-      a sign-out or a family switch (`CoParentCalendarSource` answers None at once on a switch). The
+      a sign-out or a family switch (`CoParentCalendarSource` answers None at once on a switch). **The viewer's phone forgets a closed share's layer** (M9): once a server read confirms `closed`, `AvailabilitySource.forgetClosedLayer` (which `CoParentCalendarSource` only launches) deletes the cached layer (`CalendarShareStore.purgeLayerCopy`), once per `decidedAt` (marker `availability_purged_<shareId>`); a stale cached `closed` never purges, a failure is logged and not retried, and there is no unpair hook (the listener sees that deletion). The
       owner's phone keeps only a hash of the last layer (`availability_hash_<shareId>`) and never
       reads her own layer, which the rules refuse her.
     - **No nagging and no score.** A "No" or a closing is a state that holds seven days, on the
       server's clock, before the viewer may ask again, and the viewer cannot delete a declined or
       closed share to skip it; a request is an agreement row on Home (`Waiting.calendarShare`, no
       pop-up, no chat card); no count or share of anybody's time is drawn.
-    - **It ends with the family and the account**: `unpairCoParent` deletes both collections for the
-      ended family, `deleteAccountDataImpl` every document naming the uid in `familyParents`. The two
+    - **It ends with the family and the account**: `unpairCoParent` deletes the family's two shares and
+      two layers by id inside its own transaction (`deleteCalendarSharing`, M8), so an unpair never
+      leaves one behind, and `acceptPairingInvitation` deletes any leftover the same way when the pair
+      re-forms; `deleteAccountDataImpl` deletes every document naming the uid in `familyParents`. The two
       pushes, `calendar_share_requested` and `calendar_share_answered` (with `shareMode`), are client
       types in item 15's four places; a narrowing or closing pushes nobody.
     - **Two flags, both off in release**: `BuildConfig.CALENDAR_SHARING` (`-PCOPLANLY_CALENDAR_SHARING`;
@@ -5780,6 +5803,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       off imports are left out entirely and the answer sheet does not mention Google. **Turning the
       Google flag on is its own pull request** that changes the policy's Google paragraph,
       `web/index.html` (Legal item 10) and the ROPA's P11 and P16 together. Device check §3.51.
+      With the first flag off the two pushes are dropped on the phone, never by a server switch
+      (`PushPayload.CALENDAR_SHARING_TYPES`): `PushNotifier` posts nothing (the sync still runs),
+      the notification extension does not word them from its own `CoplanlyCalendarSharing` key
+      (`wordPushFrom`, so iOS shows the neutral alert), and `LaunchLinks.forPush` opens nothing.
 
 ## Legal and GDPR (September 2026) — keep consistent
 

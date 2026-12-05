@@ -165,6 +165,18 @@ class PushNotificationTest {
     }
 
     @Test
+    fun aCalendarSharePush_postsNothing_inABuildWithoutCalendarSharing() {
+        val notifier = PushNotifier(appContext, calendarSharing = false)
+        var synced = 0
+        for (type in PushPayload.CALENDAR_SHARING_TYPES) {
+            assertNull(type, notifier.receive(payload(type), SIGNED_IN) { synced++ })
+        }
+        assertNothingPosted()
+        // The push is still evidence of a change: the sync runs for each.
+        assertEquals(PushPayload.CALENDAR_SHARING_TYPES.size, synced)
+    }
+
+    @Test
     fun aCalendarShareAnswer_saysEachMode_andAnUnknownOnePostsNothing() {
         val answers = listOf(
             "busy" to R.string.push_calendar_share_answered_busy_body,

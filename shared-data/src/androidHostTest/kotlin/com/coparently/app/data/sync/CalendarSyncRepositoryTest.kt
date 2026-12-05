@@ -374,6 +374,52 @@ class CalendarSyncRepositoryTest {
         assertEquals("u1__u2", written.familyId)
     }
 
+    @Test
+    fun `every import is marked as one - busy for an ordinary event and free for a free one`() = runTest {
+        // The mark, not the event type, is how the calendar share knows an import (M5): the
+        // parent may change the type in the form.
+        signedIn()
+        coEvery { googleCalendarApi.listEvents(any(), any(), any(), any(), any()) } returns
+            imported(googleEvent("e1", "Work"), googleEvent("e2", "Lunch").copy(free = true))
+        val inserted = slot<List<EventEntity>>()
+        coEvery { eventDao.insertEvents(capture(inserted)) } returns Unit
+
+        repository().syncFromGoogle().toList()
+
+        val byId = inserted.captured.associateBy { it.id }
+        assertEquals(CalendarSyncRepository.GOOGLE_BUSY, byId.getValue("e1").availability)
+        assertEquals(CalendarSyncRepository.GOOGLE_FREE, byId.getValue("e2").availability)
+    }
+
+    @Test
+    fun `a re-import marks an older import and keeps the type the parent edited`() = runTest {
+        // A row imported before the mark existed holds null, and the parent made it "medical".
+        signedIn()
+        val older = EventEntity(
+            id = "e1",
+            title = "Pickup",
+            startDateTime = KotlinLocalDateTime(2026, 9, 14, 9, 0),
+            eventType = "medical",
+            parentOwner = "dad",
+            createdAt = KotlinLocalDateTime(2026, 9, 1, 9, 0),
+            updatedAt = KotlinLocalDateTime(2026, 9, 1, 9, 0),
+            updatedAtMillis = 1L,
+            createdByFirebaseUid = "u1",
+            isPrivate = true
+        )
+        coEvery { eventDao.getEventById("e1") } returns older
+        coEvery { googleCalendarApi.listEvents(any(), any(), any(), any(), any()) } returns
+            imported(googleEvent("e1", "Pickup"))
+        val inserted = slot<List<EventEntity>>()
+        coEvery { eventDao.insertEvents(capture(inserted)) } returns Unit
+
+        repository().syncFromGoogle().toList()
+
+        val written = inserted.captured.single()
+        assertEquals(CalendarSyncRepository.GOOGLE_BUSY, written.availability)
+        assertEquals("medical", written.eventType)
+    }
+
     /** A timed Google event, fixed in time so two imports of it read the same. */
     private fun googleEvent(id: String, title: String) = GoogleCalendarEvent(
         id = id,

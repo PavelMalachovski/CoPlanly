@@ -535,6 +535,15 @@ class PushWording(private val strings: WordingStrings, private val clock: Reader
         val TYPES: Set<String> = PUSH_TEXT.keys + TYPE_CHAT_MESSAGE
 
         /**
+         * The two calendar-share pushes, which the iPhone's notification extension does not word in
+         * a build whose calendar-sharing flag is off (hardening M7; `wordPushFrom`), so iOS shows the
+         * server's neutral alert. [compose] itself words them always. The mirror of `shared-data`'s
+         * `PushPayload.CALENDAR_SHARING_TYPES`, which this module cannot read; a test there holds the
+         * two equal.
+         */
+        val CALENDAR_SHARING_TYPES: Set<String> = setOf("calendar_share_requested", "calendar_share_answered")
+
+        /**
          * The pushes that open a request, and so may carry its deadline for [compose] to say after
          * their sentence: a day swap offered (one day or a run), a change request, a custody
          * proposal, an expense split proposal. An event waiting to be accepted has no push of its

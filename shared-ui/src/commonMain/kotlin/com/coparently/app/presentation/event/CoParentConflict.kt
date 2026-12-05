@@ -9,6 +9,7 @@ import com.coparently.app.presentation.common.CoParentCalendarState
 import com.coparently.app.presentation.common.CoParentFormCalendar
 import com.coparently.app.presentation.common.InlineBanner
 import com.coparently.app.resources.Res
+import com.coparently.app.resources.coparent_calendar_unavailable
 import com.coparently.app.resources.coparent_conflict_busy
 import com.coparently.app.resources.coparent_conflict_busy_titled
 import com.coparently.app.resources.coparent_conflict_more
@@ -17,9 +18,11 @@ import com.coparently.app.resources.coparent_conflict_not_shared
 import com.coparently.app.resources.parent_label_coparent
 import com.coparently.app.utils.ReaderDateText
 import com.coparently.app.utils.SWAP_DAY_SKELETON
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -48,14 +51,22 @@ sealed interface CoParentConflict {
      */
     data object NotPublishedYet : CoParentConflict
 
+    /**
+     * The share is granted but the co-parent's layer cannot be read right now
+     * ([CoParentCalendarState.Unavailable]): nothing is known about it, which the form says rather
+     * than reading as free.
+     */
+    data object Unavailable : CoParentConflict
+
     /** Nothing overlaps, and the whole event is inside the published window. The form draws nothing. */
     data object Free : CoParentConflict
 }
 
 /**
- * The co-parent's busy time against an event from [start] to [end], or null unless [state] is
- * [CoParentCalendarState.Granted] — a share that is not granted, or whose layer cannot be read, says
- * nothing either way.
+ * The co-parent's busy time against an event from [start] to [end], or null unless the share is
+ * granted — a share that is not granted says nothing either way. A granted share whose layer cannot
+ * be read ([CoParentCalendarState.Unavailable]) is [CoParentConflict.Unavailable], whatever the
+ * event's times.
  *
  * Overlap is half-open: an interval overlaps when it starts before the event ends and ends after the
  * event starts, so one that ends as the event starts, or starts as it ends, is free. An event with no
@@ -68,6 +79,7 @@ sealed interface CoParentConflict {
  * window (a malformed document) claims nothing: null unless something overlaps.
  */
 internal fun conflictFor(start: Instant, end: Instant, state: CoParentCalendarState): CoParentConflict? {
+    if (state is CoParentCalendarState.Unavailable) return CoParentConflict.Unavailable
     val granted = state as? CoParentCalendarState.Granted ?: return null
     val startMillis = start.toEpochMilliseconds()
     val endMillis = end.toEpochMilliseconds()
@@ -113,8 +125,8 @@ internal const val CONFLICT_LISTED_MAX = 3
 /**
  * The event form's warning under the Important card: [CoParentConflictBanner] over
  * [importantEventConflict] for the form's own [start] and [end], in the viewer's zone. Nothing while
- * [calendar] is null (no granted, readable share of the co-parent on screen) or the event is not
- * important. It never touches Save.
+ * [calendar] is null (no granted share of the co-parent on screen) or the event is not important.
+ * It never touches Save.
  *
  * @param calendar The co-parent's calendar as the form reads it
  * @param isImportant Whether the Important switch is on
@@ -143,8 +155,8 @@ internal fun ImportantEventCoParentWarning(
 /**
  * The event form's warning about the co-parent's calendar: an [InlineBanner] in the INFO tone, one
  * line per overlapping interval ("Lana is busy 14:00–16:00", with its title in titles mode), or the
- * line saying where their shared calendar ends, or that it has not been shared yet. Nothing for
- * [CoParentConflict.Free] or null.
+ * line saying where their shared calendar ends, that it has not been shared yet, or that it cannot be
+ * loaded right now. Nothing for [CoParentConflict.Free] or null.
  *
  * @param conflict What [importantEventConflict] answered
  * @param name The co-parent's name; blank words them generically
@@ -170,6 +182,7 @@ internal fun CoParentConflictBanner(
             ReaderDateText.date(lastSharedDay(conflict.windowToMillis, zone), SHARED_UNTIL_SKELETON)
         )
         CoParentConflict.NotPublishedYet -> stringResource(Res.string.coparent_conflict_not_published, shownName)
+        CoParentConflict.Unavailable -> stringResource(Res.string.coparent_calendar_unavailable, shownName)
         CoParentConflict.Free, null -> null
     } ?: return
     InlineBanner(text = text, modifier = modifier, tone = BannerTone.INFO)
@@ -204,11 +217,14 @@ private fun busyMoment(millis: Long, eventDay: LocalDate, zone: TimeZone): Strin
 }
 
 /**
- * The last day the published window covers: its end is exclusive, so a window to midnight ends the
- * day before.
+ * The last day the published window covers whole, in the viewer's [zone]: always the day before the
+ * one [windowToMillis] falls on. Its end is exclusive, so a window to midnight ends the day before;
+ * and a window cut during a day (the 1,000-interval cap, or the owner's midnight read in another
+ * zone) does not cover that day whole, so it is not named as shared and its free hours never read
+ * as free.
  */
 internal fun lastSharedDay(windowToMillis: Long, zone: TimeZone): LocalDate =
-    Instant.fromEpochMilliseconds(windowToMillis - 1).toLocalDateTime(zone).date
+    Instant.fromEpochMilliseconds(windowToMillis).toLocalDateTime(zone).date.minus(1, DateTimeUnit.DAY)
 
-/** "3 Feb": the day the co-parent's shared calendar ends, as the design writes it. */
-private const val SHARED_UNTIL_SKELETON = "dMMM"
+/** "3 Feb": the day the co-parent's shared calendar ends, as the design writes it (the calendar's line too). */
+internal const val SHARED_UNTIL_SKELETON = "dMMM"

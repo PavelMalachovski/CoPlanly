@@ -66,6 +66,7 @@ import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
 import com.coparently.app.presentation.calendar.components.CoParentCalendarLine
+import com.coparently.app.presentation.calendar.components.CoParentLineState
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
 import com.coparently.app.presentation.calendar.components.DaySwapSheet
@@ -191,6 +192,27 @@ internal fun queryRangeFor(
 }
 
 /**
+ * The last day [viewMode] shows for [anchorDate] (the screen's anchor, not the query's): the
+ * month grid's last cell — six rows from the Monday on or before the 1st, kizitonwose's
+ * `OutDateStyle.EndOfGrid` — the week's Sunday, or the day itself. The co-parent's calendar line
+ * reads it to say when the view reaches past their published window.
+ */
+internal fun lastDayShown(viewMode: CalendarViewMode, anchorDate: LocalDate): LocalDate =
+    when (viewMode) {
+        CalendarViewMode.MONTH -> {
+            var firstCell = anchorDate.yearMonth.firstDay
+            while (firstCell.dayOfWeek != DayOfWeek.MONDAY) {
+                firstCell = firstCell.minus(1, DateTimeUnit.DAY)
+            }
+            firstCell.plus(MONTH_GRID_CELLS - 1, DateTimeUnit.DAY)
+        }
+        CalendarViewMode.WEEK, CalendarViewMode.DAY -> queryRangeFor(viewMode, anchorDate).second.date
+    }
+
+/** The cells of a month grid: six weeks. */
+private const val MONTH_GRID_CELLS = 42
+
+/**
  * Main calendar screen showing calendar view with events.
  * Supports Month, Week and Day view modes with parent and event type filters,
  * the parent's country's public holidays and custody indication.
@@ -264,7 +286,9 @@ fun CalendarScreen(
     // column in Day and Week, a mark in Month, a freshness line under the bar. Null draws nothing,
     // and the grid lays out exactly as it does without the feature.
     val coParentLayer by coParentHeader.layer.collectAsState()
-    val coParentBusy = rememberCoParentBusyLayer(coParentLayer, parentNames.coParentLabel())
+    // A layer that cannot be read draws nothing on the grid (no reserved column either); its line
+    // stays and says why.
+    val coParentBusy = rememberCoParentBusyLayer(coParentLayer?.takeIf { it.readable }, parentNames.coParentLabel())
 
     var showDatePicker by remember { mutableStateOf(false) }
     // Whether the Day view on screen was opened by tapping a month cell, which Back undoes.
@@ -951,11 +975,20 @@ fun CalendarScreen(
                             // 2 December 2026), so the bar carries none there.
                             onAddEvent = addEventOnScreenDay.takeUnless { swapHeaderShown || !barCarriesAdd }
                         )
-                        coParentBusy?.let { busy ->
+                        coParentLayer?.let { layer ->
+                            val zone = remember { TimeZone.currentSystemDefault() }
                             CoParentCalendarLine(
-                                name = busy.name,
-                                updatedAtMillis = coParentLayer?.updatedAtMillis,
-                                nowMillis = rememberNowMillis()
+                                name = layer.name.ifBlank { parentNames.coParentLabel() },
+                                state = CoParentLineState(
+                                    updatedAtMillis = layer.updatedAtMillis,
+                                    nowMillis = rememberNowMillis(),
+                                    readable = layer.readable,
+                                    notSharedAfter = notSharedAfter(
+                                        windowToMillis = layer.windowToMillis,
+                                        shownUntil = lastDayShown(viewMode, anchorDate),
+                                        zone = zone
+                                    )
+                                )
                             )
                         }
                         // Calendar content based on view mode

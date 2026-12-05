@@ -303,7 +303,9 @@ class CalendarSyncRepository(
             // already removes a remote copy when an event turns private, so an event imported
             // by an older build leaves Firestore the first time it is edited here.
             isPrivate = true,
-            availability = if (free) GOOGLE_FREE else null
+            // Every import is marked: the mark, never the event type the parent may edit, is how
+            // the calendar share tells a Google import (CLAUDE.md item 53). Null is "not an import".
+            availability = if (free) GOOGLE_FREE else GOOGLE_BUSY
         )
     }
 
@@ -322,8 +324,14 @@ class CalendarSyncRepository(
     }
 
     companion object {
-        /** `EventEntity.availability` of a Google event marked free or declined. */
+        /**
+         * `EventEntity.availability` of a Google event marked free or declined. With [GOOGLE_BUSY]
+         * it marks every import; only an import writes the column, so null means "not from Google".
+         */
         const val GOOGLE_FREE = "free"
+
+        /** `EventEntity.availability` of an ordinary (opaque, not declined) Google event. */
+        const val GOOGLE_BUSY = "busy"
 
         /** Where an imported all-day event's last day closes; `AllDayEvent` reads it as such. */
         private val LAST_MINUTE_OF_DAY: LocalTime = LocalTime(23, 59)

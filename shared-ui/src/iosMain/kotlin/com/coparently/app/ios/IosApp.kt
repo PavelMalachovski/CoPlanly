@@ -366,9 +366,13 @@ object IosApp {
             pendingPush = data
             return
         }
-        val tap = LaunchLinks.forPush(data, graph.get<SignedInUser>().getCurrentUid())
+        val tap = LaunchLinks.forPush(
+            data,
+            graph.get<SignedInUser>().getCurrentUid(),
+            calendarSharing = graph.get<AppBuildValues>().calendarSharing,
+        )
         if (tap == null) {
-            logger.i(TAG, "A tapped push for an account not signed in here opens nothing")
+            logger.i(TAG, "A tapped push for an account not signed in here, or for a feature off here, opens nothing")
             return
         }
         val families = graph.get<SelectedFamilySource>()

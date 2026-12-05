@@ -14,6 +14,7 @@ import com.coparently.app.data.platform.StoredText
 import com.coparently.app.data.remote.firebase.DocumentPath
 import com.coparently.app.data.remote.firebase.FirestoreClient
 import com.coparently.app.data.remote.firebase.FirestoreTimestamp
+import com.coparently.app.data.remote.firebase.ReadSource
 import com.coparently.app.data.remote.firebase.StoredDocument
 import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.domain.availability.ShareMode
@@ -23,16 +24,23 @@ import com.coparently.app.domain.model.PartnerSummary
 import com.coparently.app.domain.model.User
 import com.coparently.app.domain.repository.PairingRepository
 import com.coparently.app.domain.repository.UserRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -42,6 +50,11 @@ import kotlin.test.assertTrue
  * [CoParentCalendarSource] over the real [AvailabilitySource] and [FamilyViewSource], a Firestore
  * whose documents a test sets, and a real sealed preference store: Bob views Alice's calendar in
  * their family, and has a second family with Carol.
+ *
+ * Every source runs on the test's `backgroundScope` ([CoParentCalendarSource.scope]), so the
+ * listeners' backoff and the purge run on virtual time and end with the test; no case waits on the
+ * wall clock. When the purge happens once per decision, and what stops it, is
+ * `AvailabilitySourceTest`'s, where `forgetClosedLayer` lives; here only that a closed share reaches it.
  */
 class CoParentCalendarSourceTest {
 
@@ -49,16 +62,31 @@ class CoParentCalendarSourceTest {
     private val users = MutableStateFlow(listOf(bob(partnerId = ALICE)))
     private val pairing = MutableStateFlow<PairingState>(PairingState.Paired(partner(ALICE)))
 
-    private val documents = mutableMapOf<DocumentPath, MutableStateFlow<Map<String, Any?>?>>()
-    private val refused = mutableSetOf<DocumentPath>()
+    // Concurrent collections: safe whichever coroutine touches them.
+    private val documents = ConcurrentHashMap<DocumentPath, MutableStateFlow<Map<String, Any?>?>>()
+    private val refused: MutableSet<DocumentPath> = ConcurrentHashMap.newKeySet()
+
+    /** How many more times each path's listener fails before it reads. */
+    private val failuresLeft = ConcurrentHashMap<DocumentPath, Int>()
+
+    /** What a read from the server answers for each path (the listener's documents may be the cache's). */
+    private val serverDocuments = ConcurrentHashMap<DocumentPath, Map<String, Any?>>()
+    private val deleted = CopyOnWriteArrayList<DocumentPath>()
     private val firestore = mockk<FirestoreClient> {
         every { observe(any<DocumentPath>()) } answers { listen(firstArg()) }
+        coEvery { get(any<DocumentPath>(), ReadSource.SERVER) } answers {
+            val path = firstArg<DocumentPath>()
+            StoredDocument(path.id, serverDocuments[path])
+        }
+        coEvery { delete(any<DocumentPath>()) } answers { deleted += firstArg<DocumentPath>() }
     }
     private val prefs = SealedSecurePreferences(MemoryStore())
 
-    private fun source(sharing: Boolean = true) = CoParentCalendarSource(
+    private fun store() = CalendarShareStore(firestore, mockk(), mockk())
+
+    private fun TestScope.source(sharing: Boolean = true) = CoParentCalendarSource(
         flags = AvailabilityFlags(sharing = sharing, google = false),
-        availability = AvailabilitySource(firestore, CalendarShareStore(firestore, mockk(), mockk())),
+        availability = AvailabilitySource(firestore, store()),
         familyView = testFamilyViewSource(signedInUid = BOB, row = row),
         userRepository = mockk<UserRepository> {
             every { observeCurrentUserId() } returns flowOf(BOB)
@@ -68,7 +96,7 @@ class CoParentCalendarSourceTest {
             every { observePairingState() } returns pairing
         },
         prefs = prefs
-    )
+    ).also { it.scope = backgroundScope }
 
     @Test
     fun noneWithoutACoParent() = runTest {
@@ -136,6 +164,24 @@ class CoParentCalendarSourceTest {
             assertEquals(ALICE, unavailable.share.ownerUid)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun aLayerThatReadsAgainIsGrantedAgainWithoutTheShareChanging() = runTest {
+        document(ALICES_SHARE).value = share(ALICE_FAMILY, ALICE, status = "granted", mode = "busy")
+        document(ALICES_LAYER).value = layer(ALICE_FAMILY, ALICE)
+        failuresLeft[ALICES_LAYER] = 1
+
+        // The listener reconnects after a one-second backoff, on virtual time.
+        source().observe().test {
+            awaitState<CoParentCalendarState.Unavailable>()
+            val granted = awaitItem()
+            assertIs<CoParentCalendarState.Granted>(granted)
+            assertEquals(listOf(BusyInterval(START, END, null)), granted.intervals)
+            cancelAndIgnoreRemainingEvents()
+        }
+        // One share listener throughout: the layer came back by itself.
+        verify(exactly = 1) { firestore.observe(ALICES_SHARE) }
     }
 
     @Test
@@ -253,6 +299,36 @@ class CoParentCalendarSourceTest {
         }
     }
 
+    @Test
+    fun aClosedShareConfirmedByTheServerHasItsLayerCopyForgotten() = runTest {
+        val shareDoc = document(ALICES_SHARE)
+        shareDoc.value = share(ALICE_FAMILY, ALICE, status = "closed", mode = null) + ("decidedAt" to 5_000L)
+        serverDocuments[ALICES_SHARE] = shareDoc.value!!
+
+        source().observe().test {
+            awaitState<CoParentCalendarState.Refused>()
+            // The purge was launched on the source's scope, the test's: run it to its end.
+            runCurrent()
+            coVerify(exactly = 1) { firestore.get(ALICES_SHARE, ReadSource.SERVER) }
+            assertEquals(listOf(ALICES_LAYER), deleted.toList())
+            assertEquals("5000", prefs.getString("availability_purged_alice__bob__alice"))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aDeclinedShareIsNotPurged() = runTest {
+        document(ALICES_SHARE).value = share(ALICE_FAMILY, ALICE, status = "declined", mode = null)
+
+        source().observe().test {
+            awaitState<CoParentCalendarState.Refused>()
+            runCurrent()
+            coVerify(exactly = 0) { firestore.get(any<DocumentPath>(), ReadSource.SERVER) }
+            assertTrue(deleted.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** Skips the None every family starts from, up to the first [T]. */
     private suspend inline fun <reified T> ReceiveTurbine<CoParentCalendarState>.awaitState(): T {
         while (true) {
@@ -268,7 +344,14 @@ class CoParentCalendarSourceTest {
         if (path in refused) {
             flow { throw IllegalStateException("PERMISSION_DENIED") }
         } else {
-            document(path).map { StoredDocument(path.id, it) }
+            flow {
+                val left = failuresLeft[path] ?: 0
+                if (left > 0) {
+                    failuresLeft[path] = left - 1
+                    throw IllegalStateException("UNAVAILABLE")
+                }
+                emitAll(document(path).map { StoredDocument(path.id, it) })
+            }
         }
 
     private fun share(family: String, owner: String, status: String, mode: String?): Map<String, Any?> = buildMap {
@@ -308,7 +391,7 @@ class CoParentCalendarSourceTest {
         PartnerSummary(id = uid, name = uid, email = "$uid@example.test", pairedSinceMillis = 1L)
 
     private class MemoryStore : SealedTextStore {
-        private var text: String? = null
+        @Volatile private var text: String? = null
         override fun read(): StoredText = text?.let { StoredText.Present(it) } ?: StoredText.Absent
         override fun write(text: String) {
             this.text = text

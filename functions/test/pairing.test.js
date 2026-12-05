@@ -103,12 +103,17 @@ function fakeDb(seed) {
       const result = await fn({
         get: (ref) => ref.get(),
         update: (ref, update) => staged.push({ref, update}),
+        delete: (ref) => staged.push({ref, remove: true}),
         // `set` replaces where `update` merges, which is the difference that matters for the
         // family document: it is written whole, once, at pairing.
         set: (ref, value) => staged.push({ref, value}),
       });
-      staged.forEach(({ref, update, value}) => {
+      staged.forEach(({ref, update, value, remove}) => {
         docs[ref.collection] = docs[ref.collection] || {};
+        if (remove) {
+          delete docs[ref.collection][ref.id];
+          return;
+        }
         docs[ref.collection][ref.id] = value !== undefined ?
           value :
           merge(docs[ref.collection][ref.id], update);
@@ -192,6 +197,38 @@ describe('acceptPairingInvitation', () => {
     assert.deepStrictEqual(result, {partnerId: 'alice', role: 'dad'});
     assert.strictEqual(db._docs.users.alice.role, 'mom');
     assert.strictEqual(db._docs.users.bob.role, 'dad');
+  });
+
+  it('leaves no calendar share or layer of the pair behind a re-pair (M8)', async () => {
+    // A stale `granted` share planted at the pair's deterministic ids (an earlier unpair whose
+    // cleanup failed) must not revive when the same two people link again.
+    const key = 'alice__bob';
+    const db = fakeDb({
+      invitations: {
+        inv1: {id: 'inv1', status: 'pending', fromUserId: 'alice', toEmail: 'bob@example.com'},
+      },
+      users: {
+        alice: {id: 'alice', name: 'Alice', role: 'mom'},
+        bob: {id: 'bob', name: 'Bob'},
+      },
+      calendar_shares: {
+        [`${key}__alice`]: {familyId: key, ownerUid: 'alice', status: 'granted'},
+        [`${key}__bob`]: {familyId: key, ownerUid: 'bob', status: 'granted'},
+        'alice__carol__alice': {familyId: 'alice__carol', ownerUid: 'alice'},
+      },
+      availability: {
+        [`${key}__alice`]: {familyId: key, ownerUid: 'alice'},
+        [`${key}__bob`]: {familyId: key, ownerUid: 'bob'},
+        'alice__carol__alice': {familyId: 'alice__carol', ownerUid: 'alice'},
+      },
+    });
+
+    await myFunctions.acceptPairingInvitationImpl(
+        db, 'bob', 'bob@example.com', {code: null, invitationId: 'inv1'});
+
+    assert.ok(db._docs.families[key], 'the family was formed');
+    assert.deepStrictEqual(Object.keys(db._docs.calendar_shares), ['alice__carol__alice']);
+    assert.deepStrictEqual(Object.keys(db._docs.availability), ['alice__carol__alice']);
   });
 
   it('names the new family on the push it queues for the inviter (M-8)', async () => {

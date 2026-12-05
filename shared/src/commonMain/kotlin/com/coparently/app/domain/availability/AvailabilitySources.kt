@@ -5,6 +5,8 @@ package com.coparently.app.domain.availability
  *
  * @property visible False for an event waiting for an answer or declined.
  * @property googleFree True for a Google import the owner marked as free time.
+ * @property fromGoogle True for a Google import: the phone-only `events.availability` mark the
+ *   import writes (`busy` or `free`), never the event type, which the parent may edit in the form.
  * @property deleted True for a tombstone.
  */
 data class AvailabilityCandidate(
@@ -18,6 +20,7 @@ data class AvailabilityCandidate(
     val isImportant: Boolean,
     val visible: Boolean,
     val googleFree: Boolean,
+    val fromGoogle: Boolean,
     val deleted: Boolean
 )
 
@@ -41,13 +44,14 @@ data class AvailabilityScope(
 /** Decides which of the owner's events make them busy for a viewer (design, "O's phone"). */
 object AvailabilitySources {
     private const val SCHOOL = "school"
-    private const val GOOGLE = "google"
 
     /**
      * The busy intervals the viewer of [AvailabilityScope.shareFamilyId] may be shown, sorted and
      * clipped to the scope's window.
      *
-     * Kept: the owner's own private events with their titles, and shared events of the owner's
+     * Kept: the owner's own private events with their titles (only those stamped with her uid: a
+     * legacy private row with no creator stamp never counts, CLAUDE.md item 16, since on a phone
+     * older than the account-switch guard it may be another account's), and shared events of the owner's
      * other families, which the owner created or which are important, untitled. A Google import
      * counts on either path only when [AvailabilityScope.includeGoogle] is on and it is not marked
      * free. This family's shared events are already on the viewer's calendar and are dropped, as
@@ -68,9 +72,10 @@ object AvailabilitySources {
     /**
      * A Google import while [AvailabilityScope.includeGoogle] is off: left out on every path, the
      * owner's private events and another family's shared ones alike, so no path can forget the flag.
+     * Known by [AvailabilityCandidate.fromGoogle], so an import whose type the parent edited stays out.
      */
     private fun AvailabilityCandidate.isGoogleLeftOut(scope: AvailabilityScope): Boolean =
-        eventType == GOOGLE && !scope.includeGoogle
+        fromGoogle && !scope.includeGoogle
 
     /** A tombstone, or an event waiting for an answer or declined. */
     private val AvailabilityCandidate.isGone: Boolean get() = deleted || !visible

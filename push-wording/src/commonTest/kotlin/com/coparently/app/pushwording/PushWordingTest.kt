@@ -234,6 +234,15 @@ class PushWordingTest {
     }
 
     @Test
+    fun theCalendarSharingTypesAreTheTwoCalendarSharePushesItWords() {
+        assertEquals(
+            setOf("calendar_share_requested", "calendar_share_answered"),
+            PushWording.CALENDAR_SHARING_TYPES
+        )
+        assertTrue(PushWording.CALENDAR_SHARING_TYPES.all { it in PushWording.TYPES })
+    }
+
+    @Test
     fun aCalendarShareAnswerWithAModeItDoesNotKnowWordsNothing() {
         for (mode in listOf(null, "", "everything", "BUSY", " busy")) {
             val data = buildMap {

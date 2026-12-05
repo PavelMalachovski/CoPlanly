@@ -92,7 +92,8 @@ data class Event(
      */
     val familyId: String? = null,
     /**
-     * `"free"` for a Google Calendar event the parent marked free or declined, else null. Set by
+     * The Google import's mark: `"free"` for a Google Calendar event the parent marked free or
+     * declined, `"busy"` for any other import, null for an event not imported from Google. Set by
      * the Google import, kept on this phone and never uploaded (`EventDocument` neither writes
      * nor reads it), so a co-parent's downloaded event always holds null.
      */

@@ -164,6 +164,24 @@ class CalendarShareStoreTest {
         assertEquals(1, firestore.lastSet(BOBS_SHARE)["titlesConsentVersion"])
     }
 
+    // ---- the viewer forgets a closed share's layer ----------------------------------------
+
+    @Test
+    fun purgeLayerCopyDeletesTheLayerPathAlone() = runTest {
+        firestore.put(BOBS_LAYER, mapOf("mode" to "titles"))
+
+        assertTrue(store.purgeLayerCopy(FAMILY, BOB).isSuccess)
+
+        assertEquals(listOf(Operation.Delete(BOBS_LAYER)), firestore.writes)
+    }
+
+    @Test
+    fun aRefusedPurgeIsAFailureNotAThrow() = runTest {
+        firestore.failNext(IllegalStateException("PERMISSION_DENIED"))
+
+        assertTrue(store.purgeLayerCopy(FAMILY, BOB).isFailure)
+    }
+
     // ---- the owner narrows and closes -----------------------------------------------------
 
     @Test
