@@ -5738,7 +5738,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     everything (titles) or no, and her phone publishes `availability/{familyId}__{ownerUid}`
     (`AvailabilityPublisher`, after every sync, a Google import and, debounced, a save): 60 days of
     intervals from `AvailabilitySources`, encoded by `AvailabilityCodec`, two flat fields the rules
-    bound without a loop. The viewer's phone reads it live (`AvailabilitySource`,
+    bound without a loop. **A layer claims only what it holds**: past the codec's cap (1,000
+    intervals) its `windowTo` is the start of the first interval it dropped
+    (`EncodedAvailability.coveredToMillis`), never the 60-day end, so the viewer reads "not shared
+    after" rather than "free" there; the kept hash counts the cut. The viewer's phone reads it live (`AvailabilitySource`,
     `CoParentCalendarSource`) and draws it (design items 1 and 5, the event form's
     `CoParentConflict`). Eight things not to undo, the anti-goals of the design.
     - **Nothing of this writes `events`** (item 3): the export, the calendar feed, friends,
@@ -5753,9 +5756,17 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
     - **Another family's events are busy, never titled, in either mode**, live or ended, and count
       only when the owner created them or they are important (item 46); this family's shared events, school hours,
       waiting, declined and deleted events never count, and neither does a Google import marked
-      free or declined (`events.availability`, schema 48, on the phone only), and no Google import
-      on any path while `CALENDAR_SHARING_GOOGLE` is off (`isGoogleLeftOut`). A private event's
-      title is shared in titles mode whatever family it was stamped with (`placementFamilyId`).
+      free or declined, and no Google import on any path while `CALENDAR_SHARING_GOOGLE` is off
+      (`isGoogleLeftOut`). **An import is known by its mark, never its event type**, which the parent
+      may edit in the form: `events.availability` (schema 48, on the phone only, never uploaded) is
+      `busy` or `free` on every Google import, written by the import and brought up to date by a
+      re-import, and null on everything else (`AvailabilityCandidate.fromGoogle`; a row imported
+      before the mark falls back to the type `google` until the next import marks it). Nothing but
+      the import may write that column. A private event's title is shared in titles mode whatever
+      family it was stamped with (`placementFamilyId`); **a private event with no creator stamp never
+      counts** (`isOwnPrivate`), for item 16's reason: on a phone older than the account-switch
+      guard such a row may be another account's, and counting it could publish another person's
+      time. Only an old Android build wrote such rows; editing one keeps the null creator.
     - **Titles need a recorded consent** on the owner's profile, `users/{uid}.calendarTitlesConsent
       {version, grantedAt}` (`UserRepository.setCalendarTitlesConsent`, `calendarTitlesConsentShapeValid`),
       checked inside the grant's transaction against `CALENDAR_TITLES_CONSENT_VERSION`, and the grant

@@ -12,6 +12,10 @@ import com.coparently.app.data.remote.firebase.ServerValue
 import com.coparently.app.data.remote.firebase.SignedInAccount
 import com.coparently.app.data.remote.firebase.SignedInUser
 import com.coparently.app.domain.ai.AiConsent
+import com.coparently.app.domain.availability.CalendarShare
+import com.coparently.app.domain.availability.EncodedAvailability
+import com.coparently.app.domain.availability.ShareMode
+import com.coparently.app.domain.availability.ShareStatus
 import com.coparently.app.domain.consent.HealthConsent
 import com.coparently.app.domain.model.Event
 import com.coparently.app.domain.model.User
@@ -26,12 +30,14 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -216,6 +222,94 @@ class AvailabilityPublisherTest {
         flags = AvailabilityFlags(sharing = true, google = true)
         publisher().publishAll()
         assertEquals(listOf(millis(2026, 3, 21, 14), millis(2026, 3, 21, 15)), layers.last().data["busy"])
+    }
+
+    @Test
+    fun anImportWhoseTypeWasEditedIsStillLeftOutWithTheGoogleFlagOff() = runTest {
+        // The parent changed an imported event's type in the form; its mark says it came from
+        // Google, so the flag still gates it, and a free one stays free with the flag on.
+        firestore.put(SHARE, share(mode = "titles"))
+        val edited = private("Work meeting", LocalDateTime(2026, 3, 21, 14, 0))
+            .copy(eventType = "medical", availability = "busy")
+        val freeEdited = private("Lunch", LocalDateTime(2026, 3, 21, 12, 0))
+            .copy(eventType = "medical", availability = "free")
+        events.all = listOf(edited, freeEdited)
+
+        flags = AvailabilityFlags(sharing = true, google = false)
+        publisher().publishAll()
+        assertEquals(emptyList<Long>(), layers.single().data["busy"])
+
+        flags = AvailabilityFlags(sharing = true, google = true)
+        publisher().publishAll()
+        assertEquals(listOf(millis(2026, 3, 21, 14), millis(2026, 3, 21, 15)), layers.last().data["busy"])
+        assertEquals(listOf("Work meeting"), layers.last().data["titles"])
+    }
+
+    @Test
+    fun aCandidateIsAGoogleImportByItsMarkOrAnOldRowsType() {
+        val event = private("Gym", LocalDateTime(2026, 3, 21, 18, 0))
+        fun fromGoogle(e: Event) = AvailabilityPublisher.candidateOf(e, PRAGUE).fromGoogle
+
+        assertTrue(fromGoogle(event.copy(eventType = "medical", availability = "busy")))
+        assertTrue(fromGoogle(event.copy(eventType = "medical", availability = "free")))
+        // A row imported before the mark existed still carries the import's type.
+        assertTrue(fromGoogle(event.copy(eventType = "google", availability = null)))
+        assertFalse(fromGoogle(event))
+    }
+
+    @Test
+    fun aLayerOverTheCapClaimsOnlyWhatItKept() = runTest {
+        // 1,001 half-hour events an hour apart, in titles mode (nothing merges): the 1,001st is
+        // dropped, and the layer says it covers time only up to where it starts.
+        firestore.put(SHARE, share(mode = "titles"))
+        val first = LocalDateTime(2026, 3, 20, 10, 0).toInstant(PRAGUE)
+        events.all = List(1_001) { n ->
+            val start = (first + n.hours).toLocalDateTime(PRAGUE)
+            val end = (first + n.hours + 30.minutes).toLocalDateTime(PRAGUE)
+            private("Busy $n", start, end)
+        }
+
+        publisher().publishAll()
+
+        val written = layers.single().data
+        assertEquals(2_000, (written["busy"] as List<*>).size)
+        assertEquals((first + 1_000.hours).toEpochMilliseconds(), written["windowTo"])
+    }
+
+    @Test
+    fun aLayerUnderTheCapKeepsTheSixtyDayEnd() = runTest {
+        firestore.put(SHARE, share())
+        events.all = listOf(dentist())
+
+        publisher().publishAll()
+
+        assertEquals(
+            LocalDate(2026, 5, 19).atStartOfDayIn(PRAGUE).toEpochMilliseconds(),
+            layers.single().data["windowTo"]
+        )
+    }
+
+    @Test
+    fun theHashCountsWhereTheLayerEnds() {
+        // The same kept intervals with a different cut must be written again at once, not a day on.
+        val share = CalendarShare(
+            familyId = FAMILY,
+            ownerUid = OWNER,
+            viewerUid = VIEWER,
+            status = ShareStatus.GRANTED,
+            mode = ShareMode.BUSY,
+            titlesConsentVersion = null,
+            requestedAtMillis = null,
+            decidedAtMillis = null
+        )
+        val cut = EncodedAvailability(listOf(1L, 2L), null, coveredToMillis = 10L)
+        val windowTo = 100L
+        val moved = cut.copy(coveredToMillis = 20L)
+        assertFalse(LayerHash.of(share, cut, windowTo) == LayerHash.of(share, moved, windowTo))
+        // An uncut layer hashes alike whatever day's window it is for, so midnight alone writes nothing.
+        val whole = cut.copy(coveredToMillis = windowTo)
+        val tomorrow = whole.copy(coveredToMillis = 200L)
+        assertEquals(LayerHash.of(share, whole, windowTo), LayerHash.of(share, tomorrow, 200L))
     }
 
     @Test

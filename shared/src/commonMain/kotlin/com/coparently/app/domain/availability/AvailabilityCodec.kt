@@ -12,8 +12,12 @@ data class BusyInterval(val startMillis: Long, val endMillis: Long, val title: S
 /**
  * The stored form of a layer: [busy] holds start and end pairs, [titles] one title per pair or
  * null in busy mode.
+ *
+ * @property coveredToMillis Where the layer's coverage really ends, epoch millis, exclusive: the
+ *   window's end when nothing was dropped, else the start of the first interval the cap dropped.
+ *   The publisher writes it as `windowTo`, so a cut layer never claims time it no longer holds.
  */
-data class EncodedAvailability(val busy: List<Long>, val titles: List<String>?)
+data class EncodedAvailability(val busy: List<Long>, val titles: List<String>?, val coveredToMillis: Long)
 
 /**
  * The one definition of how an availability layer is written and read (design, "O's phone: what
@@ -30,21 +34,21 @@ object AvailabilityCodec {
      * Writes [intervals]. They are sorted first. [ShareMode.BUSY] merges overlapping or touching
      * intervals and drops every title; [ShareMode.TITLES] keeps one per entry, a null title as
      * `""`, cut at [MAX_TITLE]. At most `MAX_NUMBERS / 2` intervals are kept, the earliest.
+     *
+     * [windowTo] is the end of the window the intervals were selected for. When intervals are
+     * dropped, [EncodedAvailability.coveredToMillis] is the start of the first dropped one (of the
+     * merged list in busy mode, the sorted list in titles mode): every dropped interval starts at or
+     * after it, so everything before it is complete. Otherwise it is [windowTo].
      */
-    fun encode(mode: ShareMode, intervals: List<BusyInterval>): EncodedAvailability {
+    fun encode(mode: ShareMode, intervals: List<BusyInterval>, windowTo: Long): EncodedAvailability {
         val sorted = intervals.sortedWith(compareBy({ it.startMillis }, { it.endMillis }))
         val max = MAX_NUMBERS / 2
-        return when (mode) {
-            ShareMode.BUSY -> {
-                val busy = mergeBusy(sorted).take(max).flatMap { listOf(it.startMillis, it.endMillis) }
-                EncodedAvailability(busy, null)
-            }
-            ShareMode.TITLES -> {
-                val kept = sorted.take(max)
-                val busy = kept.flatMap { listOf(it.startMillis, it.endMillis) }
-                EncodedAvailability(busy, kept.map { (it.title ?: "").take(MAX_TITLE) })
-            }
-        }
+        val listed = if (mode == ShareMode.BUSY) mergeBusy(sorted) else sorted
+        val kept = listed.take(max)
+        val coveredTo = listed.getOrNull(max)?.startMillis ?: windowTo
+        val busy = kept.flatMap { listOf(it.startMillis, it.endMillis) }
+        val titles = if (mode == ShareMode.TITLES) kept.map { (it.title ?: "").take(MAX_TITLE) } else null
+        return EncodedAvailability(busy, titles, coveredTo)
     }
 
     private fun mergeBusy(sorted: List<BusyInterval>): List<BusyInterval> {
