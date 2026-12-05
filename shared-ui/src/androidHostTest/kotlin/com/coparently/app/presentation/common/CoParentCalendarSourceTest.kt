@@ -14,6 +14,7 @@ import com.coparently.app.data.platform.StoredText
 import com.coparently.app.data.remote.firebase.DocumentPath
 import com.coparently.app.data.remote.firebase.FirestoreClient
 import com.coparently.app.data.remote.firebase.FirestoreTimestamp
+import com.coparently.app.data.remote.firebase.ReadSource
 import com.coparently.app.data.remote.firebase.StoredDocument
 import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.domain.availability.ShareMode
@@ -23,9 +24,13 @@ import com.coparently.app.domain.model.PartnerSummary
 import com.coparently.app.domain.model.User
 import com.coparently.app.domain.repository.PairingRepository
 import com.coparently.app.domain.repository.UserRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +38,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,14 +63,30 @@ class CoParentCalendarSourceTest {
 
     /** How many more times each path's listener fails before it reads. */
     private val failuresLeft = mutableMapOf<DocumentPath, Int>()
+
+    /** What a read from the server answers for each path (the listener's documents may be the cache's). */
+    private val serverDocuments = mutableMapOf<DocumentPath, Map<String, Any?>?>()
+    private val deleted = mutableListOf<DocumentPath>()
+    private var deleteFailure: Throwable? = null
     private val firestore = mockk<FirestoreClient> {
         every { observe(any<DocumentPath>()) } answers { listen(firstArg()) }
+        coEvery { get(any<DocumentPath>(), ReadSource.SERVER) } answers {
+            val path = firstArg<DocumentPath>()
+            StoredDocument(path.id, serverDocuments[path])
+        }
+        coEvery { delete(any<DocumentPath>()) } answers {
+            deleted += firstArg<DocumentPath>()
+            deleteFailure?.let { throw it }
+        }
     }
     private val prefs = SealedSecurePreferences(MemoryStore())
 
+    private fun store() = CalendarShareStore(firestore, mockk(), mockk())
+
     private fun source(sharing: Boolean = true) = CoParentCalendarSource(
         flags = AvailabilityFlags(sharing = sharing, google = false),
-        availability = AvailabilitySource(firestore, CalendarShareStore(firestore, mockk(), mockk())),
+        availability = AvailabilitySource(firestore, store()),
+        store = store(),
         familyView = testFamilyViewSource(signedInUid = BOB, row = row),
         userRepository = mockk<UserRepository> {
             every { observeCurrentUserId() } returns flowOf(BOB)
@@ -273,6 +296,103 @@ class CoParentCalendarSourceTest {
             shareDoc.value = null
             assertEquals(CoParentCalendarState.None, awaitItem())
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClosedShareConfirmedByTheServerPurgesTheLayerCopyOncePerDecision() = runTest {
+        val shareDoc = document(ALICES_SHARE)
+        shareDoc.value = share(ALICE_FAMILY, ALICE, status = "closed", mode = null) + ("decidedAt" to 5_000L)
+        serverDocuments[ALICES_SHARE] = shareDoc.value
+
+        source().observe().test {
+            assertIs<CoParentCalendarState.Refused>(awaitState<CoParentCalendarState.Refused>())
+            awaitCalls(reads = 1)
+            assertEquals(listOf(ALICES_LAYER), deleted)
+
+            // The same decision seen again, the share document differing in a field that is not the decision.
+            shareDoc.value = shareDoc.value!! + ("requestedAt" to 1_000L)
+            serverDocuments[ALICES_SHARE] = shareDoc.value
+            assertIs<CoParentCalendarState.Refused>(awaitItem())
+            awaitCalls(reads = 2)
+            assertEquals(listOf(ALICES_LAYER), deleted)
+
+            // A later closing is another decision.
+            shareDoc.value = shareDoc.value!! + ("decidedAt" to 9_000L)
+            serverDocuments[ALICES_SHARE] = shareDoc.value
+            assertIs<CoParentCalendarState.Refused>(awaitItem())
+            awaitCalls(reads = 3)
+            assertEquals(listOf(ALICES_LAYER, ALICES_LAYER), deleted)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClosedShareTheServerDoesNotConfirmPurgesNothing() = runTest {
+        // The cache says closed; the server holds the share granted again.
+        document(ALICES_SHARE).value = share(ALICE_FAMILY, ALICE, status = "closed", mode = null)
+        serverDocuments[ALICES_SHARE] = share(ALICE_FAMILY, ALICE, status = "granted", mode = "busy")
+
+        source().observe().test {
+            awaitState<CoParentCalendarState.Refused>()
+            awaitCalls(reads = 1)
+            assertTrue(deleted.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aDeclinedShareIsNotPurged() = runTest {
+        document(ALICES_SHARE).value = share(ALICE_FAMILY, ALICE, status = "declined", mode = null)
+
+        source().observe().test {
+            awaitState<CoParentCalendarState.Refused>()
+            cancelAndIgnoreRemainingEvents()
+        }
+        coVerify(exactly = 0) { firestore.get(any<DocumentPath>(), ReadSource.SERVER) }
+        assertTrue(deleted.isEmpty())
+    }
+
+    @Test
+    fun aFailedPurgeIsSwallowedAndNotMarked() = runTest {
+        val shareDoc = document(ALICES_SHARE)
+        shareDoc.value = share(ALICE_FAMILY, ALICE, status = "closed", mode = null) + ("decidedAt" to 5_000L)
+        serverDocuments[ALICES_SHARE] = shareDoc.value
+        deleteFailure = IllegalStateException("PERMISSION_DENIED")
+
+        source().observe().test {
+            assertIs<CoParentCalendarState.Refused>(awaitState<CoParentCalendarState.Refused>())
+            awaitCalls(reads = 1)
+            assertEquals(1, deleted.size)
+            assertEquals(null, prefs.getString("availability_purged_alice__bob__alice"))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anUnreachableServerPurgesNothing() = runTest {
+        document(ALICES_SHARE).value = share(ALICE_FAMILY, ALICE, status = "closed", mode = null)
+        coEvery { firestore.get(any<DocumentPath>(), ReadSource.SERVER) } throws IllegalStateException("UNAVAILABLE")
+
+        source().observe().test {
+            assertIs<CoParentCalendarState.Refused>(awaitState<CoParentCalendarState.Refused>())
+            awaitCalls(reads = 1)
+            assertTrue(deleted.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Waits (on real time: the purge runs on the source's own dispatcher) for [reads] server reads and their purge. */
+    private suspend fun awaitCalls(reads: Int) {
+        withContext(Dispatchers.Default) {
+            withTimeout(5.seconds) {
+                while (true) {
+                    val done = runCatching { coVerify(atLeast = reads) { firestore.get(any<DocumentPath>(), ReadSource.SERVER) } }
+                    if (done.isSuccess) break
+                    delay(20)
+                }
+                delay(200)
+            }
         }
     }
 
