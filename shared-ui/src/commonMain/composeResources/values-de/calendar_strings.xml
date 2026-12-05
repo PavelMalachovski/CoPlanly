@@ -123,6 +123,7 @@
     <string name="coparent_busy_cell">%1$s: belegt</string>
     <string name="coparent_calendar_updated">Kalender von %1$s · aktualisiert %2$s</string>
     <string name="coparent_calendar_not_updated">Kalender von %1$s · noch nicht aktualisiert</string>
+    <string name="coparent_calendar_unavailable">Kalender von %1$s · kann gerade nicht geladen werden</string>
     <string name="coparent_calendar_updated_recently">vor weniger als einer Stunde</string>
     <plurals name="coparent_calendar_updated_hours">
         <item quantity="one">vor %1$d Std.</item>

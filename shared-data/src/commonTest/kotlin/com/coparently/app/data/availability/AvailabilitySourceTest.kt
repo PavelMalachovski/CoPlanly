@@ -12,12 +12,16 @@ import com.coparently.app.domain.availability.BusyInterval
 import com.coparently.app.domain.availability.CalendarShare
 import com.coparently.app.domain.availability.ShareMode
 import com.coparently.app.domain.availability.ShareStatus
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +31,8 @@ import kotlin.test.assertTrue
 /**
  * [AvailabilitySource]: the viewer reads the owner's layer defensively — wrong types are
  * unreadable, an inconsistent layer is empty, a bad interval is dropped and a long title is cut —
- * and a refused listener answers at once and reconnects a bounded number of times.
+ * and a refused listener answers at once, reconnects a bounded number of times, then is attached
+ * again after [AvailabilitySource.RESTART_DELAY_MILLIS] (the CQ-8 shape `ChatMirror` has).
  */
 class AvailabilitySourceTest {
 
@@ -156,7 +161,7 @@ class AvailabilitySourceTest {
     }
 
     @Test
-    fun aListenerThatKeepsFailingGivesUpUnreadableAfterABoundedNumberOfAttempts() = runTest {
+    fun aListenerThatKeepsFailingGivesUpAfterABoundedNumberOfAttemptsAndRestartsLater() = runTest {
         var listeners = 0
         firestore.documentFlow = {
             flow<StoredDocument> {
@@ -164,38 +169,69 @@ class AvailabilitySourceTest {
                 throw RecordingFirestoreClient.Failure(FirestoreErrorCode.PERMISSION_DENIED)
             }
         }
+        val reads = mutableListOf<AvailabilityLayer>()
+        backgroundScope.launch { source.observeLayer(share()).toList(reads) }
 
-        // Completes: the retry is bounded, and the last answer is "unreadable", never a crash.
-        val reads = source.observeLayer(share()).toList()
-
-        assertTrue(reads.isNotEmpty())
-        assertTrue(reads.all { it == AvailabilityLayer.Unreadable })
+        // The bounded inner retry spends about three minutes (1 + 2 + ... + 60 + 60 s of backoff),
+        // then gives up; the outer restart waits RESTART_DELAY_MILLIS before attaching again.
+        advanceTimeBy(AvailabilitySource.RESTART_DELAY_MILLIS)
+        runCurrent()
         assertEquals(1 + AvailabilitySource.MAX_RECONNECT_ATTEMPTS.toInt(), listeners)
+        // Unreadable, said once and never anything else: never a crash, never stale intervals.
+        assertEquals(listOf<AvailabilityLayer>(AvailabilityLayer.Unreadable), reads)
+
+        advanceTimeBy(AvailabilitySource.RESTART_DELAY_MILLIS)
+        runCurrent()
+        assertTrue(listeners > 1 + AvailabilitySource.MAX_RECONNECT_ATTEMPTS.toInt(), "listeners: $listeners")
     }
 
     @Test
-    fun aShareListenerThatFailsReadsAsNoShare() = runTest {
-        firestore.documentFlow = {
-            flow<StoredDocument> { throw RecordingFirestoreClient.Failure(FirestoreErrorCode.PERMISSION_DENIED) }
+    fun aLayerThatHealsAfterTheRestartReadsAgain() = runTest {
+        val givenUpAfter = 1 + AvailabilitySource.MAX_RECONNECT_ATTEMPTS.toInt()
+        var listeners = 0
+        firestore.documentFlow = { path ->
+            flow {
+                listeners++
+                if (listeners <= givenUpAfter) throw RecordingFirestoreClient.Failure(FirestoreErrorCode.UNAVAILABLE)
+                emit(StoredDocument(path.id, layer(busy = listOf(10L, 20L))))
+                awaitCancellation()
+            }
         }
 
-        val reads = source.observeShare(FAMILY, OWNER).toList()
+        val reads = source.observeLayer(share()).take(2).toList()
 
-        assertTrue(reads.all { it == null })
+        assertEquals(AvailabilityLayer.Unreadable, reads[0])
+        assertEquals(listOf(BusyInterval(10, 20, null)), (reads[1] as AvailabilityLayer.Read).intervals)
+        assertEquals(givenUpAfter + 1, listeners)
+    }
+
+    @Test
+    fun aShareListenerThatFailsReadsAsNoShareAndComesBackAfterTheRestart() = runTest {
+        val givenUpAfter = 1 + AvailabilitySource.MAX_RECONNECT_ATTEMPTS.toInt()
+        var listeners = 0
+        firestore.documentFlow = { path ->
+            flow {
+                listeners++
+                if (listeners <= givenUpAfter) {
+                    throw RecordingFirestoreClient.Failure(FirestoreErrorCode.PERMISSION_DENIED)
+                }
+                emit(StoredDocument(path.id, grantedShare()))
+                awaitCancellation()
+            }
+        }
+
+        val reads = source.observeShare(FAMILY, OWNER).take(2).toList()
+
+        assertNull(reads[0])
+        assertEquals(ShareStatus.GRANTED, reads[1]?.status)
+        assertEquals(givenUpAfter + 1, listeners)
     }
 
     @Test
     fun theShareReadsAsTheStoreReadsIt() = runTest {
         firestore.put(
             DocumentPath("calendar_shares", "alice__bob__alice"),
-            mapOf(
-                "familyId" to FAMILY,
-                "ownerUid" to OWNER,
-                "viewerUid" to VIEWER,
-                "familyParents" to listOf(OWNER, VIEWER),
-                "status" to "granted",
-                "mode" to "busy"
-            )
+            grantedShare()
         )
 
         val read = source.observeShare(FAMILY, OWNER).first()
@@ -203,6 +239,15 @@ class AvailabilitySourceTest {
         assertEquals(ShareStatus.GRANTED, read?.status)
         assertEquals(ShareMode.BUSY, read?.mode)
     }
+
+    private fun grantedShare(): Map<String, Any?> = mapOf(
+        "familyId" to FAMILY,
+        "ownerUid" to OWNER,
+        "viewerUid" to VIEWER,
+        "familyParents" to listOf(OWNER, VIEWER),
+        "status" to "granted",
+        "mode" to "busy"
+    )
 
     private fun share(mode: ShareMode = ShareMode.BUSY) = CalendarShare(
         familyId = FAMILY,

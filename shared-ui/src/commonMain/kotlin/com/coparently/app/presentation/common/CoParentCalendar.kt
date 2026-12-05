@@ -95,7 +95,9 @@ sealed interface CoParentCalendarState {
  *   None.
  * - **A layer that cannot be read is [CoParentCalendarState.Unavailable]**, never the last
  *   intervals read: the rules refuse an old layer with titles the moment the owner narrows to busy
- *   times. Every change of the share attaches a fresh listener to the layer.
+ *   times. Every change of the share attaches a fresh listener to the layer, and a listener that
+ *   gave up is attached again by [AvailabilitySource] itself, so the state returns to Granted
+ *   without the share changing.
  * - **The two switches are per family** in [SecurePreferences], `coparent_calendar_layer_<familyId>`
  *   and `coparent_calendar_header_<familyId>`, both on until this parent turns them off.
  *

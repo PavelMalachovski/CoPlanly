@@ -158,6 +158,7 @@
     <!-- Under the grid card's bar. %1$s = the co-parent's name; %2$s = how long ago, e.g. "3 h ago" (the plurals below). -->
     <string name="coparent_calendar_updated">%1$s’s calendar · updated %2$s</string>
     <string name="coparent_calendar_not_updated">%1$s’s calendar · not updated yet</string>
+    <string name="coparent_calendar_unavailable">%1$s’s calendar can’t be loaded right now</string>
     <string name="coparent_calendar_updated_recently">less than an hour ago</string>
     <plurals name="coparent_calendar_updated_hours">
         <item quantity="one">%1$d h ago</item>

@@ -347,6 +347,12 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    dragged — and a short dashed `outline` mark along a month tile's **top** edge (the bottom is the
    school-vacation line); while it is drawn, one line under the grid card's bar says whose calendar it
    is and how long ago their phone wrote it (`CoParentCalendarLine` in `components/CalendarMonthBar.kt`).
+   **The line says one sentence at a time** (`coParentLineSentence`, December 2026 hardening, M2/M3):
+   while their layer cannot be read, "Lana's calendar can't be loaded right now" (the grid draws no
+   busy time and reserves no column, the avatar stays); else, while the view shows days past the
+   layer's `windowTo` (`lastDayShown`: the month grid's last cell, the week's Sunday, the day),
+   "Lana's calendar is not shared after 3 Feb", the event form's own wording, with no busy time
+   drawn past it; else the age. No fill or hatch marks the days past the window (design item 10).
    **Home is variant G1** (Home Requests, November 2026, board HomeG1; spec
    `docs/superpowers/specs/2026-11-22-home-requests-calendar-concepts-design.md`;
    `home/HomeSection.kt` decides the order): the brand row (`BrandHeader`: wordmark, the
@@ -5752,7 +5758,11 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       read follows the share**: a layer with titles is unreadable the moment the share says `busy`,
       before the owner's phone rewrites it, and `CalendarShareStore` deletes the layer in the
       narrowing's or closing's own transaction. A layer that cannot be read is `Unavailable`, never
-      the last intervals read.
+      the last intervals read; the avatar stays while it is (access is still granted), and the
+      calendar's line and the event form say the calendar cannot be loaded right now. **Its listener
+      recovers by itself** (`AvailabilitySource`, the CQ-8 shape `ChatMirror` has): a bounded fast
+      retry, then a fresh listener every `RESTART_DELAY_MILLIS` (five minutes) for as long as a
+      screen collects it. Don't make the inner retry unbounded or shorten the restart.
     - **Another family's events are busy, never titled, in either mode**, live or ended, and count
       only when the owner created them or they are important (item 46); this family's shared events, school hours,
       waiting, declined and deleted events never count, and neither does a Google import marked

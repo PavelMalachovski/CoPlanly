@@ -27,6 +27,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -37,6 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * [CoParentCalendarSource] over the real [AvailabilitySource] and [FamilyViewSource], a Firestore
@@ -51,6 +53,9 @@ class CoParentCalendarSourceTest {
 
     private val documents = mutableMapOf<DocumentPath, MutableStateFlow<Map<String, Any?>?>>()
     private val refused = mutableSetOf<DocumentPath>()
+
+    /** How many more times each path's listener fails before it reads. */
+    private val failuresLeft = mutableMapOf<DocumentPath, Int>()
     private val firestore = mockk<FirestoreClient> {
         every { observe(any<DocumentPath>()) } answers { listen(firstArg()) }
     }
@@ -136,6 +141,24 @@ class CoParentCalendarSourceTest {
             assertEquals(ALICE, unavailable.share.ownerUid)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun aLayerThatReadsAgainIsGrantedAgainWithoutTheShareChanging() = runTest {
+        document(ALICES_SHARE).value = share(ALICE_FAMILY, ALICE, status = "granted", mode = "busy")
+        document(ALICES_LAYER).value = layer(ALICE_FAMILY, ALICE)
+        failuresLeft[ALICES_LAYER] = 1
+
+        // The listener reconnects after a one-second backoff on the source's own (real) dispatcher.
+        source().observe().test(timeout = 10.seconds) {
+            awaitState<CoParentCalendarState.Unavailable>()
+            val granted = awaitItem()
+            assertIs<CoParentCalendarState.Granted>(granted)
+            assertEquals(listOf(BusyInterval(START, END, null)), granted.intervals)
+            cancelAndIgnoreRemainingEvents()
+        }
+        // One share listener throughout: the layer came back by itself.
+        verify(exactly = 1) { firestore.observe(ALICES_SHARE) }
     }
 
     @Test
@@ -268,7 +291,14 @@ class CoParentCalendarSourceTest {
         if (path in refused) {
             flow { throw IllegalStateException("PERMISSION_DENIED") }
         } else {
-            document(path).map { StoredDocument(path.id, it) }
+            flow {
+                val left = failuresLeft[path] ?: 0
+                if (left > 0) {
+                    failuresLeft[path] = left - 1
+                    throw IllegalStateException("UNAVAILABLE")
+                }
+                emitAll(document(path).map { StoredDocument(path.id, it) })
+            }
         }
 
     private fun share(family: String, owner: String, status: String, mode: String?): Map<String, Any?> = buildMap {

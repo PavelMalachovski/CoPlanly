@@ -9,6 +9,7 @@ import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The co-parent's busy time cut into the viewer's days (design, § V's phone). */
@@ -96,5 +97,50 @@ class CoParentBusyTest {
         assertEquals(CoParentCalendarAge.Hours(23), coParentCalendarAge(now - 24 * hour + 1, now))
         assertEquals(CoParentCalendarAge.Days(1), coParentCalendarAge(now - 24 * hour, now))
         assertEquals(CoParentCalendarAge.Days(2), coParentCalendarAge(now - 50 * hour, now))
+    }
+
+    @Test
+    fun noWindowCueWhileTheViewEndsInsideTheWindow() {
+        // The window ends at Prague's midnight starting 21 May: 20 May is its last day.
+        val windowTo = midnight(LocalDate(2026, 5, 21))
+        assertNull(notSharedAfter(windowTo, shownUntil = LocalDate(2026, 5, 20), zone = prague))
+        assertNull(notSharedAfter(null, shownUntil = LocalDate(2026, 7, 1), zone = prague))
+    }
+
+    @Test
+    fun aViewPastTheWindowNamesItsLastSharedDay() {
+        val windowTo = midnight(LocalDate(2026, 5, 21))
+        val lastDay = LocalDate(2026, 5, 20)
+        assertEquals(lastDay, notSharedAfter(windowTo, shownUntil = LocalDate(2026, 5, 21), zone = prague))
+        assertEquals(lastDay, notSharedAfter(windowTo, shownUntil = LocalDate(2026, 6, 7), zone = prague))
+    }
+
+    @Test
+    fun theLastSharedDayIsReadOnTheViewersClockAcrossTheDateLine() {
+        // The moment before 2027-02-03T00:00Z is still 3 February at UTC+14 and 2 February at UTC-11.
+        val windowTo = 1_801_612_800_000L
+        val kiritimati = TimeZone.of("Pacific/Kiritimati")
+        val niue = TimeZone.of("Pacific/Niue")
+        assertEquals(LocalDate(2027, 2, 3), notSharedAfter(windowTo, LocalDate(2027, 2, 28), kiritimati))
+        assertEquals(LocalDate(2027, 2, 2), notSharedAfter(windowTo, LocalDate(2027, 2, 28), niue))
+        assertNull(notSharedAfter(windowTo, LocalDate(2027, 2, 3), kiritimati))
+    }
+
+    @Test
+    fun theLineSaysOneSentenceAtATime() {
+        val hour = 3_600_000L
+        val now = 100 * 24 * hour
+        val day = LocalDate(2026, 5, 20)
+        // Unreadable has no window: it wins over everything else.
+        assertEquals(CoParentLineSentence.Unreadable, coParentLineSentence(false, day, now - hour * 3, now))
+        assertEquals(CoParentLineSentence.NotSharedAfter(day), coParentLineSentence(true, day, now - hour * 3, now))
+        assertEquals(
+            CoParentLineSentence.Updated(CoParentCalendarAge.Hours(3)),
+            coParentLineSentence(true, null, now - hour * 3, now)
+        )
+        assertEquals(
+            CoParentLineSentence.Updated(CoParentCalendarAge.NotYet),
+            coParentLineSentence(true, null, null, now)
+        )
     }
 }

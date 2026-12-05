@@ -1,6 +1,7 @@
 package com.coparently.app.presentation.calendar
 
 import com.coparently.app.domain.availability.BusyInterval
+import com.coparently.app.presentation.event.lastSharedDay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -111,6 +112,49 @@ internal fun coParentCalendarAge(updatedAtMillis: Long?, nowMillis: Long): CoPar
         hours < HOURS_PER_DAY -> CoParentCalendarAge.Hours(hours.toInt())
         else -> CoParentCalendarAge.Days((hours / HOURS_PER_DAY).toInt())
     }
+}
+
+/**
+ * What the line under the grid card's bar says about the co-parent's calendar: one sentence at a
+ * time. A layer that cannot be read has no window, so [Unreadable] comes first; then, while the view
+ * reaches past the published window, where it ends ([NotSharedAfter]); otherwise how old it is.
+ */
+internal sealed interface CoParentLineSentence {
+    /** "Lana's calendar can't be loaded right now": the layer's read was refused or failed. */
+    data object Unreadable : CoParentLineSentence
+
+    /** "Lana's calendar is not shared after 3 Feb": the view shows days past [lastSharedDay]. */
+    data class NotSharedAfter(val lastSharedDay: LocalDate) : CoParentLineSentence
+
+    /** "Lana's calendar · updated 3 h ago". */
+    data class Updated(val age: CoParentCalendarAge) : CoParentLineSentence
+}
+
+/**
+ * The line's sentence: [CoParentLineSentence.Unreadable] unless [readable], else
+ * [CoParentLineSentence.NotSharedAfter] for a [notSharedAfter] day ([notSharedAfter]'s answer),
+ * else the layer's age at [nowMillis].
+ */
+internal fun coParentLineSentence(
+    readable: Boolean,
+    notSharedAfter: LocalDate?,
+    updatedAtMillis: Long?,
+    nowMillis: Long
+): CoParentLineSentence = when {
+    !readable -> CoParentLineSentence.Unreadable
+    notSharedAfter != null -> CoParentLineSentence.NotSharedAfter(notSharedAfter)
+    else -> CoParentLineSentence.Updated(coParentCalendarAge(updatedAtMillis, nowMillis))
+}
+
+/**
+ * The last day the co-parent's published window covers, in the viewer's [zone], when the view shows
+ * a later one ([shownUntil], the last day on screen); null while the view ends inside the window or
+ * the window's end is unknown. The window's end, [windowToMillis], is exclusive, so a window to
+ * midnight ends the day before ([lastSharedDay], which the event form reads too).
+ */
+internal fun notSharedAfter(windowToMillis: Long?, shownUntil: LocalDate, zone: TimeZone): LocalDate? {
+    val window = windowToMillis ?: return null
+    return lastSharedDay(window, zone).takeIf { it < shownUntil }
 }
 
 /** A day's start and its closing midnight in [zone], epoch millis; 23 or 25 hours on a DST change. */

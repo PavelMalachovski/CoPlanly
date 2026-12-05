@@ -15,7 +15,7 @@ import kotlin.time.Instant
 /**
  * [conflictFor]: what the event form says about the co-parent's shared busy time against an
  * important event (design 2026-12-04, § Event form). Overlap is half-open, an overlap wins over the
- * window's end, and nothing is said without a granted, readable share.
+ * window's end, an unreadable layer says so, and nothing is said without a granted share.
  */
 class CoParentConflictTest {
 
@@ -110,8 +110,13 @@ class CoParentConflictTest {
         assertNull(conflictFor(at(1_500L), at(2_500L), CoParentCalendarState.None))
         assertNull(conflictFor(at(1_500L), at(2_500L), CoParentCalendarState.Asked(share)))
         assertNull(conflictFor(at(1_500L), at(2_500L), CoParentCalendarState.Refused(share)))
-        val unavailable = CoParentCalendarState.Unavailable(share, layerOn = true, inHeader = true)
-        assertNull(conflictFor(at(1_500L), at(2_500L), unavailable))
+    }
+
+    @Test
+    fun anUnreadableLayerSaysItCannotBeLoadedNeverFree() {
+        val unavailable = CoParentCalendarState.Unavailable(share, layerOn = false, inHeader = false)
+        assertEquals(CoParentConflict.Unavailable, conflictFor(at(1_500L), at(2_500L), unavailable))
+        assertEquals(CoParentConflict.Unavailable, conflictFor(at(20_000L), at(20_000L), unavailable))
     }
 
     @Test

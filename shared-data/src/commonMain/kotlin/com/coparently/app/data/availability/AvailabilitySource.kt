@@ -11,13 +11,17 @@ import com.coparently.app.domain.availability.CalendarShare
 import com.coparently.app.domain.availability.CalendarShareId
 import com.coparently.app.domain.availability.ShareMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.isActive
 
 /**
  * What the viewer's phone reads of the owner's layer ([AvailabilitySource.observeLayer]).
@@ -63,12 +67,15 @@ sealed interface AvailabilityLayer {
  * - **Titles only in titles mode**: a layer is read without its titles when the share or the
  *   document itself says busy times, whatever the document holds (anti-goal 1; the rules refuse
  *   such a read too).
- * - **A failed listener reconnects, bounded**, the shape `MessageRepositoryImpl.reconnecting()`
- *   uses: each failure answers at once ([AvailabilityLayer.Unreadable], or no share), so nothing
- *   stale is drawn while it waits, then the listener is attached again after a backoff, at most
- *   [MAX_RECONNECT_ATTEMPTS] times. Then it gives up with that same answer and completes, rather
- *   than reconnecting for the life of the process; a caller attaches a fresh one whenever the share
- *   it follows changes (`CoParentCalendarSource`).
+ * - **A failed listener reconnects fast and bounded, then slowly for ever** — the CQ-8 shape
+ *   `ChatMirror` has. Each failure answers at once ([AvailabilityLayer.Unreadable], or no share),
+ *   so nothing stale is drawn while it waits; the listener is attached again after a backoff, at
+ *   most [MAX_RECONNECT_ATTEMPTS] times (`MessageRepositoryImpl.reconnecting()`'s bound), and then
+ *   it gives up with that same answer. A flow that gave up is attached afresh after
+ *   [RESTART_DELAY_MILLIS], for as long as it is collected, so a layer that failed for a while
+ *   reads again without the share changing. Don't make the inner retry unbounded, and don't
+ *   shorten the restart: its rate is the only thing keeping a permanently refused read from
+ *   becoming a permanently retried one.
  */
 class AvailabilitySource(
     private val firestore: FirestoreClient,
@@ -81,19 +88,37 @@ class AvailabilitySource(
      * none to show). Never fails.
      */
     fun observeShare(familyId: String, ownerUid: String): Flow<CalendarShare?> =
-        store.observe(familyId, ownerUid)
-            .distinctUntilChanged()
-            .reconnecting(SHARE, failed = null)
+        supervised(SHARE) {
+            store.observe(familyId, ownerUid)
+                .distinctUntilChanged()
+                .reconnecting(SHARE, failed = null)
+        }.distinctUntilChanged()
 
     /**
      * The layer [share] allows its viewer to read, live; see the class KDoc for how it is read.
      * Never fails: a refused or failed read is [AvailabilityLayer.Unreadable].
      */
     fun observeLayer(share: CalendarShare): Flow<AvailabilityLayer> =
-        firestore.observe(layerPath(share))
-            .map { read(it, share.mode) }
-            .distinctUntilChanged()
-            .reconnecting(LAYER, failed = AvailabilityLayer.Unreadable)
+        supervised(LAYER) {
+            firestore.observe(layerPath(share))
+                .map { read(it, share.mode) }
+                .distinctUntilChanged()
+                .reconnecting(LAYER, failed = AvailabilityLayer.Unreadable)
+        }.distinctUntilChanged()
+
+    /**
+     * [attach]'s flow, attached again [RESTART_DELAY_MILLIS] after each time it ends, for as long as
+     * it is collected. A snapshot listener never ends by itself, so [attach]'s flow ends only when
+     * [reconnecting] gave up; its own last answer (unreadable, or no share) stands while this waits.
+     * A cancellation ends the loop: it is the collector going away.
+     */
+    private fun <T> supervised(what: String, attach: () -> Flow<T>): Flow<T> = flow {
+        while (currentCoroutineContext().isActive) {
+            emitAll(attach())
+            logger.w(TAG, "The $what listener ended; attaching it again in ${RESTART_DELAY_MILLIS}ms")
+            delay(RESTART_DELAY_MILLIS)
+        }
+    }
 
     private fun layerPath(share: CalendarShare) =
         DocumentPath(AvailabilityDocument.COLLECTION, CalendarShareId.of(share.familyId, share.ownerUid))
@@ -133,6 +158,14 @@ class AvailabilitySource(
         const val MAX_RECONNECT_ATTEMPTS = 8L
         private const val RECONNECT_BASE_DELAY_MS = 1_000L
         private const val RECONNECT_MAX_DELAY_MS = 60_000L
+
+        /**
+         * How long a listener that gave up waits before it is attached again: five minutes, as
+         * `ChatMirror.RESTART_DELAY_MILLIS`. The inner retry has already spent about three minutes
+         * on [MAX_RECONNECT_ATTEMPTS] attempts, so whatever is wrong is not momentary, and this loop
+         * has no bound.
+         */
+        const val RESTART_DELAY_MILLIS: Long = 5L * 60 * 1000
 
         /**
          * [document] read for a share in [shareMode]; see the class KDoc. A missing document is a

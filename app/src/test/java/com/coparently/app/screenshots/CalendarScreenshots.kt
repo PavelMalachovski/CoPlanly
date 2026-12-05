@@ -183,6 +183,23 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
         }
     }
 
+    /**
+     * The line's two cues, one sentence at a time: the co-parent's layer cannot be read right now
+     * (the grid draws nothing then), and the view reaches past their published window.
+     */
+    @Test
+    fun coParentCalendarLineCues() = snap("calendar_coparent_line_cues") {
+        Column(verticalArrangement = Arrangement.spacedBy(BANNER_GAP)) {
+            CoParentCalendarLine(name = "Pavel", updatedAtMillis = null, nowMillis = BUSY_NOW, readable = false)
+            CoParentCalendarLine(
+                name = "Pavel",
+                updatedAtMillis = BUSY_NOW - 3 * HOUR_MILLIS,
+                nowMillis = BUSY_NOW,
+                notSharedAfter = ScreenshotFixtures.TODAY.toKotlinLocalDate()
+            )
+        }
+    }
+
     /** The header's "?" sheet: what the colours mean. */
     @Test
     fun legendSheet() = snap("calendar_legend_sheet") {

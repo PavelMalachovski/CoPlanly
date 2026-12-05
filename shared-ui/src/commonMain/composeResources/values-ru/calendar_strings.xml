@@ -133,6 +133,7 @@
     <string name="coparent_busy_cell">%1$s: занято</string>
     <string name="coparent_calendar_updated">Календарь: %1$s · обновлено %2$s</string>
     <string name="coparent_calendar_not_updated">Календарь: %1$s · ещё не обновлено</string>
+    <string name="coparent_calendar_unavailable">Календарь: %1$s · сейчас не удаётся загрузить</string>
     <string name="coparent_calendar_updated_recently">менее часа назад</string>
     <plurals name="coparent_calendar_updated_hours">
         <item quantity="one">%1$d ч назад</item>
