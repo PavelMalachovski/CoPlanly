@@ -151,23 +151,12 @@ fun CalendarMonthBar(
  * It wraps rather than cuts at a large font, as the bar does.
  *
  * @param name The co-parent's name
- * @param updatedAtMillis When their phone last wrote their busy time, or null when it has not yet
- * @param nowMillis The time now, which the screen moves on each minute
+ * @param state What the line says it from
  * @param modifier Modifier for the line
- * @param readable False while their layer cannot be read
- * @param notSharedAfter The last day their window covers while the view shows a later one
- *   ([notSharedAfter]), else null
  */
 @Composable
-fun CoParentCalendarLine(
-    name: String,
-    updatedAtMillis: Long?,
-    nowMillis: Long,
-    modifier: Modifier = Modifier,
-    readable: Boolean = true,
-    notSharedAfter: LocalDate? = null
-) {
-    val sentence = coParentLineSentence(readable, notSharedAfter, updatedAtMillis, nowMillis)
+fun CoParentCalendarLine(name: String, state: CoParentLineState, modifier: Modifier = Modifier) {
+    val sentence = coParentLineSentence(state.readable, state.notSharedAfter, state.updatedAtMillis, state.nowMillis)
     val text = when (sentence) {
         CoParentLineSentence.Unreadable -> stringResource(Res.string.coparent_calendar_unavailable, name)
         is CoParentLineSentence.NotSharedAfter -> stringResource(
@@ -189,6 +178,23 @@ fun CoParentCalendarLine(
         modifier = modifier.padding(horizontal = Spacing.XS)
     )
 }
+
+/**
+ * What [CoParentCalendarLine] says its sentence from.
+ *
+ * @property updatedAtMillis When the co-parent's phone last wrote their busy time, or null when it
+ *   has not yet
+ * @property nowMillis The time now, which the screen moves on each minute
+ * @property readable False while their layer cannot be read
+ * @property notSharedAfter The last day their window covers while the view shows a later one
+ *   (`notSharedAfter`), else null
+ */
+data class CoParentLineState(
+    val updatedAtMillis: Long?,
+    val nowMillis: Long,
+    val readable: Boolean = true,
+    val notSharedAfter: LocalDate? = null
+)
 
 /** How long ago, in the line's words: "less than an hour ago", "3 h ago", "2 days ago". */
 @Composable

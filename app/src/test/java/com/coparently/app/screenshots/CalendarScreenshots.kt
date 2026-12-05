@@ -27,6 +27,7 @@ import com.coparently.app.presentation.calendar.components.CalendarLegendState
 import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.ChangeRequestBanner
 import com.coparently.app.presentation.calendar.components.CoParentCalendarLine
+import com.coparently.app.presentation.calendar.components.CoParentLineState
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.CustodyLegend
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
@@ -157,7 +158,7 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
                 onSwapDays = {},
                 onAddEvent = {}
             )
-            CoParentCalendarLine(name = "Pavel", updatedAtMillis = BUSY_NOW - 3 * HOUR_MILLIS, nowMillis = BUSY_NOW)
+            CoParentCalendarLine(name = "Pavel", state = CoParentLineState(BUSY_NOW - 3 * HOUR_MILLIS, BUSY_NOW))
             MonthGridFixture(coParentBusy = coParentBusy(titles = false))
         }
     }
@@ -179,7 +180,7 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
     fun coParentCalendarLines() = snap("calendar_coparent_line") {
         Column(verticalArrangement = Arrangement.spacedBy(BANNER_GAP)) {
             listOf(null, BUSY_NOW - HOUR_MILLIS / 2, BUSY_NOW - 3 * HOUR_MILLIS, BUSY_NOW - 50 * HOUR_MILLIS)
-                .forEach { CoParentCalendarLine(name = "Pavel", updatedAtMillis = it, nowMillis = BUSY_NOW) }
+                .forEach { CoParentCalendarLine(name = "Pavel", state = CoParentLineState(it, BUSY_NOW)) }
         }
     }
 
@@ -190,12 +191,14 @@ class CalendarScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(variant
     @Test
     fun coParentCalendarLineCues() = snap("calendar_coparent_line_cues") {
         Column(verticalArrangement = Arrangement.spacedBy(BANNER_GAP)) {
-            CoParentCalendarLine(name = "Pavel", updatedAtMillis = null, nowMillis = BUSY_NOW, readable = false)
+            CoParentCalendarLine(name = "Pavel", state = CoParentLineState(null, BUSY_NOW, readable = false))
             CoParentCalendarLine(
                 name = "Pavel",
-                updatedAtMillis = BUSY_NOW - 3 * HOUR_MILLIS,
-                nowMillis = BUSY_NOW,
-                notSharedAfter = ScreenshotFixtures.TODAY.toKotlinLocalDate()
+                state = CoParentLineState(
+                    updatedAtMillis = BUSY_NOW - 3 * HOUR_MILLIS,
+                    nowMillis = BUSY_NOW,
+                    notSharedAfter = ScreenshotFixtures.TODAY.toKotlinLocalDate()
+                )
             )
         }
     }

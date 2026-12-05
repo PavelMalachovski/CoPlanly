@@ -66,6 +66,7 @@ import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
 import com.coparently.app.presentation.calendar.components.CoParentCalendarLine
+import com.coparently.app.presentation.calendar.components.CoParentLineState
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
 import com.coparently.app.presentation.calendar.components.DaySwapSheet
@@ -978,13 +979,15 @@ fun CalendarScreen(
                             val zone = remember { TimeZone.currentSystemDefault() }
                             CoParentCalendarLine(
                                 name = layer.name.ifBlank { parentNames.coParentLabel() },
-                                updatedAtMillis = layer.updatedAtMillis,
-                                nowMillis = rememberNowMillis(),
-                                readable = layer.readable,
-                                notSharedAfter = notSharedAfter(
-                                    windowToMillis = layer.windowToMillis,
-                                    shownUntil = lastDayShown(viewMode, anchorDate),
-                                    zone = zone
+                                state = CoParentLineState(
+                                    updatedAtMillis = layer.updatedAtMillis,
+                                    nowMillis = rememberNowMillis(),
+                                    readable = layer.readable,
+                                    notSharedAfter = notSharedAfter(
+                                        windowToMillis = layer.windowToMillis,
+                                        shownUntil = lastDayShown(viewMode, anchorDate),
+                                        zone = zone
+                                    )
                                 )
                             )
                         }
