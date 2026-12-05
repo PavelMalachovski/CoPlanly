@@ -124,6 +124,17 @@ class CoParentConflictTest {
         // 2027-02-03T00:00Z: the window covers up to and including 2 February.
         val midnight = 1_801_612_800_000L
         assertEquals(LocalDate(2027, 2, 2), lastSharedDay(midnight, TimeZone.UTC))
-        assertEquals(LocalDate(2027, 2, 3), lastSharedDay(midnight + 1, TimeZone.UTC))
+    }
+
+    @Test
+    fun aWindowCutDuringADayDoesNotNameThatDayAsShared() {
+        // Cut by the interval cap at 14:00 on 3 February: 3 February is covered only in part.
+        val midnight = 1_801_612_800_000L
+        val cutAtTwo = midnight + 14 * 3_600_000L
+        assertEquals(LocalDate(2027, 2, 2), lastSharedDay(cutAtTwo, TimeZone.UTC))
+        // One millisecond into 3 February is still not the whole day.
+        assertEquals(LocalDate(2027, 2, 2), lastSharedDay(midnight + 1, TimeZone.UTC))
+        // A cut exactly at the next midnight covers 3 February whole.
+        assertEquals(LocalDate(2027, 2, 3), lastSharedDay(midnight + 24 * 3_600_000L, TimeZone.UTC))
     }
 }

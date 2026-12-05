@@ -117,13 +117,30 @@ class CoParentBusyTest {
 
     @Test
     fun theLastSharedDayIsReadOnTheViewersClockAcrossTheDateLine() {
-        // The moment before 2027-02-03T00:00Z is still 3 February at UTC+14 and 2 February at UTC-11.
+        // 2027-02-03T00:00Z is 14:00 on 3 February at UTC+14 and 13:00 on 2 February at UTC-11:
+        // that day is covered only in part, so the last whole day is the one before.
         val windowTo = 1_801_612_800_000L
         val kiritimati = TimeZone.of("Pacific/Kiritimati")
         val niue = TimeZone.of("Pacific/Niue")
-        assertEquals(LocalDate(2027, 2, 3), notSharedAfter(windowTo, LocalDate(2027, 2, 28), kiritimati))
-        assertEquals(LocalDate(2027, 2, 2), notSharedAfter(windowTo, LocalDate(2027, 2, 28), niue))
-        assertNull(notSharedAfter(windowTo, LocalDate(2027, 2, 3), kiritimati))
+        assertEquals(LocalDate(2027, 2, 2), notSharedAfter(windowTo, LocalDate(2027, 2, 28), kiritimati))
+        assertEquals(LocalDate(2027, 2, 1), notSharedAfter(windowTo, LocalDate(2027, 2, 28), niue))
+        assertNull(notSharedAfter(windowTo, LocalDate(2027, 2, 2), kiritimati))
+    }
+
+    @Test
+    fun aLayerCutByTheCapDuringADayNamesTheDayBeforeAsTheLast() {
+        // Cut at 14:00 on 3 June: the line must not call 3 June shared, its afternoon would read free.
+        val cut = at(LocalDate(2026, 6, 3), 14)
+        assertEquals(LocalDate(2026, 6, 2), notSharedAfter(cut, shownUntil = LocalDate(2026, 6, 7), zone = prague))
+        // A view ending on the cut day still shows the cue.
+        assertEquals(LocalDate(2026, 6, 2), notSharedAfter(cut, shownUntil = LocalDate(2026, 6, 3), zone = prague))
+    }
+
+    @Test
+    fun aLayerCutExactlyAtMidnightNamesTheDayBeforeItAsTheLast() {
+        val cut = midnight(LocalDate(2026, 6, 4))
+        assertEquals(LocalDate(2026, 6, 3), notSharedAfter(cut, shownUntil = LocalDate(2026, 6, 7), zone = prague))
+        assertNull(notSharedAfter(cut, shownUntil = LocalDate(2026, 6, 3), zone = prague))
     }
 
     @Test

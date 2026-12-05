@@ -18,9 +18,11 @@ import com.coparently.app.resources.coparent_conflict_not_shared
 import com.coparently.app.resources.parent_label_coparent
 import com.coparently.app.utils.ReaderDateText
 import com.coparently.app.utils.SWAP_DAY_SKELETON
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -215,11 +217,14 @@ private fun busyMoment(millis: Long, eventDay: LocalDate, zone: TimeZone): Strin
 }
 
 /**
- * The last day the published window covers: its end is exclusive, so a window to midnight ends the
- * day before.
+ * The last day the published window covers whole, in the viewer's [zone]: always the day before the
+ * one [windowToMillis] falls on. Its end is exclusive, so a window to midnight ends the day before;
+ * and a window cut during a day (the 1,000-interval cap, or the owner's midnight read in another
+ * zone) does not cover that day whole, so it is not named as shared and its free hours never read
+ * as free.
  */
 internal fun lastSharedDay(windowToMillis: Long, zone: TimeZone): LocalDate =
-    Instant.fromEpochMilliseconds(windowToMillis - 1).toLocalDateTime(zone).date
+    Instant.fromEpochMilliseconds(windowToMillis).toLocalDateTime(zone).date.minus(1, DateTimeUnit.DAY)
 
 /** "3 Feb": the day the co-parent's shared calendar ends, as the design writes it (the calendar's line too). */
 internal const val SHARED_UNTIL_SKELETON = "dMMM"
