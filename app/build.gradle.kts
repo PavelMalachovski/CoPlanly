@@ -235,8 +235,9 @@ android {
         // month row, gives each event its type's icon (and a new type its own), draws an event
         // waiting for an answer hatched, puts Android's "+" in a floating button and keeps an EduPage
         // event's clock times (2 December 2026 meeting). 1.6.5 (120) writes a bar's title along all
-        // its days and puts the filters beside the view's button (3 December 2026).
-        versionName = "1.6.5"
+        // its days and puts the filters beside the view's button (3 December 2026). 1.6.6 (121) draws a
+        // private event in its author's own colour and names no parent in its preview (8 December 2026).
+        versionName = "1.6.6"
 
         testInstrumentationRunner = "com.coparently.app.KoinTestRunner"
 
