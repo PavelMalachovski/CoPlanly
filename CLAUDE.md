@@ -1069,6 +1069,12 @@ When touching the UI, keep these invariants:
    title and its 3 dp mark are held against the surface (`ParentColorsTest`), and the mini month's
    event dot sits in a ring of the day's base so it keeps 3:1 on its own parent's wash. `ParentColorsTest` holds what sits on the wash to AA — don't
    raise an alpha without it.
+   **A private event wears its author's colour, not that of whoever's day it falls on**
+   (`calendar/EventColourSlot.kt`'s `eventColourSlot`, tester feedback, 8 December 2026): the custody
+   wash already says whose day it is, and the event is the author's alone. The month pills, Day and
+   Week blocks, the preview and the Today widget read it; `parentOwner` itself is not changed, it
+   stays the custody fact the event keeps if it is ever shared. Its preview names no parent: the
+   "Only me" mark says whose it is.
 7. **Notification permission** is requested contextually via
    `rememberNotificationPermissionRequester()` (push toggle, reminder selection, and once in
    onboarding — the `Notifications` step right after the co-parent link, October 2026, because a

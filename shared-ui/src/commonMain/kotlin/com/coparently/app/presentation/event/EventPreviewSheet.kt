@@ -46,6 +46,7 @@ import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.domain.events.AllDayEvent
 import com.coparently.app.domain.files.RecordPhotoKind
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.calendar.eventColourSlot
 import com.coparently.app.presentation.common.AdaptiveSheet
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.FamilyMember
@@ -179,10 +180,13 @@ fun EventPreviewContent(
     // name the wrong person (design refresh item 12). The mark under the title says why.
     val place = placeOf(event.placementFamilyId, event.createdByFirebaseUid)
     val earlierFamily = place == RecordPlace.EARLIER_FAMILY
+    // A private event wears its author's own colour, not that of whoever's day it falls on
+    // (eventColourSlot; tester feedback, 8 December 2026).
+    val colourSlot = eventColourSlot(event, parentNames)
     val parentColor = when {
         earlierFamily -> MaterialTheme.colorScheme.tertiary
-        event.parentOwner == "mom" -> ParentColors.fill("mom")
-        event.parentOwner == "dad" -> ParentColors.fill("dad")
+        colourSlot == "mom" -> ParentColors.fill("mom")
+        colourSlot == "dad" -> ParentColors.fill("dad")
         else -> MaterialTheme.colorScheme.tertiary
     }
     val parentLabel = parentNames.labelFor(event.parentOwner)
@@ -214,7 +218,9 @@ fun EventPreviewContent(
             Text(text = eventTimeLine(event), style = MaterialTheme.typography.bodyMedium)
         }
 
-        if (!earlierFamily) {
+        // Whose day a shared event falls on. A private event names nobody: it is the reader's own,
+        // the "Only me" mark says so, and the day's wash already says whose day it is.
+        if (!earlierFamily && !event.isPrivate) {
             PreviewRow(icon = Icons.Default.Person) {
                 Text(text = parentLabel, style = MaterialTheme.typography.bodyMedium)
             }

@@ -102,6 +102,7 @@ internal fun DayCellPills(
     date: LocalDate,
     isCurrentMonth: Boolean,
     edgeInset: Dp,
+    colourSlot: (Event) -> String,
     modifier: Modifier = Modifier
 ) {
     if (events.isEmpty()) return
@@ -136,6 +137,7 @@ internal fun DayCellPills(
                             // each side the event goes on, so the days read as one event.
                             BarSegment(
                                 segment = segment,
+                                mark = pillMarkColor(event, colourSlot),
                                 style = style,
                                 // Not into "+n" beside it, which the cell's padding does not hold.
                                 edgeInset = edgeInset,
@@ -145,6 +147,7 @@ internal fun DayCellPills(
                         } else {
                             EventPill(
                                 event = event,
+                                mark = pillMarkColor(event, colourSlot),
                                 style = style,
                                 measurer = measurer,
                                 maxLines = lines[index],
@@ -156,7 +159,7 @@ internal fun DayCellPills(
                 }
             }
         } else {
-            EventBar(pillMarkColor(ordered.first()))
+            EventBar(pillMarkColor(ordered.first(), colourSlot))
         }
     }
 }
@@ -184,13 +187,13 @@ private fun MoreCount(more: Int, style: TextStyle) {
 @Composable
 private fun BarSegment(
     segment: PillSegment,
+    mark: Color,
     style: TextStyle,
     edgeInset: Dp,
     reachEnd: Boolean,
     modifier: Modifier = Modifier
 ) {
     val event = segment.event
-    val mark = pillMarkColor(event)
     val surface = MaterialTheme.colorScheme.surface
     val density = LocalDensity.current
     val lineHeight = with(density) { style.lineHeight.toDp() }
@@ -283,16 +286,19 @@ private fun EventBar(color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-/** The colour of an event's mark: its owner's hue, a friend's teal, or neutral for an earlier family. */
+/**
+ * The colour of an event's mark: its owner's hue (a private event its author's, [eventColourSlot]),
+ * a friend's teal, or neutral for an earlier family.
+ */
 @Composable
-private fun pillMarkColor(event: Event): Color = eventDotColor(
+private fun pillMarkColor(event: Event, colourSlot: (Event) -> String): Color = eventDotColor(
     // An earlier family's event is drawn neutral: its slot colour would now name the wrong person.
     parentOwner = if (
         placeOf(event.placementFamilyId, event.createdByFirebaseUid) == RecordPlace.EARLIER_FAMILY
     ) {
         ""
     } else {
-        event.parentOwner
+        colourSlot(event)
     },
     // The pill as a whole is dimmed on a borrowed day; the mark must not be dimmed twice.
     isCurrentMonth = true,
@@ -308,12 +314,12 @@ private fun pillMarkColor(event: Event): Color = eventDotColor(
 @Composable
 private fun EventPill(
     event: Event,
+    mark: Color,
     style: TextStyle,
     measurer: TextMeasurer,
     maxLines: Int,
     modifier: Modifier = Modifier
 ) {
-    val mark = pillMarkColor(event)
     val textStyle = style.copy(hyphens = Hyphens.None, lineBreak = LineBreak.Paragraph)
     val title = eventPillTitle(event)
     val waiting = event.isWaiting()

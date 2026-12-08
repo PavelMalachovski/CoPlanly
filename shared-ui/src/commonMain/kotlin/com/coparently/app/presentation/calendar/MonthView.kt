@@ -848,6 +848,7 @@ private fun DayCell(
                 isCurrentMonth = isCurrentMonth,
                 // A bar across several days reaches the tile's edge through this padding.
                 edgeInset = dims.paddingSmall / 2,
+                colourSlot = { eventColourSlot(it, parentNames) },
                 modifier = Modifier.weight(1f)
             )
         }

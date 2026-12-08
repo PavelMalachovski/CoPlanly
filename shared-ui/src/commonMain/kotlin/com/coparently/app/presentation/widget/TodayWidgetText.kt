@@ -3,6 +3,7 @@ package com.coparently.app.presentation.widget
 import com.coparently.app.domain.custody.HandoverInfo
 import com.coparently.app.domain.events.AllDayEvent
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.calendar.eventColourSlot
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.Parents
 import com.coparently.app.pushwording.WordingStrings
@@ -92,7 +93,8 @@ object TodayWidgetText {
                 WidgetEventLine(
                     time = timeOf(strings, clock, event),
                     title = event.title,
-                    parent = palette.of(event.parentOwner)
+                    // A private event in its author's own colour, as on the grid.
+                    parent = palette.of(eventColourSlot(event, names))
                 )
             },
             footer = footer(strings, total = model.events.size, shown = shown.size, listsEvents = maxEvents > 0)
