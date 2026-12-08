@@ -22,3 +22,7 @@ internal fun eventColourSlot(event: Event, parentNames: ParentNames): String =
     } else {
         event.parentOwner
     }
+
+/** This event with its `parentOwner` set to [eventColourSlot], for a view that only draws it. */
+internal fun Event.inAuthorColour(parentNames: ParentNames): Event =
+    if (isPrivate) copy(parentOwner = eventColourSlot(this, parentNames)) else this

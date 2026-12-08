@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -167,6 +168,21 @@ private fun importantLine(event: Event, parentNames: ParentNames): String {
  * @param onEdit Open the full editor for this event
  * @param onDelete Delete the event, or null to leave the button out
  */
+/**
+ * The colour of the dot before the preview's title: neutral for an earlier family's event, else
+ * the colour of [eventColourSlot] (a private event its author's own; tester feedback, 8 December
+ * 2026), neutral when that slot names nobody.
+ */
+@Composable
+private fun previewDotColor(event: Event, earlierFamily: Boolean, parentNames: ParentNames): Color {
+    val slot = eventColourSlot(event, parentNames)
+    return when {
+        earlierFamily -> MaterialTheme.colorScheme.tertiary
+        slot == "mom" || slot == "dad" -> ParentColors.fill(slot)
+        else -> MaterialTheme.colorScheme.tertiary
+    }
+}
+
 @Suppress("LongMethod") // linear declarative layout, no logic to extract
 @Composable
 fun EventPreviewContent(
@@ -180,15 +196,7 @@ fun EventPreviewContent(
     // name the wrong person (design refresh item 12). The mark under the title says why.
     val place = placeOf(event.placementFamilyId, event.createdByFirebaseUid)
     val earlierFamily = place == RecordPlace.EARLIER_FAMILY
-    // A private event wears its author's own colour, not that of whoever's day it falls on
-    // (eventColourSlot; tester feedback, 8 December 2026).
-    val colourSlot = eventColourSlot(event, parentNames)
-    val parentColor = when {
-        earlierFamily -> MaterialTheme.colorScheme.tertiary
-        colourSlot == "mom" -> ParentColors.fill("mom")
-        colourSlot == "dad" -> ParentColors.fill("dad")
-        else -> MaterialTheme.colorScheme.tertiary
-    }
+    val parentColor = previewDotColor(event, earlierFamily, parentNames)
     val parentLabel = parentNames.labelFor(event.parentOwner)
 
     Column(

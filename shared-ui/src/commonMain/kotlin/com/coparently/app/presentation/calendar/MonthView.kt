@@ -843,12 +843,13 @@ private fun DayCell(
             // dots, which made the count the signal and left the titles to Day view; a pill names
             // the day's first event where the parent is already looking.
             DayCellPills(
-                events = events,
+                // A private event in its author's colour (eventColourSlot): a display copy, since
+                // the pills only draw.
+                events = remember(events, parentNames) { events.map { it.inAuthorColour(parentNames) } },
                 date = date,
                 isCurrentMonth = isCurrentMonth,
                 // A bar across several days reaches the tile's edge through this padding.
                 edgeInset = dims.paddingSmall / 2,
-                colourSlot = { eventColourSlot(it, parentNames) },
                 modifier = Modifier.weight(1f)
             )
         }

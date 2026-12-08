@@ -57,4 +57,12 @@ class EventColourSlotTest {
         val unknown = names.copy(parents = Parents())
         assertEquals("dad", eventColourSlot(event(isPrivate = true, createdBy = "u1"), unknown))
     }
+
+    @Test
+    fun `a private event's display copy wears its author's slot and a shared event is left as it is`() {
+        val own = event(isPrivate = true, createdBy = "u1")
+        assertEquals("mom", own.inAuthorColour(names).parentOwner)
+        val shared = event(isPrivate = false, createdBy = "u1")
+        assertEquals(shared, shared.inAuthorColour(names))
+    }
 }
