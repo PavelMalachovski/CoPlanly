@@ -26,7 +26,11 @@
 # `node tools/check-r8-mapping.js` here as CI does, because a release that renames a Gson field
 # ships a child's medical profile as an empty object (audit §2.8).
 #
-# `versionCode` is 100 + the run number (passed as -PCOPLANLY_VERSION_CODE).
+# `versionCode` is the `version_code` the run is dispatched with (passed as
+# -PCOPLANLY_VERSION_CODE): one more than the last bundle Play holds. It was 100 + the run number
+# until December 2026, but the bundles 113 to 120 were built by hand, so the run number had fallen
+# behind what Play holds, and Play refuses a code it has already seen. Give the next number by hand;
+# the build's comment above `versionName` in app/build.gradle.kts records which code each version took.
 # Not automated on purpose: the Play upload and the closed-track roll-out
 # are decisions, and REL-7 (install the build, confirm a medical profile reaches the co-parent
 # non-empty) is a test only a device can run.
@@ -36,6 +40,9 @@ name: Release bundle
 on:
   workflow_dispatch:
     inputs:
+      version_code:
+        description: "versionCode for this bundle: one more than the last one uploaded to Play"
+        required: true
       track_note:
         description: "Free text recorded in the run summary (e.g. 'closed test 3')"
         required: false
@@ -51,6 +58,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      # Through the environment, never expanded into the script: a dispatch input is text anyone
+      # who can run the workflow types. A whole number Play accepts, or the run stops here.
+      - name: Check the versionCode
+        env:
+          VERSION_CODE: ${{ github.event.inputs.version_code }}
+        run: |
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+            echo "::error::version_code must be a whole number from 1 to 2100000000, one more than the last bundle on Play"
+            exit 1
+          fi
+          echo "COPLANLY_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -91,9 +110,8 @@ jobs:
           COPLANLY_RELEASE_STORE_PASSWORD: ${{ secrets.COPLANLY_RELEASE_STORE_PASSWORD }}
           COPLANLY_RELEASE_KEY_ALIAS: ${{ secrets.COPLANLY_RELEASE_KEY_ALIAS }}
           COPLANLY_RELEASE_KEY_PASSWORD: ${{ secrets.COPLANLY_RELEASE_KEY_PASSWORD }}
-        # Every upload to Play needs a higher versionCode than the last. The run number only
-        # grows, and the offset keeps it above the hard-coded default in app/build.gradle.kts.
-        run: ./gradlew :app:bundleRelease :app:assembleRelease -PCOPLANLY_VERSION_CODE=$(( 100 + ${{ github.run_number }} ))
+        # Every upload to Play needs a higher versionCode than the last; the checked input above.
+        run: ./gradlew :app:bundleRelease :app:assembleRelease -PCOPLANLY_VERSION_CODE="$COPLANLY_VERSION_CODE"
 
       - name: Verify R8 kept the Gson field names
         run: node tools/check-r8-mapping.js
@@ -120,7 +138,7 @@ jobs:
               echo "- Signing: **UNSIGNED** — one or more of the four COPLANLY_RELEASE_* secrets is missing"
             fi
             echo "- Note: $TRACK_NOTE"
-            echo "- versionCode: $(( 100 + ${{ github.run_number }} )), versionName: $(grep -E 'versionName' app/build.gradle.kts | tr -s ' ')"
+            echo "- versionCode: $COPLANLY_VERSION_CODE, versionName: $(grep -E 'versionName' app/build.gradle.kts | tr -s ' ')"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the bundle
