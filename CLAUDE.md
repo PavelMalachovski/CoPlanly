@@ -4883,8 +4883,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       "|" + kind + "|" + key`), kinds `event`, `hours`, `dayoff`. Two parents connecting the same
       school account de-duplicate instead of doubling up.
     - **Nothing is deleted by absence and nothing is resurrected.** A school's summer purge empties
-      its responses; an import that deleted what it no longer saw would erase the term. The one
-      deletion is a school-hours event for a day that became a day off. A pending tombstone, or a
+      its responses; an import that deleted what it no longer saw would erase the term. A school-hours
+      event for a day that became a day off is deleted, and **disconnecting a school deletes the
+      events its ledger names for today or later** (owner, 9 December 2026, after the meeting with
+      Zuzana; `SchoolAccounts.disconnect`), quietly, through the ordinary delete; past ones stay. A pending tombstone, or a
       ledger id Room no longer holds, is never re-created — the parent deleted it. An event is
       rewritten only when the school's fingerprint (title, description, start, end) changed, and
       only those fields, through `copy()`, so a parent's edit survives until the school changes

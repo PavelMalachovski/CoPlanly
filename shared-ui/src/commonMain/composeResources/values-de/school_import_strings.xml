@@ -25,7 +25,7 @@
     <string name="school_import_reconnect">Erneut anmelden</string>
     <string name="school_import_disconnect">Trennen</string>
     <string name="school_import_disconnect_title">Diese Schule trennen?</string>
-    <string name="school_import_disconnect_message">Das Telefon vergisst diese Anmeldung und importiert nicht mehr. Bereits importierte Termine bleiben im Kalender.</string>
+    <string name="school_import_disconnect_message">Das Telefon vergisst diese Anmeldung und importiert nicht mehr. Die Schultermine ab heute verschwinden aus dem Kalender, auf beiden Telefonen; vergangene bleiben.</string>
     <string name="school_import_disconnected">Schule getrennt</string>
     <string name="school_import_sync_done">Schulkalender aktualisiert</string>
     <string name="school_import_sync_needs_password">Die Schule fragt erneut nach dem Passwort.</string>

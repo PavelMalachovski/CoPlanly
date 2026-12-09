@@ -27,7 +27,7 @@
     <string name="school_import_reconnect">Sign in again</string>
     <string name="school_import_disconnect">Disconnect</string>
     <string name="school_import_disconnect_title">Disconnect this school?</string>
-    <string name="school_import_disconnect_message">The phone forgets this sign-in and stops importing. Events already imported stay in the calendar.</string>
+    <string name="school_import_disconnect_message">The phone forgets this sign-in and stops importing. The school\u0027s events from today on leave the calendar, on both phones; past ones stay.</string>
     <string name="school_import_disconnected">School disconnected</string>
     <string name="school_import_sync_done">School calendar updated</string>
     <string name="school_import_sync_needs_password">The school asked for the password again.</string>

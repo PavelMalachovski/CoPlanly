@@ -12,16 +12,21 @@ import com.coparently.app.data.school.edupage.EdupageClient
 import com.coparently.app.data.school.edupage.EdupageException
 import com.coparently.app.data.school.edupage.EdupageSession
 import com.coparently.app.domain.repository.UserRepository
+import com.coparently.app.domain.school.ExistingImport
 import com.coparently.app.domain.school.SchoolConnection
 import com.coparently.app.domain.school.SchoolConnectionId
 import com.coparently.app.domain.school.SchoolConnectionStatus
+import com.coparently.app.domain.school.SchoolImportPlan
 import com.coparently.app.domain.school.SchoolStudent
 import com.coparently.app.domain.school.SchoolSystem
+import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 /**
  * A sign-in that has not been saved yet: the connect flow holds it while the parent chooses the
@@ -70,7 +75,8 @@ class SchoolAccounts(
     private val edupageClient: EdupageClient,
     private val store: SchoolConnectionStore,
     private val userRepository: UserRepository,
-    private val scheduler: SchoolImportScheduler
+    private val scheduler: SchoolImportScheduler,
+    private val events: SchoolEventWriter
 ) {
 
     /** The signed-in account's connections, following sign-in, sign-out and every write. */
@@ -256,13 +262,26 @@ class SchoolAccounts(
     }
 
     /**
-     * Forgets the connection [connectionId]: its tokens leave the phone and the daily import stops
-     * once no connection is left. The events it imported stay in the calendar as ordinary events.
+     * Forgets the connection [connectionId]: its tokens leave the phone, the daily import stops once
+     * no connection is left, and **the events it imported for today or later leave the calendar**
+     * (owner, 9 December 2026, after the meeting with Zuzana: "when we switch the school import off,
+     * I don't want to see its block"). They go through the ordinary delete, quietly, so each leaves
+     * a tombstone and a revision and reaches the co-parent's phone; the connection's own ledger says
+     * which they are, so nothing is deleted by absence or guessed from a title. A past event stays as
+     * the record of what was. One the parent already deleted is left alone.
+     *
+     * @return How many imported events were taken back.
      */
-    suspend fun disconnect(connectionId: String) {
-        val uid = userRepository.getCurrentUserId() ?: return
+    suspend fun disconnect(connectionId: String): Int {
+        val uid = userRepository.getCurrentUserId() ?: return 0
+        val ledger = store.get(uid, connectionId)?.ledger.orEmpty()
         store.remove(uid, connectionId)
         if (store.all(uid).isEmpty()) scheduler.cancel()
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val ahead = ledger.filterValues { it.lastDate >= today }.keys
+        val live = events.existing(ahead).values.filterIsInstance<ExistingImport.Live>().map { it.event }
+        if (live.isEmpty()) return 0
+        return events.apply(SchoolImportPlan(emptyList(), emptyList(), live, emptyMap())).deleted
     }
 
     private fun connectionId(uid: String, baseUrl: String, username: String): String =
