@@ -206,7 +206,12 @@ final class ShellUITests: XCTestCase {
         try require(block.waitForExistence(timeout: timeout), "The overflow menu did not open")
         shot("16-chat-overflow")
         // A tap outside a menu dismisses it, and does nothing else.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        // A tap can be spent on the keyboard's own dismissal when the composer held the focus, so it
+        // is tried again (at most three taps) before the menu counts as stuck open.
+        for _ in 0..<3 where block.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            if block.waitForNonExistence(timeout: 10) { break }
+        }
         try require(block.waitForNonExistence(timeout: timeout), "The overflow menu did not close")
     }
 
