@@ -51,7 +51,10 @@ class EventColourSlotTest {
     @Test
     fun `a shared event takes its author's colour too`() {
         assertEquals("mom", eventColourSlot(event(isPrivate = false, createdBy = "u1"), names))
-        assertEquals("dad", eventColourSlot(event(isPrivate = false, createdBy = "u2").copy(parentOwner = "mom"), names))
+        assertEquals(
+            "dad",
+            eventColourSlot(event(isPrivate = false, createdBy = "u2").copy(parentOwner = "mom"), names)
+        )
     }
 
     @Test

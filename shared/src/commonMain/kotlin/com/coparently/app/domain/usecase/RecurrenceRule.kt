@@ -71,6 +71,8 @@ data class RecurrenceRule(
      * occurrence even where the rule would not produce it. With a [count] the series is walked from
      * the start, since the limit counts from there; without one it skips to [target]'s period.
      */
+    // The walk skips days before the start and stops at the count: two jumps, each one line.
+    @Suppress("LoopWithTooManyJumpStatements")
     internal fun starts(start: LocalDateTime, target: LocalDateTime): Sequence<LocalDateTime> = sequence {
         val first = start.date
         val skipped = if (count == null) firstPeriodNear(first, target.date) else 0L
@@ -122,7 +124,8 @@ data class RecurrenceRule(
         val units = when (frequency) {
             Frequency.DAILY -> target.toEpochDays() - first.toEpochDays()
             Frequency.WEEKLY -> (mondayOf(target).toEpochDays() - mondayOf(first).toEpochDays()) / DAYS_PER_WEEK
-            Frequency.MONTHLY -> (target.year - first.year) * MONTHS_PER_YEAR + (target.month.ordinal - first.month.ordinal)
+            Frequency.MONTHLY ->
+                (target.year - first.year) * MONTHS_PER_YEAR + (target.month.ordinal - first.month.ordinal)
         }
         return (units / interval - 1).coerceAtLeast(0)
     }
@@ -135,6 +138,7 @@ data class RecurrenceRule(
         const val MAX_COUNT = 999
 
         /** The ordinals a monthly rule accepts: the first four, and the last. */
+        @Suppress("MagicNumber") // the ordinals themselves
         val ORDINALS: Set<Int> = setOf(1, 2, 3, 4, -1)
 
         private const val DAYS_PER_WEEK = 7L
@@ -144,14 +148,22 @@ data class RecurrenceRule(
         private const val MAX_PERIODS = 15_000L
 
         private val CODES = mapOf(
-            DayOfWeek.MONDAY to "MO", DayOfWeek.TUESDAY to "TU", DayOfWeek.WEDNESDAY to "WE",
-            DayOfWeek.THURSDAY to "TH", DayOfWeek.FRIDAY to "FR", DayOfWeek.SATURDAY to "SA",
+            DayOfWeek.MONDAY to "MO",
+            DayOfWeek.TUESDAY to "TU",
+            DayOfWeek.WEDNESDAY to "WE",
+            DayOfWeek.THURSDAY to "TH",
+            DayOfWeek.FRIDAY to "FR",
+            DayOfWeek.SATURDAY to "SA",
             DayOfWeek.SUNDAY to "SU"
         )
         private val DAYS = CODES.entries.associate { (day, code) -> code to day }
         private val ORDINAL_DAY = Regex("^(-1|[1-4])(MO|TU|WE|TH|FR|SA|SU)$")
 
-        /** [pattern] as a rule, or null for a preset, a blank, or anything outside the grammar. */
+        /**
+         * [pattern] as a rule, or null for a preset, a blank, or anything outside the grammar. One
+         * early return per way a text can fall outside it, which reads better than one condition.
+         */
+        @Suppress("CyclomaticComplexMethod", "ReturnCount")
         fun parse(pattern: String?): RecurrenceRule? {
             if (pattern == null || !pattern.startsWith(PREFIX, ignoreCase = true)) return null
             val parts = pattern.substring(PREFIX.length).split(';').filter { it.isNotEmpty() }
@@ -177,7 +189,9 @@ data class RecurrenceRule(
         }
 
         /** The Monday of [date]'s ISO week. */
-        internal fun mondayOf(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+        internal fun mondayOf(
+            date: LocalDate
+        ): LocalDate = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
         /**
          * The [ordinal]th [day] of [monthStart]'s month (-1 the last), or null when the month has no
@@ -187,11 +201,11 @@ data class RecurrenceRule(
         internal fun nthWeekday(monthStart: LocalDate, day: DayOfWeek, ordinal: Int): LocalDate? {
             val next = monthStart.plus(1, DateTimeUnit.MONTH)
             return if (ordinal > 0) {
-                val offset = (day.isoDayNumber - monthStart.dayOfWeek.isoDayNumber + 7) % 7
-                monthStart.plus(offset + (ordinal - 1) * 7, DateTimeUnit.DAY).takeIf { it < next }
+                val offset = (day.isoDayNumber - monthStart.dayOfWeek.isoDayNumber + WEEK) % WEEK
+                monthStart.plus(offset + (ordinal - 1) * WEEK, DateTimeUnit.DAY).takeIf { it < next }
             } else {
                 val last = next.minus(1, DateTimeUnit.DAY)
-                last.minus((last.dayOfWeek.isoDayNumber - day.isoDayNumber + 7) % 7, DateTimeUnit.DAY)
+                last.minus((last.dayOfWeek.isoDayNumber - day.isoDayNumber + WEEK) % WEEK, DateTimeUnit.DAY)
             }
         }
 
@@ -200,11 +214,18 @@ data class RecurrenceRule(
          * one, which only "the last" can repeat.
          */
         fun ordinalOf(date: LocalDate): Int {
-            val n = (date.day - 1) / 7 + 1
-            return if (n > 4) -1 else n
+            val n = (date.day - 1) / WEEK + 1
+            return if (n > LAST_NUMBERED) LAST else n
         }
 
         /** Whether [date] is the last of its weekday in its month, so "the last" may be offered too. */
-        fun isLastOfMonth(date: LocalDate): Boolean = date.plus(7, DateTimeUnit.DAY).month != date.month
+        fun isLastOfMonth(date: LocalDate): Boolean = date.plus(WEEK, DateTimeUnit.DAY).month != date.month
+
+        /** Days in a week, as an Int for the day arithmetic above. */
+        private const val WEEK = 7
+
+        /** The highest numbered ordinal, and the one that stands for "the last". */
+        private const val LAST_NUMBERED = 4
+        private const val LAST = -1
     }
 }

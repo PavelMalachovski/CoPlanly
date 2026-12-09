@@ -140,7 +140,11 @@ class AddEditEventScreenTest {
                 event.copy(isPrivate = case.isPrivate, parentOwner = case.owner),
                 if (case.isPaired) "u2" else null
             )
-            val newEvent = descriptionReachesCoParent(isNewEvent = true, isPaired = case.isPaired, isPrivate = case.isPrivate)
+            val newEvent = descriptionReachesCoParent(
+                isNewEvent = true,
+                isPaired = case.isPaired,
+                isPrivate = case.isPrivate
+            )
 
             assertEquals(waits, newEvent, "$case")
             // An edit never asks again, so its description reaches nobody new.

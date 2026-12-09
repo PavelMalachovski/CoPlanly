@@ -100,10 +100,10 @@ import com.coparently.app.domain.time.plus
 import com.coparently.app.domain.time.wallClockNow
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.FamilyMember
+import com.coparently.app.presentation.common.LocalFamilyView
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.displayName
 import com.coparently.app.presentation.common.placeDescription
-import com.coparently.app.presentation.common.LocalFamilyView
 import com.coparently.app.presentation.common.placeOf
 import com.coparently.app.presentation.common.rememberToday
 import com.coparently.app.presentation.theme.CoPlanlyColors
@@ -794,7 +794,8 @@ private fun DayWeekPage(
                                         // this occurrence's times onto the whole series.
                                         // A waiting event is moved only by the parent who asked
                                         // (`movableBy`): to the other it is a question to answer.
-                                        resizable = !seg.clamped && !seg.event.isRecurring && seg.event.movableBy(viewerUid),
+                                        resizable = !seg.clamped && !seg.event.isRecurring &&
+                                            seg.event.movableBy(viewerUid),
                                         // A slice of a multi-day or overnight event moves the whole
                                         // event by the same days and minutes, its length kept (owner,
                                         // 9 December 2026: "a large event cannot be moved"); only its

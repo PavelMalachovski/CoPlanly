@@ -77,7 +77,7 @@ describe('family billing on the server', () => {
     else process.env.BILLING_ENABLED = savedFlag;
   });
 
-  it('creates a 14-day trial', async () => {
+  it('creates a 30-day trial', async () => {
     const db = fakeDb({});
     const out = await billing.ensureFamilyBillingImpl(db, AB, [BOB, ALICE], depsWith());
     assert.strictEqual(out, 'created');
@@ -86,7 +86,7 @@ describe('family billing on the server', () => {
     assert.deepStrictEqual(doc.memberHashes, [billing.sha256hex(ALICE), billing.sha256hex(BOB)]);
     assert.strictEqual(billing.millisOf(doc.trialStartedAt), NOW);
     assert.strictEqual(billing.millisOf(doc.trialEndsAt) - billing.millisOf(doc.trialStartedAt),
-        1209600000);
+        2592000000);
     assert.strictEqual(doc.comped, false);
     assert.strictEqual(doc.subscription, null);
     assert.strictEqual(doc.otherActiveSubscriptions, 0);

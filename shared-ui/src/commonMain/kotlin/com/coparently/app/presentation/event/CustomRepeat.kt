@@ -93,7 +93,10 @@ internal fun recurrenceRuleText(rule: RecurrenceRule, start: LocalDate): String 
             rule.weekdays.sortedBy { it.isoDayNumber }.joinToString(", ") { it.readerName(SHORT_DAY) }
         rule.frequency == Frequency.MONTHLY && rule.ordinal != null ->
             stringResource(nthResource(rule.ordinal), rule.weekdays.single().readerName(FULL_DAY))
-        rule.frequency == Frequency.MONTHLY -> stringResource(Res.string.event_repeat_monthly_same_day, start.day.toString())
+        rule.frequency == Frequency.MONTHLY -> stringResource(
+            Res.string.event_repeat_monthly_same_day,
+            start.day.toString()
+        )
         else -> null
     }
     val times = rule.count?.let { pluralStringResource(Res.plurals.event_repeat_count, it, it) }
@@ -110,6 +113,9 @@ internal fun recurrenceRuleText(rule: RecurrenceRule, start: LocalDate): String 
  * @param initial The rule to edit, or null for a new one (weekly, on the start's weekday).
  * @param onDone Called with the rule built.
  */
+// One dialog, one column of choices that each read the others: split, it would pass the same eight
+// pieces of state between its halves.
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CustomRepeatDialog(
@@ -122,8 +128,11 @@ internal fun CustomRepeatDialog(
     var intervalText by rememberSaveable { mutableStateOf((initial?.interval ?: 1).toString()) }
     var weekdays by rememberSaveable {
         mutableStateOf(
-            (initial?.weekdays?.takeIf { initial.frequency == Frequency.WEEKLY && it.isNotEmpty() } ?: setOf(start.dayOfWeek))
-                .map { it.isoDayNumber }.toSet()
+            (initial?.weekdays?.takeIf { initial.frequency == Frequency.WEEKLY && it.isNotEmpty() })
+                .orEmpty()
+                .ifEmpty { setOf(start.dayOfWeek) }
+                .map { it.isoDayNumber }
+                .toSet()
         )
     }
     // 0: the start's day of the month; otherwise the ordinal of its weekday (-1 the last).
@@ -159,7 +168,7 @@ internal fun CustomRepeatDialog(
             ) {
                 OutlinedTextField(
                     value = intervalText,
-                    onValueChange = { typed -> intervalText = typed.filter(Char::isDigit).take(2) },
+                    onValueChange = { typed -> intervalText = typed.filter(Char::isDigit).take(INTERVAL_DIGITS) },
                     label = { Text(stringResource(Res.string.event_repeat_every)) },
                     singleLine = true,
                     isError = interval == null,
@@ -236,7 +245,7 @@ internal fun CustomRepeatDialog(
                 if (endsAfter) {
                     OutlinedTextField(
                         value = countText,
-                        onValueChange = { typed -> countText = typed.filter(Char::isDigit).take(3) },
+                        onValueChange = { typed -> countText = typed.filter(Char::isDigit).take(COUNT_DIGITS) },
                         label = { Text(stringResource(Res.string.event_repeat_times_label)) },
                         singleLine = true,
                         isError = count == null,
@@ -275,6 +284,7 @@ private fun SectionHeading(text: StringResource) {
 }
 
 /** The string naming [ordinal]'s weekday of the month: 1–4, or -1 for the last. */
+@Suppress("MagicNumber") // the ordinals themselves
 private fun nthResource(ordinal: Int): StringResource = when (ordinal) {
     1 -> Res.string.event_repeat_nth_1
     2 -> Res.string.event_repeat_nth_2
@@ -282,6 +292,10 @@ private fun nthResource(ordinal: Int): StringResource = when (ordinal) {
     4 -> Res.string.event_repeat_nth_4
     else -> Res.string.event_repeat_nth_last
 }
+
+/** The digits an interval (up to 99) and a count (up to 999) may have. */
+private const val INTERVAL_DIGITS = 2
+private const val COUNT_DIGITS = 3
 
 private const val SHORT_DAY = "EEE"
 private const val FULL_DAY = "EEEE"

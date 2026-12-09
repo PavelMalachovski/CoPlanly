@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.data.family.RecordPlace
+import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.domain.model.Event
 import com.coparently.app.presentation.common.placeOf
 import com.coparently.app.presentation.theme.CoPlanlyCorners

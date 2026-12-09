@@ -122,10 +122,10 @@ import com.coparently.app.presentation.common.rememberRecordPhoto
 import com.coparently.app.presentation.common.shellDrawsBars
 import com.coparently.app.presentation.common.toggling
 import com.coparently.app.presentation.components.TimePickerDialog
+import com.coparently.app.presentation.parentingplan.coParentLabel
 import com.coparently.app.presentation.platform.AppImage
 import com.coparently.app.presentation.platform.LocalFilePicker
 import com.coparently.app.presentation.platform.LocalPlatformImages
-import com.coparently.app.presentation.parentingplan.coParentLabel
 import com.coparently.app.presentation.theme.IconSizes
 import com.coparently.app.presentation.theme.Motion
 import com.coparently.app.presentation.theme.ParentColors
@@ -1417,9 +1417,8 @@ fun AddEditEventScreen(
                             icon = Icons.Default.Repeat,
                             onClick = open,
                             trailing = {
-                                OptionValue(
-                                    repeatOptions.firstOrNull { it.first == (customRule?.encode() ?: recurrencePattern) }?.second
-                                )
+                                val shown = customRule?.encode() ?: recurrencePattern
+                                OptionValue(repeatOptions.firstOrNull { it.first == shown }?.second)
                             }
                         )
                     },

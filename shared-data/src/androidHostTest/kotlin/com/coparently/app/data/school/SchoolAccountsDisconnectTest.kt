@@ -42,7 +42,15 @@ class SchoolAccountsDisconnectTest {
     private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
     private fun event(id: String, day: LocalDate) = LocalDateTime(day.year, day.month, day.day, 8, 0).let {
-        Event(id = id, title = "Lessons", startDateTime = it, eventType = "school", parentOwner = "mom", createdAt = it, updatedAt = it)
+        Event(
+            id = id,
+            title = "Lessons",
+            startDateTime = it,
+            eventType = "school",
+            parentOwner = "mom",
+            createdAt = it,
+            updatedAt = it
+        )
     }
 
     private fun connection(ledger: Map<String, SchoolImportRecord>) = StoredSchoolConnection(
@@ -94,7 +102,11 @@ class SchoolAccountsDisconnectTest {
 
     @Test
     fun `a connection with nothing ahead deletes nothing`() = runTest {
-        store.put(connection(mapOf("past" to SchoolImportRecord(SchoolImportKind.EVENT, today.minus(3, DateTimeUnit.DAY), "fp"))))
+        store.put(
+            connection(
+                mapOf("past" to SchoolImportRecord(SchoolImportKind.EVENT, today.minus(3, DateTimeUnit.DAY), "fp"))
+            )
+        )
         coEvery { writer.existing(emptySet()) } returns emptyMap()
 
         assertEquals(0, accounts.disconnect("c1"))

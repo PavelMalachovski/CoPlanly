@@ -4033,7 +4033,7 @@ exports.assertFamilyEntitledImpl = assertFamilyEntitledImpl;
 
 /**
  * Launch backfill (operator only): every family formed before billing went live starts its
- * fourteen-day trial now. Idempotent: a family with a billing document keeps it.
+ * thirty-day trial now. Idempotent: a family with a billing document keeps it.
  */
 exports.backfillFamilyBilling = regional.runWith({timeoutSeconds: 540}).https
     .onCall(async (data, context) => {

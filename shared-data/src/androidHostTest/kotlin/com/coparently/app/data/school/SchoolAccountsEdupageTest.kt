@@ -30,7 +30,8 @@ class SchoolAccountsEdupageTest {
     private val edupage = mockk<EdupageClient>()
     private val users = mockk<UserRepository>()
     private val scheduler = mockk<SchoolImportScheduler>(relaxed = true)
-    private val accounts = SchoolAccounts(mockk<BakalariClient>(), edupage, store, users, scheduler, mockk(relaxed = true))
+    private val accounts =
+        SchoolAccounts(mockk<BakalariClient>(), edupage, store, users, scheduler, mockk(relaxed = true))
 
     private val child = EdupageChild("-1234", "Anna Nováková", "5.A")
     private val account = EdupageAccount("ZŠ Beroun", "Novák Petr", true, listOf(child), 2026)

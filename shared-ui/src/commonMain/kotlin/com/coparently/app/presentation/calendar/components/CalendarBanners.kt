@@ -30,13 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.custody.ContactWindow
 import com.coparently.app.domain.events.AllDayEvent
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.calendar.eventColourSlot
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.theme.CoPlanlyColors
 import com.coparently.app.presentation.theme.CoPlanlyCorners
 import com.coparently.app.presentation.theme.IconSizes
 import com.coparently.app.presentation.theme.LayoutConstants
-import com.coparently.app.presentation.calendar.eventColourSlot
 import com.coparently.app.presentation.theme.ParentColors
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.presentation.theme.bodyMediumEmphasized

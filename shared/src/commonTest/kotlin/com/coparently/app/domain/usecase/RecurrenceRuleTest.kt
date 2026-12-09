@@ -26,7 +26,13 @@ class RecurrenceRuleTest {
         updatedAt = start
     )
 
-    private fun days(pattern: String, start: LocalDateTime, from: LocalDate, to: LocalDate, endDate: LocalDate? = null) =
+    private fun days(
+        pattern: String,
+        start: LocalDateTime,
+        from: LocalDate,
+        to: LocalDate,
+        endDate: LocalDate? = null
+    ) =
         RecurrenceExpander.expand(
             event(pattern, start, endDate),
             LocalDateTime(from.year, from.month, from.day, 0, 0),
@@ -60,7 +66,14 @@ class RecurrenceRuleTest {
         // Tuesday 1 December 2026.
         val start = LocalDateTime(2026, 12, 1, 16, 0)
         assertEquals(
-            listOf(LocalDate(2026, 12, 1), LocalDate(2026, 12, 3), LocalDate(2026, 12, 15), LocalDate(2026, 12, 17), LocalDate(2026, 12, 29), LocalDate(2026, 12, 31)),
+            listOf(
+                LocalDate(2026, 12, 1),
+                LocalDate(2026, 12, 3),
+                LocalDate(2026, 12, 15),
+                LocalDate(2026, 12, 17),
+                LocalDate(2026, 12, 29),
+                LocalDate(2026, 12, 31)
+            ),
             days("RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH", start, LocalDate(2026, 12, 1), LocalDate(2026, 12, 31))
         )
     }
@@ -101,7 +114,12 @@ class RecurrenceRuleTest {
         )
         assertEquals(
             listOf(LocalDate(2027, 1, 31), LocalDate(2027, 3, 31), LocalDate(2027, 5, 31)),
-            days("RRULE:FREQ=MONTHLY;INTERVAL=2", LocalDateTime(2027, 1, 31, 9, 0), LocalDate(2027, 1, 1), LocalDate(2027, 6, 30))
+            days(
+                "RRULE:FREQ=MONTHLY;INTERVAL=2",
+                LocalDateTime(2027, 1, 31, 9, 0),
+                LocalDate(2027, 1, 1),
+                LocalDate(2027, 6, 30)
+            )
         )
     }
 
@@ -129,7 +147,13 @@ class RecurrenceRuleTest {
         val start = LocalDateTime(2026, 12, 1, 16, 0)
         assertEquals(
             listOf(LocalDate(2026, 12, 1), LocalDate(2026, 12, 3)),
-            days("RRULE:FREQ=WEEKLY;BYDAY=TU,TH", start, LocalDate(2026, 12, 1), LocalDate(2026, 12, 31), endDate = LocalDate(2026, 12, 7))
+            days(
+                "RRULE:FREQ=WEEKLY;BYDAY=TU,TH",
+                start,
+                LocalDate(2026, 12, 1),
+                LocalDate(2026, 12, 31),
+                endDate = LocalDate(2026, 12, 7)
+            )
         )
     }
 

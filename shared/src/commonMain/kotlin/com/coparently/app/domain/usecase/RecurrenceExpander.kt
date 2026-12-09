@@ -86,6 +86,8 @@ object RecurrenceExpander {
     }
 
     /** [expand] for a [RecurrenceRule]: its starts from the range's first period, each kept as above. */
+    // The same six inputs [expand] works with; a holder class would only rename them.
+    @Suppress("LongParameterList")
     private fun expandRule(
         event: Event,
         rule: RecurrenceRule,
@@ -95,15 +97,13 @@ object RecurrenceExpander {
         recurrenceEnd: LocalDateTime?
     ): List<Event> {
         val target = duration?.takeUnless { it.isNegative() }?.let { rangeStart - it } ?: rangeStart
-        val occurrences = mutableListOf<Event>()
-        for (start in rule.starts(event.startDateTime, target)) {
-            if (occurrences.size >= MAX_OCCURRENCES) break
-            if (start > rangeEnd) break
-            if (recurrenceEnd != null && start > recurrenceEnd) break
-            val end = duration?.let { start + it }
-            if ((end ?: start) >= rangeStart) occurrences.add(event.copy(startDateTime = start, endDateTime = end))
-        }
-        return occurrences
+        val last = listOfNotNull(rangeEnd, recurrenceEnd).min()
+        return rule.starts(event.startDateTime, target)
+            .takeWhile { it <= last }
+            .map { start -> event.copy(startDateTime = start, endDateTime = duration?.let { start + it }) }
+            .filter { (it.endDateTime ?: it.startDateTime) >= rangeStart }
+            .take(MAX_OCCURRENCES)
+            .toList()
     }
 
     /**
