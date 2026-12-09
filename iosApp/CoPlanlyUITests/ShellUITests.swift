@@ -946,8 +946,14 @@ final class ShellUITests: XCTestCase {
         try goToFamilyRoot()
         let row = try element(containing: "Court orders, school letters")
         let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        for _ in 0..<6 where row.frame.maxY > screenBottom {
-            app.swipeUp()
+        // A short drag, not a swipe: a swipe's fling carried the row past the top of the list,
+        // under the bar, once Settings grew (Terms of service, the Assistant), and the tap there
+        // opened nothing.
+        for _ in 0..<12 where row.frame.maxY > screenBottom {
+            drag(from: 0.7, to: 0.5)
+        }
+        for _ in 0..<4 where row.frame.minY < 140 {
+            drag(from: 0.5, to: 0.65)
         }
         sleep(1)
         press(row)
@@ -1183,8 +1189,14 @@ final class ShellUITests: XCTestCase {
     private func openFromSettings(_ title: String) throws {
         let row = try element(containing: title)
         let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        for _ in 0..<6 where row.frame.maxY > screenBottom {
-            app.swipeUp()
+        // A short drag, not a swipe: a swipe's fling carried the row past the top of the list,
+        // under the bar, once Settings grew (Terms of service, the Assistant), and the tap there
+        // opened nothing.
+        for _ in 0..<12 where row.frame.maxY > screenBottom {
+            drag(from: 0.7, to: 0.5)
+        }
+        for _ in 0..<4 where row.frame.minY < 140 {
+            drag(from: 0.5, to: 0.65)
         }
         // A tap while the list still glides after a swipe only stops it: let it settle, and tap
         // once more if the first tap was spent that way.
@@ -1221,8 +1233,14 @@ final class ShellUITests: XCTestCase {
         try goToFamilyRoot()
         let row = try element(containing: "Custody schedule")
         let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        for _ in 0..<6 where row.frame.maxY > screenBottom {
-            app.swipeUp()
+        // A short drag, not a swipe: a swipe's fling carried the row past the top of the list,
+        // under the bar, once Settings grew (Terms of service, the Assistant), and the tap there
+        // opened nothing.
+        for _ in 0..<12 where row.frame.maxY > screenBottom {
+            drag(from: 0.7, to: 0.5)
+        }
+        for _ in 0..<4 where row.frame.minY < 140 {
+            drag(from: 0.5, to: 0.65)
         }
         sleep(1)
         press(row)
@@ -1385,6 +1403,14 @@ final class ShellUITests: XCTestCase {
 
     /// Taps [element] where it is drawn. Compose's elements are not always reported hittable, so a
     /// tap at their centre stands in for XCUITest's own hit test.
+    /// A slow vertical drag over the window, from and to fractions of its height: it scrolls a
+    /// list by about that distance and leaves no fling behind it.
+    private func drag(from: CGFloat, to: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     private func press(_ element: XCUIElement) {
         if element.isHittable {
             element.tap()
