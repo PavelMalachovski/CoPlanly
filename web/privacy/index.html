@@ -82,7 +82,7 @@
 
 <div class="draft" role="note">
   <p><strong>Draft.</strong> This page has not been reviewed by a lawyer and is not in force.
-    Placeholders still to be filled in: <code>{{AI_PROVIDER_RETENTION}}</code>, <code>{{EMAIL_PROVIDER}}</code>, <code>{{PLACEHOLDER}}</code>.</p>
+    Placeholders still to be filled in: <code>{{AI_PROVIDER_RETENTION}}</code>, <code>{{PLACEHOLDER}}</code>.</p>
 </div>
 
 <h1>CoPlanly — Privacy Policy</h1>
@@ -107,10 +107,6 @@ facts only the owner can supply; each is a <code>{{PLACEHOLDER}}</code> in the t
 </tr>
 </thead>
 <tbody><tr>
-<td><code>{{EMAIL_PROVIDER}}</code></td>
-<td>The service the &quot;Trigger Email from Firestore&quot; extension sends through (SendGrid, Mailgun or another SMTP provider), its company and where it processes, once the owner has chosen it — see <code>functions/README.md</code>, &quot;sweepInactiveAccounts&quot;. Its DPA goes in the ROPA&#39;s processor table</td>
-</tr>
-<tr>
 <td><code>{{AI_PROVIDER_RETENTION}}</code></td>
 <td>What Google keeps of a writing-help request on its side (prompt caching, abuse monitoring) under the project&#39;s Vertex AI settings, once the owner has checked and configured them — see <code>functions/README.md</code>, &quot;AI assist&quot;</td>
 </tr>
@@ -727,11 +723,6 @@ the phone erases them.</p>
 <td>Selling the subscription and taking payment, under Google Play&#39;s terms — we never see your card</td>
 </tr>
 <tr>
-<td>{{EMAIL_PROVIDER}}, <strong>our processor</strong></td>
-<td>Your email address and the text of one email, only if your account has not been used for 24 months</td>
-<td>Sending the warning before an unused account is deleted</td>
-</tr>
-<tr>
 <td>Apple (Apple Push Notification service), <strong>our processor</strong>, if you use an iPhone</td>
 <td>Your iPhone&#39;s push token and each notification sent to it, with the facts it carries (who, what, a title, an amount, a child&#39;s first name, the start of a message)</td>
 <td>Delivering notifications to an iPhone, which only Apple&#39;s service can do</td>
@@ -767,11 +758,11 @@ daily on our servers, not by hand.</p>
 </thead>
 <tbody><tr>
 <td>Your account and everything you entered</td>
-<td>Until you delete it, or delete the record. <strong>An account nobody has opened for 24 months</strong> is warned, by a notification and an email to its address, and deleted <strong>60 days</strong> later as if you had deleted it yourself — unless you open the app in that time, which cancels it</td>
+<td>Until you delete it, or delete the record. <strong>An account nobody has opened for 24 months</strong> is warned by a notification, and deleted <strong>60 days</strong> later as if you had deleted it yourself — unless you open the app in that time, which cancels it</td>
 </tr>
 <tr>
-<td>The record that we warned an unused account, and the warning email</td>
-<td>Deleted when the account is used again or deleted; the email itself is kept by our email provider no longer than its delivery needs</td>
+<td>The record that we warned an unused account</td>
+<td>Deleted when the account is used again or deleted</td>
 </tr>
 <tr>
 <td>A sticker</td>

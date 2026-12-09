@@ -910,8 +910,11 @@ GDPR's storage limitation (Art. 5(1)(e)): an account nobody uses is not kept for
 
 **Switching it on, in this order:**
 
-1. Choose an email provider (prefer one processing in the EU), sign its DPA, and fill
-   `{{EMAIL_PROVIDER}}` in the privacy policy and the ROPA's processor table.
+1. Choose an email provider (prefer one processing in the EU), sign its DPA, fill
+   `{{EMAIL_PROVIDER}}` in the ROPA's processor table, and put the email back into the privacy
+   policy: a recipients row for the provider, "by a notification and an email to its address" in
+   the retention table, and the warning email's own row there (all three left the published policy
+   on 9 December 2026, while the provider was unchosen and the email off).
 2. Install the **Trigger Email from Firestore** extension with the collection **`mail`**, the
    provider's SMTP URI, the sender address, and a TTL that deletes delivered documents (the
    extension's "expire" setting, e.g. 30 days): a `mail` document holds an address.

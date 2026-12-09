@@ -18,7 +18,6 @@
 >
 > | Placeholder | What goes in |
 > | --- | --- |
-> | `{{EMAIL_PROVIDER}}` | The service the "Trigger Email from Firestore" extension sends through (SendGrid, Mailgun or another SMTP provider), its company and where it processes, once the owner has chosen it — see `functions/README.md`, "sweepInactiveAccounts". Its DPA goes in the ROPA's processor table |
 > | `{{AI_PROVIDER_RETENTION}}` | What Google keeps of a writing-help request on its side (prompt caching, abuse monitoring) under the project's Vertex AI settings, once the owner has checked and configured them — see `functions/README.md`, "AI assist" |
 >
 > The controller is a Czech *s.r.o.* (owner decision, September 2026). No DPO is appointed at
@@ -624,7 +623,6 @@ We do not sell personal data, and we do not use it for advertising.
 | Google (Calendar API) | Only your calendar, only if you connect it | The integration you enabled — for your Google Calendar, Google is responsible under its own privacy policy |
 | Apple, if you sign in with Apple | The authorisation code to exchange and, when you remove Apple or delete your account, the token to revoke | Sign in with Apple, which you chose — for your Apple ID, Apple is responsible under its own privacy policy |
 | Google Play, **a controller in its own right**, if you subscribe | The purchase and its payment, and a fingerprint of your account identifier | Selling the subscription and taking payment, under Google Play's terms — we never see your card |
-| {{EMAIL_PROVIDER}}, **our processor** | Your email address and the text of one email, only if your account has not been used for 24 months | Sending the warning before an unused account is deleted |
 | Apple (Apple Push Notification service), **our processor**, if you use an iPhone | Your iPhone's push token and each notification sent to it, with the facts it carries (who, what, a title, an amount, a child's first name, the start of a message) | Delivering notifications to an iPhone, which only Apple's service can do |
 
 **Where your data is processed.** Our database and file storage are located in
@@ -656,8 +654,8 @@ daily on our servers, not by hand.
 
 | What | How long |
 | --- | --- |
-| Your account and everything you entered | Until you delete it, or delete the record. **An account nobody has opened for 24 months** is warned, by a notification and an email to its address, and deleted **60 days** later as if you had deleted it yourself — unless you open the app in that time, which cancels it |
-| The record that we warned an unused account, and the warning email | Deleted when the account is used again or deleted; the email itself is kept by our email provider no longer than its delivery needs |
+| Your account and everything you entered | Until you delete it, or delete the record. **An account nobody has opened for 24 months** is warned by a notification, and deleted **60 days** later as if you had deleted it yourself — unless you open the app in that time, which cancels it |
+| The record that we warned an unused account | Deleted when the account is used again or deleted |
 | A sticker | Until the two of you unlink, or either of you deletes their account |
 | A payment one of you recorded, and its confirmation | Until either parent deletes their account — it stays after the two of you unlink, as part of what you recorded |
 | A child support agreement and its proposal | Until the two of you unlink, or either of you deletes their account |
