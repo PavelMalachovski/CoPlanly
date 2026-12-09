@@ -113,4 +113,38 @@
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>
     </plurals>
+    <string name="event_repeat_custom">Custom…</string>
+    <string name="event_repeat_custom_title">Custom repeat</string>
+    <string name="event_repeat_every">Every</string>
+    <string name="event_repeat_unit_days">Days</string>
+    <string name="event_repeat_unit_weeks">Weeks</string>
+    <string name="event_repeat_unit_months">Months</string>
+    <string name="event_repeat_on_days">On these days</string>
+    <string name="event_repeat_monthly_same_day">On day %1$s of the month</string>
+    <string name="event_repeat_nth_1">On the first %1$s</string>
+    <string name="event_repeat_nth_2">On the second %1$s</string>
+    <string name="event_repeat_nth_3">On the third %1$s</string>
+    <string name="event_repeat_nth_4">On the fourth %1$s</string>
+    <string name="event_repeat_nth_last">On the last %1$s</string>
+    <string name="event_repeat_ends">Ends</string>
+    <string name="event_repeat_ends_never">Never or on a date</string>
+    <string name="event_repeat_ends_after">After a number of times</string>
+    <string name="event_repeat_times_label">Times</string>
+    <string name="event_repeat_done">Done</string>
+    <plurals name="event_repeat_every_days">
+        <item quantity="one">Every %1$d days</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="event_repeat_every_weeks">
+        <item quantity="one">Every %1$d weeks</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="event_repeat_every_months">
+        <item quantity="one">Every %1$d months</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="event_repeat_count">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
 </resources>

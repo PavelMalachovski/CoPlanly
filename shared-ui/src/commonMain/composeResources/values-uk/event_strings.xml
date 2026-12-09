@@ -99,4 +99,46 @@
         <item quantity="many">і ще %1$d</item>
         <item quantity="other">і ще %1$d</item>
     </plurals>
+    <string name="event_repeat_custom">Свій варіант…</string>
+    <string name="event_repeat_custom_title">Власне повторення</string>
+    <string name="event_repeat_every">Кожні</string>
+    <string name="event_repeat_unit_days">Дні</string>
+    <string name="event_repeat_unit_weeks">Тижні</string>
+    <string name="event_repeat_unit_months">Місяці</string>
+    <string name="event_repeat_on_days">У ці дні</string>
+    <string name="event_repeat_monthly_same_day">%1$s-го числа</string>
+    <string name="event_repeat_nth_1">%1$s № 1 у місяці</string>
+    <string name="event_repeat_nth_2">%1$s № 2 у місяці</string>
+    <string name="event_repeat_nth_3">%1$s № 3 у місяці</string>
+    <string name="event_repeat_nth_4">%1$s № 4 у місяці</string>
+    <string name="event_repeat_nth_last">%1$s, востаннє в місяці</string>
+    <string name="event_repeat_ends">Завершення</string>
+    <string name="event_repeat_ends_never">Ніколи або в дату</string>
+    <string name="event_repeat_ends_after">Після кількох повторень</string>
+    <string name="event_repeat_times_label">Разів</string>
+    <string name="event_repeat_done">Готово</string>
+    <plurals name="event_repeat_every_days">
+        <item quantity="one">Кожен %1$d день</item>
+        <item quantity="few">Кожні %1$d дні</item>
+        <item quantity="many">Кожні %1$d днів</item>
+        <item quantity="other">Кожні %1$d дня</item>
+    </plurals>
+    <plurals name="event_repeat_every_weeks">
+        <item quantity="one">Кожен %1$d тиждень</item>
+        <item quantity="few">Кожні %1$d тижні</item>
+        <item quantity="many">Кожні %1$d тижнів</item>
+        <item quantity="other">Кожні %1$d тижня</item>
+    </plurals>
+    <plurals name="event_repeat_every_months">
+        <item quantity="one">Кожен %1$d місяць</item>
+        <item quantity="few">Кожні %1$d місяці</item>
+        <item quantity="many">Кожні %1$d місяців</item>
+        <item quantity="other">Кожні %1$d місяця</item>
+    </plurals>
+    <plurals name="event_repeat_count">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d рази</item>
+        <item quantity="many">%1$d разів</item>
+        <item quantity="other">%1$d разу</item>
+    </plurals>
 </resources>

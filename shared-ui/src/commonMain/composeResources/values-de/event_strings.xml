@@ -97,4 +97,38 @@
         <item quantity="one">und %1$d weiterer Termin</item>
         <item quantity="other">und %1$d weitere Termine</item>
     </plurals>
+    <string name="event_repeat_custom">Benutzerdefiniert…</string>
+    <string name="event_repeat_custom_title">Eigene Wiederholung</string>
+    <string name="event_repeat_every">Alle</string>
+    <string name="event_repeat_unit_days">Tage</string>
+    <string name="event_repeat_unit_weeks">Wochen</string>
+    <string name="event_repeat_unit_months">Monate</string>
+    <string name="event_repeat_on_days">An diesen Tagen</string>
+    <string name="event_repeat_monthly_same_day">Am %1$s. des Monats</string>
+    <string name="event_repeat_nth_1">Am 1. %1$s im Monat</string>
+    <string name="event_repeat_nth_2">Am 2. %1$s im Monat</string>
+    <string name="event_repeat_nth_3">Am 3. %1$s im Monat</string>
+    <string name="event_repeat_nth_4">Am 4. %1$s im Monat</string>
+    <string name="event_repeat_nth_last">Am letzten %1$s im Monat</string>
+    <string name="event_repeat_ends">Ende</string>
+    <string name="event_repeat_ends_never">Nie oder an einem Datum</string>
+    <string name="event_repeat_ends_after">Nach einer Anzahl von Malen</string>
+    <string name="event_repeat_times_label">Anzahl</string>
+    <string name="event_repeat_done">Fertig</string>
+    <plurals name="event_repeat_every_days">
+        <item quantity="one">Alle %1$d Tage</item>
+        <item quantity="other">Alle %1$d Tage</item>
+    </plurals>
+    <plurals name="event_repeat_every_weeks">
+        <item quantity="one">Alle %1$d Wochen</item>
+        <item quantity="other">Alle %1$d Wochen</item>
+    </plurals>
+    <plurals name="event_repeat_every_months">
+        <item quantity="one">Alle %1$d Monate</item>
+        <item quantity="other">Alle %1$d Monate</item>
+    </plurals>
+    <plurals name="event_repeat_count">
+        <item quantity="one">%1$d Mal</item>
+        <item quantity="other">%1$d Mal</item>
+    </plurals>
 </resources>

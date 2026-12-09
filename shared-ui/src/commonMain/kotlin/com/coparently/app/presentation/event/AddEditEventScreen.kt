@@ -89,6 +89,7 @@ import com.coparently.app.domain.files.RecordPhotoCodec
 import com.coparently.app.domain.files.RecordPhotoKind
 import com.coparently.app.domain.model.Event
 import com.coparently.app.domain.time.wallClockNow
+import com.coparently.app.domain.usecase.RecurrenceRule
 import com.coparently.app.presentation.calendar.CalendarViewModel
 import com.coparently.app.presentation.common.AdaptiveOptionRow
 import com.coparently.app.presentation.common.AdaptiveSwitch
@@ -202,6 +203,7 @@ import com.coparently.app.resources.event_reminder_2_hours
 import com.coparently.app.resources.event_reminder_30_min
 import com.coparently.app.resources.event_reminder_none
 import com.coparently.app.resources.event_repeat_biweekly
+import com.coparently.app.resources.event_repeat_custom
 import com.coparently.app.resources.event_repeat_daily
 import com.coparently.app.resources.event_repeat_monthly
 import com.coparently.app.resources.event_repeat_none
@@ -372,6 +374,9 @@ fun AddEditEventScreen(
     // MVP1 fields: recurrence, reminder, privacy
     var recurrencePattern by rememberSaveable { mutableStateOf<String?>(null) }
     var recurrenceEndDate by rememberSaveable(stateSaver = NullableLocalDateSaver) { mutableStateOf<LocalDate?>(null) }
+    // The custom rule `recurrencePattern` holds, if it is one, and whether its dialog is open.
+    val customRule = remember(recurrencePattern) { RecurrenceRule.parse(recurrencePattern) }
+    var showCustomRepeat by rememberSaveable { mutableStateOf(false) }
     var showRecurrenceEndPicker by remember { mutableStateOf(false) }
     var reminderMinutes by rememberSaveable {
         mutableStateOf<Int?>(if (eventId == null) DEFAULT_REMINDER_MINUTES else null)
@@ -1378,6 +1383,11 @@ fun AddEditEventScreen(
                 "weekly" to stringResource(Res.string.event_repeat_weekly),
                 "biweekly" to stringResource(Res.string.event_repeat_biweekly),
                 "monthly" to stringResource(Res.string.event_repeat_monthly)
+            ) + listOfNotNull(
+                // A custom rule (owner, 9 December 2026) is offered as itself, then "Custom…" to
+                // build one (`CustomRepeatDialog`).
+                customRule?.let { rule -> rule.encode() to recurrenceRuleText(rule, startDate) },
+                CUSTOM_REPEAT to stringResource(Res.string.event_repeat_custom)
             )
             val reminderOptions = REMINDER_OPTIONS.map { (value, labelRes) -> value to stringResource(labelRes) }
             // Picking a reminder is the moment notifications become relevant —
@@ -1387,15 +1397,19 @@ fun AddEditEventScreen(
             SectionGroup {
                 val repeatTitle = stringResource(Res.string.event_form_repeat)
                 val onRepeat: (String?) -> Unit = { value ->
-                    recurrencePattern = value
-                    if (value == null) recurrenceEndDate = null
+                    if (value == CUSTOM_REPEAT) {
+                        showCustomRepeat = true
+                    } else {
+                        recurrencePattern = value
+                        if (value == null) recurrenceEndDate = null
+                    }
                 }
                 // A dialog of radio rows on Android, the system's menu from the row on the iPhone.
                 AdaptiveOptionRow(
                     title = repeatTitle,
                     icon = Icons.Default.Repeat,
                     options = repeatOptions,
-                    selected = recurrencePattern,
+                    selected = customRule?.encode() ?: recurrencePattern,
                     onSelect = onRepeat,
                     row = { open ->
                         SectionRow(
@@ -1403,7 +1417,9 @@ fun AddEditEventScreen(
                             icon = Icons.Default.Repeat,
                             onClick = open,
                             trailing = {
-                                OptionValue(repeatOptions.firstOrNull { it.first == recurrencePattern }?.second)
+                                OptionValue(
+                                    repeatOptions.firstOrNull { it.first == (customRule?.encode() ?: recurrencePattern) }?.second
+                                )
                             }
                         )
                     },
@@ -1411,7 +1427,7 @@ fun AddEditEventScreen(
                         EventOptionDialog(
                             title = repeatTitle,
                             options = repeatOptions,
-                            selected = recurrencePattern,
+                            selected = customRule?.encode() ?: recurrencePattern,
                             onSelect = { value ->
                                 onRepeat(value)
                                 dismiss()
@@ -1420,8 +1436,8 @@ fun AddEditEventScreen(
                         )
                     }
                 )
-                // Recurrence end date (optional, only for recurring events)
-                if (recurrencePattern != null) {
+                // Recurrence end date (optional, only for recurring events; a counted rule ends itself)
+                if (recurrencePattern != null && customRule?.count == null) {
                     Divider()
                     SectionRow(
                         title = stringResource(Res.string.event_form_repeat_until),
@@ -1711,6 +1727,19 @@ fun AddEditEventScreen(
     }
 
     // Recurrence end date picker
+    if (showCustomRepeat) {
+        CustomRepeatDialog(
+            start = startDate,
+            initial = customRule,
+            onDismiss = { showCustomRepeat = false },
+            onDone = { rule ->
+                recurrencePattern = rule.encode()
+                // A counted rule ends itself; a calendar holds a count or an end date, not both.
+                if (rule.count != null) recurrenceEndDate = null
+                showCustomRepeat = false
+            }
+        )
+    }
     if (showRecurrenceEndPicker) {
         LocalDatePickerDialog(
             initialDate = recurrenceEndDate ?: startDate.plus(3, DateTimeUnit.MONTH),

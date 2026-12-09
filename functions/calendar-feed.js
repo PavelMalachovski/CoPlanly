@@ -458,6 +458,52 @@ const RRULES = {
   monthly: 'FREQ=MONTHLY',
 };
 
+/**
+ * A custom rule's text without its `RRULE:` prefix, canonical, or undefined when [pattern] is not
+ * one. The grammar is `RecurrenceRule`'s (`shared/…/domain/usecase/RecurrenceRule.kt`, owner,
+ * 9 December 2026): FREQ DAILY, WEEKLY or MONTHLY; INTERVAL 1–99; BYDAY weekdays for WEEKLY or one
+ * ordinal weekday (1–4, -1) for MONTHLY; COUNT 1–999. Change both together.
+ *
+ * @param {*} pattern The stored `recurrencePattern`.
+ * @return {string|undefined}
+ */
+function customRrule(pattern) {
+  if (typeof pattern !== 'string' || !/^rrule:/i.test(pattern)) return undefined;
+  const parts = pattern.slice(6).split(';').filter((p) => p.length > 0);
+  const fields = {};
+  for (const part of parts) {
+    const eq = part.indexOf('=');
+    if (eq < 0) return undefined;
+    const key = part.slice(0, eq).toUpperCase();
+    if (key in fields || !['FREQ', 'INTERVAL', 'BYDAY', 'COUNT'].includes(key)) return undefined;
+    fields[key] = part.slice(eq + 1).toUpperCase();
+  }
+  const freq = fields.FREQ;
+  if (!['DAILY', 'WEEKLY', 'MONTHLY'].includes(freq)) return undefined;
+  const out = [`FREQ=${freq}`];
+  if (fields.INTERVAL !== undefined) {
+    if (!/^\d{1,2}$/.test(fields.INTERVAL) || Number(fields.INTERVAL) < 1) return undefined;
+    if (Number(fields.INTERVAL) !== 1) out.push(`INTERVAL=${Number(fields.INTERVAL)}`);
+  }
+  if (fields.BYDAY !== undefined) {
+    const order = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+    if (freq === 'WEEKLY') {
+      const days = fields.BYDAY.split(',');
+      if (days.some((d) => !order.includes(d)) || new Set(days).size !== days.length) return undefined;
+      out.push(`BYDAY=${days.sort((a, b) => order.indexOf(a) - order.indexOf(b)).join(',')}`);
+    } else if (freq === 'MONTHLY' && /^(-1|[1-4])(MO|TU|WE|TH|FR|SA|SU)$/.test(fields.BYDAY)) {
+      out.push(`BYDAY=${fields.BYDAY}`);
+    } else {
+      return undefined;
+    }
+  }
+  if (fields.COUNT !== undefined) {
+    if (!/^\d{1,3}$/.test(fields.COUNT) || Number(fields.COUNT) < 1) return undefined;
+    out.push(`COUNT=${Number(fields.COUNT)}`);
+  }
+  return out.join(';');
+}
+
 // ── Localised labels ───────────────────────────────────────────────────────────────────────
 
 /**
@@ -579,8 +625,11 @@ function eventLines(doc, ctx) {
   const end = icsLocalDateTime(doc.endDateTime);
   const lastDay = end && end.text >= start.text ? end.day : start.day;
 
-  const rrule = doc.isRecurring === true ? RRULES[doc.recurrencePattern] : undefined;
-  const until = rrule ? dayNumber(doc.recurrenceEndDate) : NaN;
+  const rrule = doc.isRecurring === true ?
+    (RRULES[doc.recurrencePattern] || customRrule(doc.recurrencePattern)) :
+    undefined;
+  // RFC 5545 forbids COUNT and UNTIL together: a counted rule keeps its count.
+  const until = rrule && !/;COUNT=/.test(rrule) ? dayNumber(doc.recurrenceEndDate) : NaN;
   if (rrule) {
     if (start.day > ctx.windowEnd || (!Number.isNaN(until) && until < ctx.windowStart)) return [];
   } else if (start.day > ctx.windowEnd || lastDay < ctx.windowStart) {
@@ -787,6 +836,7 @@ module.exports = {
   custodyOn,
   contactWindowsOn,
   custodyRuns,
+  customRrule,
   escapeText,
   foldLine,
   icsLocalDateTime,

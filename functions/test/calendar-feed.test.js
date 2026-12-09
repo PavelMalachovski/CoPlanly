@@ -526,6 +526,34 @@ describe('calendar feed: RFC 5545 text', () => {
     assert.ok(!unknown.includes('RRULE'), 'an unknown pattern is its first occurrence, as in the app');
   });
 
+  it('hands a custom rule on as written, its count kept and UNTIL added only without one', () => {
+    const body = build([
+      event({id: 'custom', isRecurring: true,
+        recurrencePattern: 'rrule:freq=weekly;interval=2;byday=th,tu',
+        startDateTime: '2026-01-06T17:00:00', endDateTime: '2026-01-06T18:00:00',
+        recurrenceEndDate: '2026-12-20'}),
+      event({id: 'counted', isRecurring: true, recurrencePattern: 'RRULE:FREQ=MONTHLY;BYDAY=2SA;COUNT=5',
+        recurrenceEndDate: '2026-12-20'}),
+      event({id: 'foreign', isRecurring: true, recurrencePattern: 'RRULE:FREQ=YEARLY'}),
+    ]);
+    const custom = vevents(body).find((v) => v.includes('UID:custom@'));
+    assert.ok(custom.includes('RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;UNTIL=20261220T235959'));
+    const counted = vevents(body).find((v) => v.includes('UID:counted@'));
+    assert.ok(counted.includes('RRULE:FREQ=MONTHLY;BYDAY=2SA;COUNT=5'));
+    assert.ok(!counted.includes('UNTIL='));
+    assert.ok(!vevents(body).find((v) => v.includes('UID:foreign@')).includes('RRULE'));
+  });
+
+  it('accepts only the app\'s own rule grammar', () => {
+    assert.strictEqual(feed.customRrule('RRULE:FREQ=DAILY;INTERVAL=3'), 'FREQ=DAILY;INTERVAL=3');
+    assert.strictEqual(feed.customRrule('RRULE:FREQ=MONTHLY;BYDAY=-1FR'), 'FREQ=MONTHLY;BYDAY=-1FR');
+    for (const bad of ['weekly', 'RRULE:FREQ=YEARLY', 'RRULE:FREQ=WEEKLY;UNTIL=20270101',
+      'RRULE:FREQ=WEEKLY;INTERVAL=0', 'RRULE:FREQ=MONTHLY;BYDAY=5SA', 'RRULE:FREQ=WEEKLY;BYDAY=MO,MO',
+      'RRULE:FREQ=WEEKLY;COUNT=1000', 'RRULE:FREQ=DAILY;BYDAY=MO', undefined]) {
+      assert.strictEqual(feed.customRrule(bad), undefined, String(bad));
+    }
+  });
+
   it('omits the custody layer, and says why, when the parents share a slot', () => {
     const body = build([], null);
     assert.ok(!body.includes('SUMMARY:With'));

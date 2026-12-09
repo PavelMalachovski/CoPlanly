@@ -3738,6 +3738,15 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
 4. **Recurring events** are stored once and expanded to occurrences at query time via
    `RecurrenceExpander` (wired in `EventRepositoryImpl.getEventsByDateRange`).
    Occurrences share the master event id — don't use the id as a unique list key.
+   **A custom recurrence is an RFC 5545 rule in the same field** (owner, 9 December 2026, after the
+   meeting with Zuzana; `domain/usecase/RecurrenceRule.kt`, the form's "Custom…",
+   `presentation/event/CustomRepeat.kt`): `RRULE:FREQ=…;INTERVAL=…;BYDAY=…;COUNT=…` in
+   `recurrencePattern`, every N days, weeks or months, chosen weekdays, "the n-th (or last) weekday
+   of the month", and an end after N times; the end date stays `recurrenceEndDate`, never `UNTIL`.
+   Only that grammar parses, so a rule this build writes is one it expands and the calendar feed
+   hands on unchanged (`customRrule` in `functions/calendar-feed.js`, which mirrors it: change
+   both). The start always counts as the first occurrence, as RFC 5545 says. An older build reads
+   the text as an unknown pattern: the first occurrence alone, no schema or wire change.
 5. **The Firestore document schema for events** is defined in one place, `data/sync/EventDocument.kt`:
    `fromEvent` (what `EventRepositoryImpl.toFirestoreMap()` delegates to), `uploadDocument`
    (`SyncService`'s `set()` of a queued row — which dropped `reminderMinutes` until the wire contracts

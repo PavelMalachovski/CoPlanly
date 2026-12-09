@@ -99,4 +99,46 @@
         <item quantity="many">a ještě %1$d</item>
         <item quantity="other">a ještě %1$d</item>
     </plurals>
+    <string name="event_repeat_custom">Vlastní…</string>
+    <string name="event_repeat_custom_title">Vlastní opakování</string>
+    <string name="event_repeat_every">Každých</string>
+    <string name="event_repeat_unit_days">Dní</string>
+    <string name="event_repeat_unit_weeks">Týdnů</string>
+    <string name="event_repeat_unit_months">Měsíců</string>
+    <string name="event_repeat_on_days">V tyto dny</string>
+    <string name="event_repeat_monthly_same_day">%1$s. den v měsíci</string>
+    <string name="event_repeat_nth_1">1. %1$s v měsíci</string>
+    <string name="event_repeat_nth_2">2. %1$s v měsíci</string>
+    <string name="event_repeat_nth_3">3. %1$s v měsíci</string>
+    <string name="event_repeat_nth_4">4. %1$s v měsíci</string>
+    <string name="event_repeat_nth_last">Poslední %1$s v měsíci</string>
+    <string name="event_repeat_ends">Konec</string>
+    <string name="event_repeat_ends_never">Nikdy nebo k datu</string>
+    <string name="event_repeat_ends_after">Po určitém počtu opakování</string>
+    <string name="event_repeat_times_label">Počet</string>
+    <string name="event_repeat_done">Hotovo</string>
+    <plurals name="event_repeat_every_days">
+        <item quantity="one">Každý %1$d den</item>
+        <item quantity="few">Každé %1$d dny</item>
+        <item quantity="many">Každých %1$d dne</item>
+        <item quantity="other">Každých %1$d dní</item>
+    </plurals>
+    <plurals name="event_repeat_every_weeks">
+        <item quantity="one">Každý %1$d týden</item>
+        <item quantity="few">Každé %1$d týdny</item>
+        <item quantity="many">Každých %1$d týdne</item>
+        <item quantity="other">Každých %1$d týdnů</item>
+    </plurals>
+    <plurals name="event_repeat_every_months">
+        <item quantity="one">Každý %1$d měsíc</item>
+        <item quantity="few">Každé %1$d měsíce</item>
+        <item quantity="many">Každých %1$d měsíce</item>
+        <item quantity="other">Každých %1$d měsíců</item>
+    </plurals>
+    <plurals name="event_repeat_count">
+        <item quantity="one">%1$d×</item>
+        <item quantity="few">%1$d×</item>
+        <item quantity="many">%1$d×</item>
+        <item quantity="other">%1$d×</item>
+    </plurals>
 </resources>

@@ -99,4 +99,46 @@
         <item quantity="many">и ещё %1$d</item>
         <item quantity="other">и ещё %1$d</item>
     </plurals>
+    <string name="event_repeat_custom">Свой вариант…</string>
+    <string name="event_repeat_custom_title">Свой повтор</string>
+    <string name="event_repeat_every">Каждые</string>
+    <string name="event_repeat_unit_days">Дни</string>
+    <string name="event_repeat_unit_weeks">Недели</string>
+    <string name="event_repeat_unit_months">Месяцы</string>
+    <string name="event_repeat_on_days">В эти дни</string>
+    <string name="event_repeat_monthly_same_day">%1$s-го числа</string>
+    <string name="event_repeat_nth_1">%1$s № 1 в месяце</string>
+    <string name="event_repeat_nth_2">%1$s № 2 в месяце</string>
+    <string name="event_repeat_nth_3">%1$s № 3 в месяце</string>
+    <string name="event_repeat_nth_4">%1$s № 4 в месяце</string>
+    <string name="event_repeat_nth_last">%1$s, последний раз в месяце</string>
+    <string name="event_repeat_ends">Окончание</string>
+    <string name="event_repeat_ends_never">Никогда или в дату</string>
+    <string name="event_repeat_ends_after">После нескольких повторов</string>
+    <string name="event_repeat_times_label">Раз</string>
+    <string name="event_repeat_done">Готово</string>
+    <plurals name="event_repeat_every_days">
+        <item quantity="one">Каждый %1$d день</item>
+        <item quantity="few">Каждые %1$d дня</item>
+        <item quantity="many">Каждые %1$d дней</item>
+        <item quantity="other">Каждые %1$d дня</item>
+    </plurals>
+    <plurals name="event_repeat_every_weeks">
+        <item quantity="one">Каждую %1$d неделю</item>
+        <item quantity="few">Каждые %1$d недели</item>
+        <item quantity="many">Каждые %1$d недель</item>
+        <item quantity="other">Каждые %1$d недели</item>
+    </plurals>
+    <plurals name="event_repeat_every_months">
+        <item quantity="one">Каждый %1$d месяц</item>
+        <item quantity="few">Каждые %1$d месяца</item>
+        <item quantity="many">Каждые %1$d месяцев</item>
+        <item quantity="other">Каждые %1$d месяца</item>
+    </plurals>
+    <plurals name="event_repeat_count">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d раза</item>
+        <item quantity="many">%1$d раз</item>
+        <item quantity="other">%1$d раза</item>
+    </plurals>
 </resources>
