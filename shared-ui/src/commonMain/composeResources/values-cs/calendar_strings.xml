@@ -146,6 +146,7 @@
     <string name="coparent_busy_cell">%1$s: obsazeno</string>
     <string name="coparent_calendar_updated">Kalendář: %1$s · aktualizováno %2$s</string>
     <string name="coparent_calendar_not_updated">Kalendář: %1$s · zatím neaktualizováno</string>
+    <string name="coparent_calendar_unavailable">Kalendář: %1$s · teď ho nelze načíst</string>
     <string name="coparent_calendar_updated_recently">před méně než hodinou</string>
     <plurals name="coparent_calendar_updated_hours">
         <item quantity="one">před %1$d h</item>

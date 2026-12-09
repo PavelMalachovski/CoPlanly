@@ -344,7 +344,7 @@ fun DayAgendaCard(
                             .width(3.dp)
                             .height(28.dp)
                             .clip(CoPlanlyCorners.Mark)
-                            .background(ParentColors.fill(eventColourSlot(event)))
+                            .background(ParentColors.fill(eventColourSlot(event, parentNames)))
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Row(

@@ -176,7 +176,7 @@ Rules (each with a `firestore-tests` case):
 | `familyId`, `ownerUid`, `viewerUid`, `mode` | As the share. |
 | `busy` | Flat list of epoch millis, start and end pairs, sorted, merged where they overlap in busy mode. At most 2,000 numbers. |
 | `titles` | Only in `titles` mode. One string per pair (`""` for a busy-only interval: another family's event, or an event with no title), each at most 100 characters. |
-| `windowFrom`, `windowTo` | The window it covers (epoch millis). |
+| `windowFrom`, `windowTo` | The window it covers (epoch millis). `windowTo` is what the layer really covers: the 60-day end, or, when the 2,000-number cap dropped intervals, the start of the first one dropped (hardening M4, December 2026). |
 | `updatedAt` | `request.time`. |
 
 Two notes on the encoding:
@@ -216,7 +216,12 @@ For each share O owns with `status: granted`, it:
 1. Reads O's events in Room for `[start of today, +60 days)`. Recurring events are expanded through
    `RecurrenceExpander`. Kept:
    - O's private events and Google imports (`isPrivate`, created by O), whatever their `familyId`
-     stamp (Goal 2), except a Google event marked free or one O declined (below);
+     stamp (Goal 2), except a Google event marked free or one O declined (below). A private event
+     with **no creator stamp** never counts (hardening M6, accepted and documented): CLAUDE.md
+     item 16 leaves such rows unmatched on purpose, because on a phone older than the account-switch
+     guard one may belong to another account, and counting it could publish another person's busy
+     time or titles. Only old Android builds wrote such rows (every insert and import stamps the
+     creator now), and editing one keeps its null creator, so it stays out until it is re-created;
    - another family's **shared** events, live or not, that O created or that are important, as busy
      with no title.
 
@@ -233,14 +238,20 @@ For each share O owns with `status: granted`, it:
    own `responseStatus` among its `attendees` (`self == true`). Both are kept in Room, so the
    database version grows to 48 by a common migration (item 1: `COMMON_MIGRATIONS`, written against
    `SQLiteConnection`), with the Regenerate workflow's `48.json`. The new column is
-   `events.availability`, text: `free` for transparent or declined, null for busy. It is never
+   `events.availability`, text: `free` for transparent or declined, `busy` for any other import,
+   null for every event that is not a Google import (hardening M5, December 2026: it is the import's
+   mark, so an import is recognised by it and never by `eventType`, which the parent may edit in the
+   form; a re-import brings an older import's null up to `busy`, and a row the import has not marked
+   yet falls back to the type `google`). It is never
    uploaded (imports are private) and has no Firestore field. The read stays within the one granted
    scope, `calendar.events.owned.readonly`, and goes through the same `events.list` call with the
    fields added to its `fields` mask. `GoogleCalendarRequestShapeTest` changes with it.
 2. Turns all-day events into instants in O's zone: midnight to midnight, the import's 23:59 end read
    as the end of the day (`AllDayEvent`).
 3. In busy mode, merges overlapping intervals; in titles mode, cuts titles to 100 characters and
-   keeps an interval per event.
+   keeps an interval per event. At most 1,000 intervals are kept, the earliest; when the cap drops
+   any, the layer's `windowTo` is the start of the first dropped interval, so the viewer reads "not
+   shared after" there rather than "free" (hardening M4).
 4. Writes only when the encoded content changed, comparing a hash kept in `SecurePreferences` per
    share. This saves writes; `updatedAt` then still says when it last changed, so V's "updated" line
    reads the share's freshness as "last confirmed" (builder: also keep a light `checkedAt` write at

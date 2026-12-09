@@ -90,7 +90,7 @@ internal object AvailabilityWireContract : WireContract {
     private fun write(mode: ShareMode): Map<String, Any?> = AvailabilityDocument.write(
         share = share(mode),
         mode = mode,
-        encoded = AvailabilityCodec.encode(mode, INTERVALS),
+        encoded = AvailabilityCodec.encode(mode, INTERVALS, WINDOW_TO),
         windowFrom = WINDOW_FROM,
         windowTo = WINDOW_TO
     ).withoutServerValues()

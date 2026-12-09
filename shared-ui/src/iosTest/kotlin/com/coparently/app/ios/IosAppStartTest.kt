@@ -98,7 +98,7 @@ class IosAppStartTest {
     fun `a push from another family switches to it before its screen is armed`() = runTest {
         val order = mutableListOf<String>()
         val data = mapOf("type" to "expense_added", "targetUserId" to "alice", "familyId" to "alice__carol")
-        val tap = checkNotNull(LaunchLinks.forPush(data, signedInUid = "alice"))
+        val tap = checkNotNull(LaunchLinks.forPush(data, signedInUid = "alice", calendarSharing = true))
 
         IosApp.openTap(
             tap,
@@ -124,7 +124,7 @@ class IosAppStartTest {
         )
 
         IosApp.openTap(
-            checkNotNull(LaunchLinks.forPush(data, signedInUid = "alice")),
+            checkNotNull(LaunchLinks.forPush(data, signedInUid = "alice", calendarSharing = true)),
             switchTo = { order += "select $it" },
             arm = { order += "arm ${(it as LaunchLink.Chat).conversationId}" },
             armDestination = { order += "open $it" },
@@ -137,7 +137,7 @@ class IosAppStartTest {
     fun `a push for another uid opens nothing`() {
         val data = mapOf("type" to "expense_added", "targetUserId" to "bob", "familyId" to "alice__bob")
 
-        assertNull(LaunchLinks.forPush(data, signedInUid = "alice"))
+        assertNull(LaunchLinks.forPush(data, signedInUid = "alice", calendarSharing = true))
     }
 
     @Test

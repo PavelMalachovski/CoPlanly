@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.domain.events.AllDayEvent
 import com.coparently.app.domain.files.RecordPhotoKind
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.calendar.eventColourSlot
 import com.coparently.app.presentation.common.AdaptiveSheet
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.FamilyMember
@@ -166,6 +168,21 @@ private fun importantLine(event: Event, parentNames: ParentNames): String {
  * @param onEdit Open the full editor for this event
  * @param onDelete Delete the event, or null to leave the button out
  */
+/**
+ * The colour of the dot before the preview's title: neutral for an earlier family's event, else
+ * the colour of [eventColourSlot] (a private event its author's own; tester feedback, 8 December
+ * 2026), neutral when that slot names nobody.
+ */
+@Composable
+private fun previewDotColor(event: Event, earlierFamily: Boolean, parentNames: ParentNames): Color {
+    val slot = eventColourSlot(event, parentNames)
+    return when {
+        earlierFamily -> MaterialTheme.colorScheme.tertiary
+        slot == "mom" || slot == "dad" -> ParentColors.fill(slot)
+        else -> MaterialTheme.colorScheme.tertiary
+    }
+}
+
 @Suppress("LongMethod") // linear declarative layout, no logic to extract
 @Composable
 fun EventPreviewContent(
@@ -179,12 +196,7 @@ fun EventPreviewContent(
     // name the wrong person (design refresh item 12). The mark under the title says why.
     val place = placeOf(event.placementFamilyId, event.createdByFirebaseUid)
     val earlierFamily = place == RecordPlace.EARLIER_FAMILY
-    val parentColor = when {
-        earlierFamily -> MaterialTheme.colorScheme.tertiary
-        event.parentOwner == "mom" -> ParentColors.fill("mom")
-        event.parentOwner == "dad" -> ParentColors.fill("dad")
-        else -> MaterialTheme.colorScheme.tertiary
-    }
+    val parentColor = previewDotColor(event, earlierFamily, parentNames)
     val parentLabel = parentNames.labelFor(event.parentOwner)
 
     Column(
@@ -214,7 +226,9 @@ fun EventPreviewContent(
             Text(text = eventTimeLine(event), style = MaterialTheme.typography.bodyMedium)
         }
 
-        if (!earlierFamily) {
+        // Whose day a shared event falls on. A private event names nobody: it is the reader's own,
+        // the "Only me" mark says so, and the day's wash already says whose day it is.
+        if (!earlierFamily && !event.isPrivate) {
             PreviewRow(icon = Icons.Default.Person) {
                 Text(text = parentLabel, style = MaterialTheme.typography.bodyMedium)
             }

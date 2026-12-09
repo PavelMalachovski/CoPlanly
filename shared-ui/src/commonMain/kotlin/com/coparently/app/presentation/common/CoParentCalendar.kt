@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Where the co-parent's calendar stands for this parent, the viewer, in the family on screen (design
@@ -95,7 +96,9 @@ sealed interface CoParentCalendarState {
  *   None.
  * - **A layer that cannot be read is [CoParentCalendarState.Unavailable]**, never the last
  *   intervals read: the rules refuse an old layer with titles the moment the owner narrows to busy
- *   times. Every change of the share attaches a fresh listener to the layer.
+ *   times. Every change of the share attaches a fresh listener to the layer, and a listener that
+ *   gave up is attached again by [AvailabilitySource] itself, so the state returns to Granted
+ *   without the share changing.
  * - **The two switches are per family** in [SecurePreferences], `coparent_calendar_layer_<familyId>`
  *   and `coparent_calendar_header_<familyId>`, both on until this parent turns them off.
  *
@@ -112,7 +115,11 @@ class CoParentCalendarSource(
     private val prefs: SecurePreferences
 ) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * Where the shared state and the closed-layer purge run. Settable only so a test can run them on
+     * its own scope, on virtual time and ended with the test; set it before the first [observe].
+     */
+    internal var scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Bumped on each change of a switch, so the state reads the switches again. */
     private val switchChanges = MutableStateFlow(0)
@@ -201,7 +208,11 @@ class CoParentCalendarSource(
                     ?: return@flatMapLatest flowOf(CoParentCalendarState.None)
                 when (ours.status) {
                     ShareStatus.REQUESTED -> flowOf(CoParentCalendarState.Asked(ours))
-                    ShareStatus.DECLINED, ShareStatus.CLOSED -> flowOf(CoParentCalendarState.Refused(ours))
+                    ShareStatus.DECLINED -> flowOf(CoParentCalendarState.Refused(ours))
+                    ShareStatus.CLOSED -> {
+                        scope.launch { availability.forgetClosedLayer(ours, prefs) }
+                        flowOf(CoParentCalendarState.Refused(ours))
+                    }
                     ShareStatus.GRANTED ->
                         combine(availability.observeLayer(ours), switches(viewed.familyId)) { layer, on ->
                             granted(ours, layer, on)

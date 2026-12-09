@@ -54,7 +54,8 @@ import kotlin.time.Instant
  *    midnight after its last day ([AllDayEvent]), so a day that loses an hour to daylight saving is
  *    23 hours;
  * 3. [AvailabilitySources.select] decides what counts (Google imports only with [AvailabilityFlags.google])
- *    and [AvailabilityCodec.encode] writes it in the share's mode;
+ *    and [AvailabilityCodec.encode] writes it in the share's mode, the layer's `windowTo` being where
+ *    its coverage really ends (the window's end, or the first interval the cap dropped);
  * 4. the layer is written whole ([AvailabilityDocument]) only when its hash differs from the one kept
  *    in [prefs] under `availability_hash_<shareId>`, or the last write is a day old, so a quiet
  *    calendar is still confirmed daily and its window moves on.
@@ -132,15 +133,16 @@ class AvailabilityPublisher(
     private suspend fun publish(share: CalendarShare, candidates: List<AvailabilityCandidate>, window: PublishWindow) {
         val mode = share.mode ?: return
         val scope = AvailabilityScope(share.ownerUid, share.familyId, flags.google, window.fromMillis, window.toMillis)
-        val encoded = AvailabilityCodec.encode(mode, AvailabilitySources.select(candidates, scope))
+        val encoded = AvailabilityCodec.encode(mode, AvailabilitySources.select(candidates, scope), window.toMillis)
         val shareId = CalendarShareId.of(share.familyId, share.ownerUid)
         val key = HASH_PREFIX + shareId
-        val hash = LayerHash.of(share, encoded)
+        val hash = LayerHash.of(share, encoded, window.toMillis)
         val nowMillis = window.now.toEpochMilliseconds()
         if (!LayerHash.isDue(prefs.getString(key), hash, nowMillis)) return
         firestore.set(
             DocumentPath(AvailabilityDocument.COLLECTION, shareId),
-            AvailabilityDocument.write(share, mode, encoded, window.fromMillis, window.toMillis)
+            // windowTo is what the layer covers: the 60-day end, or earlier where the cap cut it.
+            AvailabilityDocument.write(share, mode, encoded, window.fromMillis, encoded.coveredToMillis)
         )
         // Kept only once the write landed, so a refused or offline write is tried again next run.
         prefs.putString(key, LayerHash.stored(hash, nowMillis))
@@ -182,9 +184,20 @@ class AvailabilityPublisher(
                 isImportant = event.isImportant,
                 visible = !event.acceptance.hidesFromCalendar,
                 googleFree = event.availability == CalendarSyncRepository.GOOGLE_FREE,
+                fromGoogle = isGoogleImport(event),
                 deleted = false
             )
         }
+
+        /**
+         * Whether [event] came from Google: the import's `availability` mark (`busy` or `free`),
+         * which nothing else writes; or, for a row imported before the mark existed, the import's
+         * event type, until the next import marks it.
+         */
+        private fun isGoogleImport(event: Event): Boolean =
+            event.availability != null || event.eventType == GOOGLE_EVENT_TYPE
+
+        private const val GOOGLE_EVENT_TYPE = "google"
 
         private fun spanOf(event: Event, zone: TimeZone): Pair<Instant, Instant> {
             if (AllDayEvent.isAllDay(event)) {
@@ -234,15 +247,21 @@ internal object LayerHash {
 
     /**
      * The SHA-256 of what the layer says and of the share it is written under: its viewer, its
-     * mode, its decision time (see [AvailabilityPublisher]), the intervals and the titles, each
-     * title prefixed with its length so no two lists hash alike.
+     * mode, its decision time (see [AvailabilityPublisher]), where the cap cut the layer, the
+     * intervals and the titles, each title prefixed with its length so no two lists hash alike.
+     *
+     * The cut counts on its own, so one that moves while the kept intervals stay is written at once
+     * rather than a day on. A layer the cap did not cut ([EncodedAvailability.coveredToMillis] equal
+     * to [windowTo]) hashes as it always did, so the window's daily move alone writes nothing: the
+     * daily rewrite moves it on.
      */
-    fun of(share: CalendarShare, encoded: EncodedAvailability): String {
+    fun of(share: CalendarShare, encoded: EncodedAvailability, windowTo: Long): String {
         val titles = encoded.titles?.joinToString("") { "${it.length}:$it" } ?: "-"
         val text = listOf(
             share.viewerUid,
             share.mode?.wire.orEmpty(),
             share.decidedAtMillis?.toString().orEmpty(),
+            if (encoded.coveredToMillis == windowTo) "-" else encoded.coveredToMillis.toString(),
             encoded.busy.joinToString(","),
             titles
         ).joinToString("\n")

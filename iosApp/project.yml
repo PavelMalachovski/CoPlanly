@@ -284,9 +284,15 @@ targets:
           - "$(inherited)"
           - "-framework"
           - "PushWording"
+      # The calendar-share pushes (hardening M7): the extension's own `CoplanlyCalendarSharing`
+      # Info.plist key, filled as the app's is (YES in Debug, NO in Release), so a build without
+      # calendar sharing does not word them (`wordPushFrom`) and iOS shows the neutral alert.
       configs:
         Debug:
           ONLY_ACTIVE_ARCH: YES
+          COPLANLY_CALENDAR_SHARING: "YES"
+        Release:
+          COPLANLY_CALENDAR_SHARING: "NO"
 
   # The Today widget (iPhone phase 4 part D, Task 5; design §7.3): SwiftUI and WidgetKit, small and
   # medium on the home screen. It reads the snapshot the app writes into the App Group

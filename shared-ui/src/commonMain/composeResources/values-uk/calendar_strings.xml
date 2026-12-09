@@ -133,6 +133,7 @@
     <string name="coparent_busy_cell">%1$s: зайнято</string>
     <string name="coparent_calendar_updated">Календар: %1$s · оновлено %2$s</string>
     <string name="coparent_calendar_not_updated">Календар: %1$s · ще не оновлено</string>
+    <string name="coparent_calendar_unavailable">Календар: %1$s · зараз не вдається завантажити</string>
     <string name="coparent_calendar_updated_recently">менш ніж годину тому</string>
     <plurals name="coparent_calendar_updated_hours">
         <item quantity="one">%1$d год тому</item>

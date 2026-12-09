@@ -130,10 +130,12 @@ data class EventEntity(
     val familyId: String? = null,
     val deletedAtMillis: Long? = null,
     /**
-     * `"free"` for a Google Calendar event the parent marked "free" or declined, else null
-     * (schema 48). Set by the Google import alone, kept on this phone, never uploaded: it is
-     * Google's answer about the parent's own calendar, and what the co-parent calendar sharing
-     * reads to leave such an event out.
+     * The Google import's mark (schema 48): `"free"` for a Google Calendar event the parent marked
+     * "free" or declined, `"busy"` for any other import, null for every event not imported from
+     * Google. Set by the Google import alone, kept on this phone, never uploaded: it is Google's
+     * answer about the parent's own calendar, and what the co-parent calendar sharing reads to tell
+     * an import (never by its event type, which the parent may edit) and leave a free one out. A
+     * row imported before `"busy"` was written holds null until the next import marks it.
      */
     val availability: String? = null
 )

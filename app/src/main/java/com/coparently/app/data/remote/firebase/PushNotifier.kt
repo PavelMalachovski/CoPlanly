@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.coparently.app.BuildConfig
 import com.coparently.app.R
 import com.coparently.app.data.platform.logger
 import com.coparently.app.domain.activity.ActivityAnnouncement
@@ -32,8 +33,15 @@ import com.coparently.app.utils.pushWording
  * speaks (`inAppLanguage()`, the owner's rule); a test passes one in the language it checks.
  *
  * @param context The context whose resources word the notification and which posts it.
+ * @param calendarSharing Whether this build carries the co-parent calendar sharing
+ *   (`BuildConfig.CALENDAR_SHARING`, off in release; CLAUDE.md item 53). Off, the two
+ *   [PushPayload.CALENDAR_SHARING_TYPES] are dropped before a notification is built (hardening M7):
+ *   a co-parent on a flag-on build can still queue one, and it would open a feature this build hides.
  */
-class PushNotifier(private val context: Context) {
+class PushNotifier(
+    private val context: Context,
+    private val calendarSharing: Boolean = BuildConfig.CALENDAR_SHARING,
+) {
 
     /**
      * Handles one push's data: drops one addressed to somebody else, runs [onAccepted], then
@@ -69,7 +77,7 @@ class PushNotifier(private val context: Context) {
         onAccepted()
 
         val type = data[PushPayload.TYPE]
-        val text = compose(type, data) ?: return null
+        val text = shownText(type, data) ?: return null
         // Only meaningful for chat_message and coparent_account_deleted (notifyOfChatMessage and
         // deleteAccount in functions/index.js are the only producers that set it); null for every
         // other type, and tapIntent only reads it for those two.
@@ -82,6 +90,19 @@ class PushNotifier(private val context: Context) {
             activityKind = if (type == TYPE_CHAT_MESSAGE) data[PushPayload.ACTIVITY_KIND] else null
         )
         return show(target)
+    }
+
+    /**
+     * What [receive] posts for [type]: [compose]'s text, or null for a calendar-share push in a build
+     * without calendar sharing (hardening M7). The sync has already run by then: the push is
+     * evidence of a change, whatever this build shows of it.
+     */
+    private fun shownText(type: String?, data: Map<String, String>): PushText? {
+        if (!calendarSharing && type in PushPayload.CALENDAR_SHARING_TYPES) {
+            logger.i(TAG, "Dropping a calendar-share push: calendar sharing is off in this build")
+            return null
+        }
+        return compose(type, data)
     }
 
     /**

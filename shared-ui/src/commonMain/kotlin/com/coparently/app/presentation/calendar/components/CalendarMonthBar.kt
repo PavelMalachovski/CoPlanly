@@ -46,11 +46,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.coparently.app.presentation.calendar.CalendarViewMode
 import com.coparently.app.presentation.calendar.CoParentCalendarAge
+import com.coparently.app.presentation.calendar.CoParentLineSentence
 import com.coparently.app.presentation.calendar.SwapDaysButton
-import com.coparently.app.presentation.calendar.coParentCalendarAge
+import com.coparently.app.presentation.calendar.coParentLineSentence
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.nativeControls
 import com.coparently.app.presentation.common.optionMenuItems
+import com.coparently.app.presentation.event.SHARED_UNTIL_SKELETON
 import com.coparently.app.presentation.theme.IconSizes
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.resources.Res
@@ -63,10 +65,14 @@ import com.coparently.app.resources.calendar_viewmode_label
 import com.coparently.app.resources.calendar_viewmode_month
 import com.coparently.app.resources.calendar_viewmode_week
 import com.coparently.app.resources.coparent_calendar_not_updated
+import com.coparently.app.resources.coparent_calendar_unavailable
 import com.coparently.app.resources.coparent_calendar_updated
 import com.coparently.app.resources.coparent_calendar_updated_days
 import com.coparently.app.resources.coparent_calendar_updated_hours
 import com.coparently.app.resources.coparent_calendar_updated_recently
+import com.coparently.app.resources.coparent_conflict_not_shared
+import com.coparently.app.utils.ReaderDateText
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -137,31 +143,58 @@ fun CalendarMonthBar(
  * calendar it is and how long ago their phone wrote it — "Lana's calendar · updated 3 h ago", in
  * days past 24 hours ("updated 2 days ago"), when it also steps back to `onSurfaceVariant`.
  *
+ * It says one sentence at a time ([coParentLineSentence]): while their layer cannot be read, "Lana's
+ * calendar can't be loaded right now" (the grid draws nothing then, never the last busy time read);
+ * else, while the view shows days past their published window, "Lana's calendar is not shared after
+ * 3 Feb" (nothing is drawn past it); else the age.
+ *
  * It wraps rather than cuts at a large font, as the bar does.
  *
  * @param name The co-parent's name
- * @param updatedAtMillis When their phone last wrote their busy time, or null when it has not yet
- * @param nowMillis The time now, which the screen moves on each minute
+ * @param state What the line says it from
+ * @param modifier Modifier for the line
  */
 @Composable
-fun CoParentCalendarLine(name: String, updatedAtMillis: Long?, nowMillis: Long, modifier: Modifier = Modifier) {
-    val age = coParentCalendarAge(updatedAtMillis, nowMillis)
-    val text = if (age == CoParentCalendarAge.NotYet) {
-        stringResource(Res.string.coparent_calendar_not_updated, name)
-    } else {
-        stringResource(Res.string.coparent_calendar_updated, name, ageText(age))
+fun CoParentCalendarLine(name: String, state: CoParentLineState, modifier: Modifier = Modifier) {
+    val sentence = coParentLineSentence(state.readable, state.notSharedAfter, state.updatedAtMillis, state.nowMillis)
+    val text = when (sentence) {
+        CoParentLineSentence.Unreadable -> stringResource(Res.string.coparent_calendar_unavailable, name)
+        is CoParentLineSentence.NotSharedAfter -> stringResource(
+            Res.string.coparent_conflict_not_shared,
+            name,
+            ReaderDateText.date(sentence.lastSharedDay, SHARED_UNTIL_SKELETON)
+        )
+        is CoParentLineSentence.Updated -> if (sentence.age == CoParentCalendarAge.NotYet) {
+            stringResource(Res.string.coparent_calendar_not_updated, name)
+        } else {
+            stringResource(Res.string.coparent_calendar_updated, name, ageText(sentence.age))
+        }
     }
+    val stale = sentence is CoParentLineSentence.Updated && sentence.age is CoParentCalendarAge.Days
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
-        color = if (age is CoParentCalendarAge.Days) {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
+        color = if (stale) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.padding(horizontal = Spacing.XS)
     )
 }
+
+/**
+ * What [CoParentCalendarLine] says its sentence from.
+ *
+ * @property updatedAtMillis When the co-parent's phone last wrote their busy time, or null when it
+ *   has not yet
+ * @property nowMillis The time now, which the screen moves on each minute
+ * @property readable False while their layer cannot be read
+ * @property notSharedAfter The last day their window covers while the view shows a later one
+ *   (`notSharedAfter`), else null
+ */
+data class CoParentLineState(
+    val updatedAtMillis: Long?,
+    val nowMillis: Long,
+    val readable: Boolean = true,
+    val notSharedAfter: LocalDate? = null
+)
 
 /** How long ago, in the line's words: "less than an hour ago", "3 h ago", "2 days ago". */
 @Composable

@@ -3,6 +3,7 @@ package com.coparently.app.pushwording
 import platform.Foundation.NSBundle
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -78,6 +79,55 @@ class ExtensionEntryTest {
         )
         assertEquals(PushText("Bob", "See you at five"), wordPushFrom(bundle, message, READER, "en"))
     }
+
+    @Test
+    fun aCalendarSharePushIsNotWordedWhenTheBuildHasNoCalendarSharing() {
+        for (push in calendarSharePushes) {
+            assertNull(wordPushFrom(bundle, push, READER, "en", calendarSharing = false), push["type"])
+        }
+    }
+
+    @Test
+    fun aCalendarSharePushIsWordedWhenTheBuildHasCalendarSharing() {
+        val (request, answer) = calendarSharePushes
+        assertEquals(
+            PushText("Calendar request", "Bob asks to see your calendar"),
+            wordPushFrom(bundle, request, READER, "en", calendarSharing = true)
+        )
+        assertNotNull(wordPushFrom(bundle, answer, READER, "en", calendarSharing = true))
+    }
+
+    @Test
+    fun aBuildWithoutCalendarSharingStillWordsEveryOtherPush() {
+        assertNotNull(wordPushFrom(bundle, expense, READER, "de", calendarSharing = false))
+    }
+
+    @Test
+    fun theBundleFlagReadsAPlistBooleanOrASubstitutedYes() {
+        assertTrue(flagFrom(true))
+        assertTrue(flagFrom("YES"))
+        assertTrue(flagFrom(" true "))
+        assertFalse(flagFrom("NO"))
+        assertFalse(flagFrom(""))
+        assertFalse(flagFrom("$(COPLANLY_CALENDAR_SHARING)"))
+        assertFalse(flagFrom(null))
+    }
+
+    private val calendarSharePushes = listOf(
+        mapOf(
+            "type" to "calendar_share_requested",
+            "targetUserId" to READER,
+            "familyId" to "a__b",
+            "actorName" to "Bob",
+        ),
+        mapOf(
+            "type" to "calendar_share_answered",
+            "targetUserId" to READER,
+            "familyId" to "a__b",
+            "actorName" to "Bob",
+            "shareMode" to "busy",
+        ),
+    )
 
     private companion object {
         const val READER = "uid-alice"

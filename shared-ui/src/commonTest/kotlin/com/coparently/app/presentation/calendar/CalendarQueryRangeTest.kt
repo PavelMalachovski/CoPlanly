@@ -7,6 +7,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -75,5 +76,15 @@ class CalendarQueryRangeTest {
         val (start, end) = queryRangeFor(CalendarViewMode.MONTH, YearMonth(2026, 8).firstDay)
         assertTrue(start.dayOfWeek == DayOfWeek.MONDAY, "window starts on a Monday")
         assertTrue(end.dayOfWeek == DayOfWeek.SUNDAY, "window ends on a Sunday")
+    }
+
+    @Test
+    fun `the last day shown is the last grid cell in Month and the end of the view in Week and Day`() {
+        val may = YearMonth(2026, 5)
+        assertEquals(gridBounds(may).second, lastDayShown(CalendarViewMode.MONTH, may.firstDay))
+        // Wednesday 20 May 2026: its week ends on Sunday 24 May; a day view ends on itself.
+        val wednesday = LocalDate(2026, 5, 20)
+        assertEquals(LocalDate(2026, 5, 24), lastDayShown(CalendarViewMode.WEEK, wednesday))
+        assertEquals(wednesday, lastDayShown(CalendarViewMode.DAY, wednesday))
     }
 }

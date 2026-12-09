@@ -170,6 +170,27 @@ class CalendarShareStore(
         }
     }
 
+    /**
+     * The signed-in viewer's phone forgets [ownerUid]'s layer in [familyId]: a plain delete of
+     * `availability/{familyId}__{ownerUid}`, which writes "no document" over the copy Firebase's
+     * offline cache may hold of a layer with titles (the rule lets either parent delete a layer,
+     * and a layer already gone deletes as nothing). Call it only once a **server** read has
+     * confirmed the share is closed: a stale cached `closed` must never delete a layer the owner
+     * has granted again. Best effort: a refused or failed delete is logged and answered as a
+     * failure, never thrown and never retried here.
+     */
+    suspend fun purgeLayerCopy(familyId: String, ownerUid: String): Result<Unit> = try {
+        firestore.delete(layerPath(familyId, ownerUid))
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (
+        @Suppress("TooGenericExceptionCaught") e: Exception
+    ) {
+        logger.w(TAG, "The cached calendar layer could not be forgotten", e)
+        Result.failure(e)
+    }
+
     /** The stored share at [path], which must be [viewerUid]'s and in [status]. */
     private suspend fun FirestoreTransaction.storedShare(
         path: DocumentPath,

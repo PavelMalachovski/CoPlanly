@@ -25,7 +25,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +65,7 @@ import com.coparently.app.presentation.calendar.components.CalendarMonthBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBar
 import com.coparently.app.presentation.calendar.components.CalendarTopBarState
 import com.coparently.app.presentation.calendar.components.CoParentCalendarLine
+import com.coparently.app.presentation.calendar.components.CoParentLineState
 import com.coparently.app.presentation.calendar.components.CustodyChangedBanner
 import com.coparently.app.presentation.calendar.components.DaySwapSelectionBar
 import com.coparently.app.presentation.calendar.components.DaySwapSheet
@@ -190,6 +190,27 @@ internal fun queryRangeFor(
 }
 
 /**
+ * The last day [viewMode] shows for [anchorDate] (the screen's anchor, not the query's): the
+ * month grid's last cell — six rows from the Monday on or before the 1st, kizitonwose's
+ * `OutDateStyle.EndOfGrid` — the week's Sunday, or the day itself. The co-parent's calendar line
+ * reads it to say when the view reaches past their published window.
+ */
+internal fun lastDayShown(viewMode: CalendarViewMode, anchorDate: LocalDate): LocalDate =
+    when (viewMode) {
+        CalendarViewMode.MONTH -> {
+            var firstCell = anchorDate.yearMonth.firstDay
+            while (firstCell.dayOfWeek != DayOfWeek.MONDAY) {
+                firstCell = firstCell.minus(1, DateTimeUnit.DAY)
+            }
+            firstCell.plus(MONTH_GRID_CELLS - 1, DateTimeUnit.DAY)
+        }
+        CalendarViewMode.WEEK, CalendarViewMode.DAY -> queryRangeFor(viewMode, anchorDate).second.date
+    }
+
+/** The cells of a month grid: six weeks. */
+private const val MONTH_GRID_CELLS = 42
+
+/**
  * Main calendar screen showing calendar view with events.
  * Supports Month, Week and Day view modes with parent and event type filters,
  * the parent's country's public holidays and custody indication.
@@ -263,7 +284,9 @@ fun CalendarScreen(
     // column in Day and Week, a mark in Month, a freshness line under the bar. Null draws nothing,
     // and the grid lays out exactly as it does without the feature.
     val coParentLayer by coParentHeader.layer.collectAsState()
-    val coParentBusy = rememberCoParentBusyLayer(coParentLayer, parentNames.coParentLabel())
+    // A layer that cannot be read draws nothing on the grid (no reserved column either); its line
+    // stays and says why.
+    val coParentBusy = rememberCoParentBusyLayer(coParentLayer?.takeIf { it.readable }, parentNames.coParentLabel())
 
     var showDatePicker by remember { mutableStateOf(false) }
     // Whether the Day view on screen was opened by tapping a month cell, which Back undoes.
@@ -490,7 +513,7 @@ fun CalendarScreen(
             }
             .filter { event ->
                 // By author, as the event is coloured (owner, 9 December 2026; `eventColourSlot`).
-                val colourSlot = authorSlotOr(parentNames.slotForUid(event.createdByFirebaseUid), event.parentOwner)
+                val colourSlot = eventColourSlot(event, parentNames)
                 when (parentFilter) {
                     ParentFilter.BOTH -> true
                     ParentFilter.MOM -> colourSlot == "mom"
@@ -686,384 +709,390 @@ fun CalendarScreen(
     // Whether a filter in the Filters sheet narrows the calendar; the filter button carries a dot while one does.
     val filtersActive = parentFilter != ParentFilter.BOTH || hiddenEventTypes.isNotEmpty() || !showHolidays
 
-    // Each event in its author's colour (owner, 9 December 2026; `eventColourSlot`).
-    CompositionLocalProvider(LocalEventAuthorSlot provides parentNames::slotForUid) {
-        Scaffold(
-            containerColor = ScreenContainerColor,
-            topBar = {
-                // The header, or the swap selection's, in content on both platforms: the iPhone hides its
-                // navigation bar over the Calendar's root (MON-24 phase 3, part C).
-                CalendarTopBar(
-                    state = CalendarTopBarState(
-                        header = CalendarHeaderState(
-                            month = anchorDate,
-                            // The member filter (FAM-3): the avatars stand for the strip that sat over
-                            // the grid, and appear at two members as it did.
-                            members = familyMembers,
-                            selectedMembers = activeMemberFilter,
-                            // The co-parent who shares their calendar, its toggle, first among them.
-                            coParent = coParentAvatar
-                        ),
-                        swapMonth = displayedMonth.takeIf { swapHeaderShown },
-                        backStep = returnToMonth.takeIf { viewMode == CalendarViewMode.DAY && dayOpenedFromMonth }
+    Scaffold(
+        containerColor = ScreenContainerColor,
+        topBar = {
+            // The header, or the swap selection's, in content on both platforms: the iPhone hides its
+            // navigation bar over the Calendar's root (MON-24 phase 3, part C).
+            CalendarTopBar(
+                state = CalendarTopBarState(
+                    header = CalendarHeaderState(
+                        month = anchorDate,
+                        // The member filter (FAM-3): the avatars stand for the strip that sat over
+                        // the grid, and appear at two members as it did.
+                        members = familyMembers,
+                        selectedMembers = activeMemberFilter,
+                        // The co-parent who shares their calendar, its toggle, first among them.
+                        coParent = coParentAvatar
                     ),
-                    actions = CalendarHeaderActions(
-                        onJumpToDate = { showDatePicker = true },
-                        onLegend = { showLegend = true },
-                        onToggleMember = { memberFilter = activeMemberFilter.toggling(it) },
-                        onSettings = onSettingsClick
-                    ),
-                    swapActions = SwapSelectionBarActions(
-                        onPreviousMonth = { calendarViewModel.showMonth(displayedMonth.minusMonth()) },
-                        onNextMonth = { calendarViewModel.showMonth(displayedMonth.plusMonth()) },
-                        onClose = ::endSwapSelection
-                    )
+                    swapMonth = displayedMonth.takeIf { swapHeaderShown },
+                    backStep = returnToMonth.takeIf { viewMode == CalendarViewMode.DAY && dayOpenedFromMonth }
+                ),
+                actions = CalendarHeaderActions(
+                    onJumpToDate = { showDatePicker = true },
+                    onLegend = { showLegend = true },
+                    onToggleMember = { memberFilter = activeMemberFilter.toggling(it) },
+                    onSettings = onSettingsClick
+                ),
+                swapActions = SwapSelectionBarActions(
+                    onPreviousMonth = { calendarViewModel.showMonth(displayedMonth.minusMonth()) },
+                    onNextMonth = { calendarViewModel.showMonth(displayedMonth.plusMonth()) },
+                    onClose = ::endSwapSelection
                 )
-            },
-            snackbarHost = {
-                AppSnackbarHost(hostState = snackbarHostState)
-            },
-            // No Today card under the grid since calendar K1 (November 2026): the grid takes the
-            // screen, and Home and the widget say what today holds (`HomeWeek.todayOf`).
-            floatingActionButton = {
-                Box {
-                    val deleting = (showDeleteButton && eventToDelete != null) || isDragOverDeleteButton
-                    // Android's "+" for a new event, bottom right (tester notes, 2 December 2026:
-                    // "move the new event button down, where 9 and 10 January are now; leave the
-                    // iPhone as it is"). It covers part of the last row's last cells, which the owner
-                    // accepted; the red delete button takes its place while an event is held.
-                    if (!barCarriesAdd && !deleting && !swapHeaderShown) {
-                        FloatingActionButton(
-                            onClick = addEventOnScreenDay,
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            AppIcon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = stringResource(Res.string.calendar_add_event),
-                                modifier = Modifier.size(IconSizes.Standard)
-                            )
-                        }
+            )
+        },
+        snackbarHost = {
+            AppSnackbarHost(hostState = snackbarHostState)
+        },
+        // No Today card under the grid since calendar K1 (November 2026): the grid takes the
+        // screen, and Home and the widget say what today holds (`HomeWeek.todayOf`).
+        floatingActionButton = {
+            Box {
+                val deleting = (showDeleteButton && eventToDelete != null) || isDragOverDeleteButton
+                // Android's "+" for a new event, bottom right (tester notes, 2 December 2026:
+                // "move the new event button down, where 9 and 10 January are now; leave the
+                // iPhone as it is"). It covers part of the last row's last cells, which the owner
+                // accepted; the red delete button takes its place while an event is held.
+                if (!barCarriesAdd && !deleting && !swapHeaderShown) {
+                    FloatingActionButton(
+                        onClick = addEventOnScreenDay,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        AppIcon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = stringResource(Res.string.calendar_add_event),
+                            modifier = Modifier.size(IconSizes.Standard)
+                        )
                     }
-                    // Red delete button - appears while an event is long-pressed or dragged.
-                    if (deleting) {
-                        FloatingActionButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                eventToDelete?.let { eventId ->
-                                    deleteEventWithUndo(eventId)
-                                }
-                                showDeleteButton = false
-                                eventToDelete = null
-                            },
-                            containerColor = if (isDragOverDeleteButton) {
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.9f)
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
-                            contentColor = MaterialTheme.colorScheme.onError,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    scaleX = if (isDragOverDeleteButton) 1.2f else 1f
-                                    scaleY = if (isDragOverDeleteButton) 1.2f else 1f
-                                }
-                                // After the scale, so a drag that reached the button keeps it while
-                                // the button grows under the finger.
-                                .onGloballyPositioned { deleteButtonBounds = it.boundsInWindow() }
-                        ) {
-                            DisposableEffect(Unit) { onDispose { deleteButtonBounds = null } }
-                            AppIcon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(Res.string.calendar_delete_event),
-                                modifier = Modifier.size(IconSizes.Standard)
-                            )
-                        }
+                }
+                // Red delete button - appears while an event is long-pressed or dragged.
+                if (deleting) {
+                    FloatingActionButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            eventToDelete?.let { eventId ->
+                                deleteEventWithUndo(eventId)
+                            }
+                            showDeleteButton = false
+                            eventToDelete = null
+                        },
+                        containerColor = if (isDragOverDeleteButton) {
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.9f)
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                        contentColor = MaterialTheme.colorScheme.onError,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .graphicsLayer {
+                                scaleX = if (isDragOverDeleteButton) 1.2f else 1f
+                                scaleY = if (isDragOverDeleteButton) 1.2f else 1f
+                            }
+                            // After the scale, so a drag that reached the button keeps it while
+                            // the button grows under the finger.
+                            .onGloballyPositioned { deleteButtonBounds = it.boundsInWindow() }
+                    ) {
+                        DisposableEffect(Unit) { onDispose { deleteButtonBounds = null } }
+                        AppIcon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(Res.string.calendar_delete_event),
+                            modifier = Modifier.size(IconSizes.Standard)
+                        )
                     }
                 }
             }
-        ) { paddingValues ->
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = {
-                    isRefreshing = true
-                    scope.launch {
-                        // Re-requesting the range already loaded is a no-op (query state conflates
-                        // equal values), so a stuck/failed query would never recover that way.
-                        // refresh() re-collects the current query from scratch instead.
-                        //
-                        // Custody is deliberately not refreshed here: CalendarViewModel derives it
-                        // straight from the Room flow, which pushes every write on its own. The old
-                        // loadCustodySchedules() call left a permanent extra collector behind on
-                        // each pull.
-                        //
-                        // The remote pull is the other half, and it was missing: this gesture only
-                        // ever re-read Room, so the one thing a parent reaches for when the calendar
-                        // looks stale did nothing about the co-parent's changes. The only remote
-                        // lever was the Refresh icon in Settings → Sync.
-                        syncRequester.requestSyncNow()
-                        eventViewModel.refresh()
-                        kotlinx.coroutines.delay(500)
-                        isRefreshing = false
-                    }
-                },
-                state = pullToRefreshState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
+        }
+    ) { paddingValues ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                scope.launch {
+                    // Re-requesting the range already loaded is a no-op (query state conflates
+                    // equal values), so a stuck/failed query would never recover that way.
+                    // refresh() re-collects the current query from scratch instead.
+                    //
+                    // Custody is deliberately not refreshed here: CalendarViewModel derives it
+                    // straight from the Room flow, which pushes every write on its own. The old
+                    // loadCustodySchedules() call left a permanent extra collector behind on
+                    // each pull.
+                    //
+                    // The remote pull is the other half, and it was missing: this gesture only
+                    // ever re-read Room, so the one thing a parent reaches for when the calendar
+                    // looks stale did nothing about the co-parent's changes. The only remote
+                    // lever was the Refresh icon in Settings → Sync.
+                    syncRequester.requestSyncNow()
+                    eventViewModel.refresh()
+                    kotlinx.coroutines.delay(500)
+                    isRefreshing = false
+                }
+            },
+            state = pullToRefreshState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
             ) {
+                // The school-vacation banner is deliberately not rendered.
+                //
+                // It appeared only in months that actually contain a vacation, so the grid
+                // below it was a banner's height shorter in those months and taller in the
+                // rest. Paging between them resized the calendar mid-swipe, which is what was
+                // left of the long-running "the month swipe feels wrong" complaint once the
+                // pager itself was measured and cleared (§11 item 8): the hands-on pass on
+                // 9 August found the swipe itself even, and named this as the remaining
+                // roughness — and reported week and day view as the smoothest precisely
+                // because nothing there changes height between pages.
+                //
+                // Removed rather than hidden because that is what was asked for then. The signal
+                // came back in September 2026 (MON-13) *inside* the cells rather than above them:
+                // a thin neutral line along each vacation day's bottom edge, drawn over the
+                // fills and taking no height (`DayCellFill.schoolVacation`), so every month is
+                // the same height whether it holds a vacation or not. Don't bring the banner
+                // back on top of it — it would reintroduce exactly this defect.
+                // `VacationBanner` itself is left in `CalendarBanners.kt` (the screenshot suite
+                // still renders it); the label helper that fed it is recoverable from history.
+
+                // The banners share one container that animates its height, so a banner arriving
+                // or leaving moves the grid over the standard duration instead of shoving it in
+                // one frame (audit 2026-09 §3.3).
                 Column(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(
+                            tween(
+                                com.coparently.app.presentation.theme.Motion.MEDIUM_MS,
+                                easing = FastOutSlowInEasing
+                            )
+                        )
                 ) {
-                    // The school-vacation banner is deliberately not rendered.
-                    //
-                    // It appeared only in months that actually contain a vacation, so the grid
-                    // below it was a banner's height shorter in those months and taller in the
-                    // rest. Paging between them resized the calendar mid-swipe, which is what was
-                    // left of the long-running "the month swipe feels wrong" complaint once the
-                    // pager itself was measured and cleared (§11 item 8): the hands-on pass on
-                    // 9 August found the swipe itself even, and named this as the remaining
-                    // roughness — and reported week and day view as the smoothest precisely
-                    // because nothing there changes height between pages.
-                    //
-                    // Removed rather than hidden because that is what was asked for then. The signal
-                    // came back in September 2026 (MON-13) *inside* the cells rather than above them:
-                    // a thin neutral line along each vacation day's bottom edge, drawn over the
-                    // fills and taking no height (`DayCellFill.schoolVacation`), so every month is
-                    // the same height whether it holds a vacation or not. Don't bring the banner
-                    // back on top of it — it would reintroduce exactly this defect.
-                    // `VacationBanner` itself is left in `CalendarBanners.kt` (the screenshot suite
-                    // still renders it); the label helper that fed it is recoverable from history.
+                    // No request banners over the grid since calendar K1 (November 2026): what waits on
+                    // this parent, the custody proposal and the proposer's own "waiting" line are Home's
+                    // Requests block now, and the Home tab's badge counts them. The custody band's
+                    // lighter proposal wash stays the grid's own.
 
-                    // The banners share one container that animates its height, so a banner arriving
-                    // or leaving moves the grid over the standard duration instead of shoving it in
-                    // one frame (audit 2026-09 §3.3).
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateContentSize(
-                                tween(
-                                    com.coparently.app.presentation.theme.Motion.MEDIUM_MS,
-                                    easing = FastOutSlowInEasing
-                                )
+                    // Custody is last-write-wins with no consent step; this is what keeps a remote
+                    // change from landing silently. Never shown for this device's own write - see
+                    // CalendarViewModel.custodyChangeAnnouncement. Named via labelForUid, not a
+                    // slot lookup: a pair not yet migrated off a shared "mom" slot would otherwise
+                    // have the co-parent's write reported as the signed-in parent's own.
+                    custodyChangeAnnouncement?.let { announcement ->
+                        CustodyChangedBanner(
+                            byName = parentNames.labelForUid(announcement.lastModifiedBy),
+                            onDismiss = {
+                                calendarViewModel.dismissCustodyChange(announcement.lastModifiedAtMillis)
+                            },
+                            modifier = Modifier.padding(
+                                horizontal = dims.paddingMedium,
+                                vertical = dims.paddingSmall / 2
                             )
-                    ) {
-                        // No request banners over the grid since calendar K1 (November 2026): what waits on
-                        // this parent, the custody proposal and the proposer's own "waiting" line are Home's
-                        // Requests block now, and the Home tab's badge counts them. The custody band's
-                        // lighter proposal wash stays the grid's own.
-
-                        // Custody is last-write-wins with no consent step; this is what keeps a remote
-                        // change from landing silently. Never shown for this device's own write - see
-                        // CalendarViewModel.custodyChangeAnnouncement. Named via labelForUid, not a
-                        // slot lookup: a pair not yet migrated off a shared "mom" slot would otherwise
-                        // have the co-parent's write reported as the signed-in parent's own.
-                        custodyChangeAnnouncement?.let { announcement ->
-                            CustodyChangedBanner(
-                                byName = parentNames.labelForUid(announcement.lastModifiedBy),
-                                onDismiss = {
-                                    calendarViewModel.dismissCustodyChange(announcement.lastModifiedAtMillis)
-                                },
-                                modifier = Modifier.padding(
-                                    horizontal = dims.paddingMedium,
-                                    vertical = dims.paddingSmall / 2
-                                )
-                            )
-                        }
-
-                        // The member filter is the header's avatars since calendar K1, not a strip here.
-
-                        // While a swap selection is open, the grid needs a way out and a way to commit —
-                        // predictive back is on, so a `BackHandler` clears it too. Shown only in MONTH:
-                        // week and day views draw no swap markers at all, so a selection made there would
-                        // be invisible.
-                        if (selectingSwap && viewMode == CalendarViewMode.MONTH) {
-                            DaySwapSelectionBar(
-                                sides = swapSidesOf(swapSelection, getCustody, parents.me?.slot.orEmpty()),
-                                parentNames = parentNames,
-                                onNext = { swapSheetOpen = true },
-                                onCancel = ::endSwapSelection,
-                                modifier = Modifier.padding(
-                                    horizontal = dims.paddingMedium,
-                                    vertical = dims.paddingSmall / 2
-                                )
-                            )
-                        }
-
-                        // Day view says where the day's swap stands and lets the parent act on it there
-                        // (21 October 2026, Zuzana's test): withdraw their own offer, answer the
-                        // co-parent's, or propose a change to an agreed day.
-                        if (viewMode == CalendarViewMode.DAY && offerDayFromDayView != null) {
-                            val stripOverride = dayOverrides[IsoText.date(anchorDate)]
-                            DaySwapStripState.of(stripOverride, parents.me?.uid, anchorDate, today)?.let { strip ->
-                                val day = DaySwapGroup(
-                                    listOfNotNull(stripOverride?.let { DaySwap(anchorDate, it) })
-                                )
-                                val iso = IsoText.date(anchorDate)
-                                DaySwapStrip(
-                                    state = strip,
-                                    parentNames = parentNames,
-                                    actions = DaySwapStripActions(
-                                        onAccept = { changeRequestViewModel.decideSwapDays(day, mapOf(iso to true)) },
-                                        onDecline = { changeRequestViewModel.decideSwapDays(day, mapOf(iso to false)) },
-                                        onWithdraw = { changeRequestViewModel.withdrawSwapGroup(day) },
-                                        onProposeChange = { offerDayFromDayView(anchorDate) }
-                                    ),
-                                    modifier = Modifier.padding(
-                                        horizontal = dims.paddingMedium,
-                                        vertical = dims.paddingSmall / 2
-                                    )
-                                )
-                            }
-                        }
+                        )
                     }
 
-                    // No "Today with X" ribbon here. The day cells already say whose day it is, in
-                    // the colour that says it everywhere else, and the handover countdown the ribbon
-                    // also carried lives on the home screen's hero. Two answers to one question is
-                    // what the design refresh removed elsewhere.
+                    // The member filter is the header's avatars since calendar K1, not a strip here.
 
-                    // The grid in its white card (redesign, November 2026): the month bar, then the view.
-                    // Since calendar K1 the bar holds the view control, Today, "⇄" and "+"; the month
-                    // title is the header's, and the legend is behind the header's "?".
-                    CalendarGridCard(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = dims.paddingMedium, vertical = dims.paddingSmall / 2)
-                    ) {
-                        CalendarMonthBar(
-                            // While days are chosen the grid stays in Month, the one view that shows them.
-                            view = MonthBarView(viewMode) { mode -> calendarViewModel.setViewMode(mode) }
-                                .takeUnless { swapHeaderShown },
-                            onToday = showToday,
-                            // Beside the view's button (tester notes, 3 December 2026); not while days
-                            // are chosen, when the grid shows the family schedule alone.
-                            filters = MonthBarFilters(active = filtersActive, onOpen = { showTypeFilters = true })
-                                .takeUnless { swapHeaderShown },
-                            // The visible way into a swap (SW-1): the long press alone was found by
-                            // nobody. Month only, where the grid can show the chosen days; in the bar
-                            // since 12 November 2026, so the legend keeps one line.
-                            onSwapDays = offerSwapDay?.takeIf {
-                                custodyModel != null && viewMode == CalendarViewMode.MONTH && !selectingSwap &&
-                                    grid.followsFamily
-                            }?.let { { paidGate.guard(PaidFeature.SWAPS) { selectingSwap = true } } },
-                            // In the bar on the iPhone; on Android the floating "+" (tester notes,
-                            // 2 December 2026), so the bar carries none there.
-                            onAddEvent = addEventOnScreenDay.takeUnless { swapHeaderShown || !barCarriesAdd }
+                    // While a swap selection is open, the grid needs a way out and a way to commit —
+                    // predictive back is on, so a `BackHandler` clears it too. Shown only in MONTH:
+                    // week and day views draw no swap markers at all, so a selection made there would
+                    // be invisible.
+                    if (selectingSwap && viewMode == CalendarViewMode.MONTH) {
+                        DaySwapSelectionBar(
+                            sides = swapSidesOf(swapSelection, getCustody, parents.me?.slot.orEmpty()),
+                            parentNames = parentNames,
+                            onNext = { swapSheetOpen = true },
+                            onCancel = ::endSwapSelection,
+                            modifier = Modifier.padding(
+                                horizontal = dims.paddingMedium,
+                                vertical = dims.paddingSmall / 2
+                            )
                         )
-                        coParentBusy?.let { busy ->
-                            CoParentCalendarLine(
-                                name = busy.name,
-                                updatedAtMillis = coParentLayer?.updatedAtMillis,
-                                nowMillis = rememberNowMillis()
+                    }
+
+                    // Day view says where the day's swap stands and lets the parent act on it there
+                    // (21 October 2026, Zuzana's test): withdraw their own offer, answer the
+                    // co-parent's, or propose a change to an agreed day.
+                    if (viewMode == CalendarViewMode.DAY && offerDayFromDayView != null) {
+                        val stripOverride = dayOverrides[IsoText.date(anchorDate)]
+                        DaySwapStripState.of(stripOverride, parents.me?.uid, anchorDate, today)?.let { strip ->
+                            val day = DaySwapGroup(
+                                listOfNotNull(stripOverride?.let { DaySwap(anchorDate, it) })
+                            )
+                            val iso = IsoText.date(anchorDate)
+                            DaySwapStrip(
+                                state = strip,
+                                parentNames = parentNames,
+                                actions = DaySwapStripActions(
+                                    onAccept = { changeRequestViewModel.decideSwapDays(day, mapOf(iso to true)) },
+                                    onDecline = { changeRequestViewModel.decideSwapDays(day, mapOf(iso to false)) },
+                                    onWithdraw = { changeRequestViewModel.withdrawSwapGroup(day) },
+                                    onProposeChange = { offerDayFromDayView(anchorDate) }
+                                ),
+                                modifier = Modifier.padding(
+                                    horizontal = dims.paddingMedium,
+                                    vertical = dims.paddingSmall / 2
+                                )
                             )
                         }
-                        // Calendar content based on view mode
-                        Crossfade(
-                            targetState = viewMode,
-                            animationSpec = tween(
-                                durationMillis = com.coparently.app.presentation.theme.Motion.SHORT_MS,
-                                easing = FastOutSlowInEasing
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) { mode ->
-                            key(mode) {
-                                when (mode) {
-                                    CalendarViewMode.DAY, CalendarViewMode.WEEK -> {
-                                        DayWeekView(
-                                            selectedDate = anchorDate,
-                                            daysCount = if (mode == CalendarViewMode.DAY) 1 else 7,
-                                            events = filteredEvents,
-                                            getCustody = grid.custody,
-                                            getProposedCustody = grid.proposed,
-                                            getContactWindows = grid.windows,
-                                            parentNames = parentNames,
-                                            onDateChange = { calendarViewModel.setSelectedDate(it) },
-                                            onEventClick = { event ->
-                                                previewEventStart = event.startDateTime
-                                                previewEventId = event.id
-                                            },
-                                            onAddEventClick = { date, hour ->
-                                                onAddEventClick(date, hour)
-                                            },
-                                            onEventDragDrop = { eventId, targetDate, targetHour ->
-                                                eventViewModel.moveEvent(eventId, targetDate, targetHour)
-                                            },
-                                            onEventResize = { eventId, newStartTime, newEndTime ->
-                                                eventViewModel.resizeEvent(eventId, newStartTime, newEndTime)
-                                            },
-                                            onEventDelete = { eventId ->
-                                                deleteEventWithUndo(eventId)
-                                            },
-                                            onEventLongPressStart = { eventId ->
-                                                showDeleteButton = true
-                                                eventToDelete = eventId
-                                            },
-                                            onEventLongPressEnd = {
-                                                showDeleteButton = false
-                                                eventToDelete = null
-                                            },
-                                            onDragOverDeleteButton = { isOver ->
-                                                isDragOverDeleteButton = isOver
-                                            },
-                                            deleteTargetBounds = deleteTarget,
-                                            // A child's own band (FAM-4) is not the schedule a swap moves.
-                                            onOfferDay = offerDayFromDayView?.takeIf { grid.followsFamily },
-                                            holidays = holidays,
-                                            // FAM-5: the members the filter strip already lists, so a chip
-                                            // can say who it is about; no listener of its own.
-                                            familyMembers = familyMembers,
-                                            coParentBusy = coParentBusy
-                                        )
-                                    }
-                                    CalendarViewMode.MONTH -> {
-                                        MonthView(
-                                            selectedMonth = displayedMonth,
-                                            selectedDate = selectedDate,
-                                            eventsByDay = eventsByDay,
-                                            getCustody = grid.custody,
-                                            getProposedCustody = grid.proposed,
-                                            getContactWindows = grid.windows,
-                                            parentNames = parentNames,
-                                            // A child's own band (FAM-4) is not the schedule a swap moves.
-                                            swapMarks = if (grid.followsFamily) swapMarksShown else emptyMap(),
-                                            onDayLongClick = offerSwapDay?.takeIf { grid.followsFamily },
-                                            // A finger that long-pressed and kept moving redraws the run
-                                            // from the anchor, so coming back shortens it again.
-                                            onSwapDragTo = dragSwapTo?.takeIf { grid.followsFamily },
-                                            selectingSwap = selectingSwap && grid.followsFamily,
-                                            onSwapTap = tapSwapDay,
-                                            // Selects the day and opens Day view, where an empty hour
-                                            // slot creates an event — the owner's walkthrough found the
-                                            // select-only tap a dead end: two redesign passes removed
-                                            // first the jump, then the agenda card that replaced it,
-                                            // leaving a tap with no visible outcome and no tap route to
-                                            // creating an event on a chosen day.
-                                            onDayClick = { clickedDate ->
-                                                calendarViewModel.setSelectedDate(clickedDate)
-                                                dayOpenedFromMonth = true
-                                                calendarViewModel.setViewMode(CalendarViewMode.DAY)
-                                            },
-                                            // Paging is not choosing: the new month gets today if it
-                                            // holds today, and no selection at all otherwise.
-                                            onMonthChange = { newMonth ->
-                                                calendarViewModel.showMonth(newMonth)
-                                            },
-                                            holidays = holidays,
-                                            schoolVacationDays = schoolVacationDays,
-                                            coParentBusy = coParentBusy
-                                        )
-                                    }
+                    }
+                }
+
+                // No "Today with X" ribbon here. The day cells already say whose day it is, in
+                // the colour that says it everywhere else, and the handover countdown the ribbon
+                // also carried lives on the home screen's hero. Two answers to one question is
+                // what the design refresh removed elsewhere.
+
+                // The grid in its white card (redesign, November 2026): the month bar, then the view.
+                // Since calendar K1 the bar holds the view control, Today, "⇄" and "+"; the month
+                // title is the header's, and the legend is behind the header's "?".
+                CalendarGridCard(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = dims.paddingMedium, vertical = dims.paddingSmall / 2)
+                ) {
+                    CalendarMonthBar(
+                        // While days are chosen the grid stays in Month, the one view that shows them.
+                        view = MonthBarView(viewMode) { mode -> calendarViewModel.setViewMode(mode) }
+                            .takeUnless { swapHeaderShown },
+                        onToday = showToday,
+                        // Beside the view's button (tester notes, 3 December 2026); not while days
+                        // are chosen, when the grid shows the family schedule alone.
+                        filters = MonthBarFilters(active = filtersActive, onOpen = { showTypeFilters = true })
+                            .takeUnless { swapHeaderShown },
+                        // The visible way into a swap (SW-1): the long press alone was found by
+                        // nobody. Month only, where the grid can show the chosen days; in the bar
+                        // since 12 November 2026, so the legend keeps one line.
+                        onSwapDays = offerSwapDay?.takeIf {
+                            custodyModel != null && viewMode == CalendarViewMode.MONTH && !selectingSwap &&
+                                grid.followsFamily
+                        }?.let { { paidGate.guard(PaidFeature.SWAPS) { selectingSwap = true } } },
+                        // In the bar on the iPhone; on Android the floating "+" (tester notes,
+                        // 2 December 2026), so the bar carries none there.
+                        onAddEvent = addEventOnScreenDay.takeUnless { swapHeaderShown || !barCarriesAdd }
+                    )
+                    coParentLayer?.let { layer ->
+                        val zone = remember { TimeZone.currentSystemDefault() }
+                        CoParentCalendarLine(
+                            name = layer.name.ifBlank { parentNames.coParentLabel() },
+                            state = CoParentLineState(
+                                updatedAtMillis = layer.updatedAtMillis,
+                                nowMillis = rememberNowMillis(),
+                                readable = layer.readable,
+                                notSharedAfter = notSharedAfter(
+                                    windowToMillis = layer.windowToMillis,
+                                    shownUntil = lastDayShown(viewMode, anchorDate),
+                                    zone = zone
+                                )
+                            )
+                        )
+                    }
+                    // Calendar content based on view mode
+                    Crossfade(
+                        targetState = viewMode,
+                        animationSpec = tween(
+                            durationMillis = com.coparently.app.presentation.theme.Motion.SHORT_MS,
+                            easing = FastOutSlowInEasing
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) { mode ->
+                        key(mode) {
+                            when (mode) {
+                                CalendarViewMode.DAY, CalendarViewMode.WEEK -> {
+                                    DayWeekView(
+                                        selectedDate = anchorDate,
+                                        daysCount = if (mode == CalendarViewMode.DAY) 1 else 7,
+                                        events = filteredEvents,
+                                        getCustody = grid.custody,
+                                        getProposedCustody = grid.proposed,
+                                        getContactWindows = grid.windows,
+                                        parentNames = parentNames,
+                                        onDateChange = { calendarViewModel.setSelectedDate(it) },
+                                        onEventClick = { event ->
+                                            previewEventStart = event.startDateTime
+                                            previewEventId = event.id
+                                        },
+                                        onAddEventClick = { date, hour ->
+                                            onAddEventClick(date, hour)
+                                        },
+                                        onEventDragDrop = { eventId, targetDate, targetHour ->
+                                            eventViewModel.moveEvent(eventId, targetDate, targetHour)
+                                        },
+                                        onEventResize = { eventId, newStartTime, newEndTime ->
+                                            eventViewModel.resizeEvent(eventId, newStartTime, newEndTime)
+                                        },
+                                        onEventDelete = { eventId ->
+                                            deleteEventWithUndo(eventId)
+                                        },
+                                        onEventLongPressStart = { eventId ->
+                                            showDeleteButton = true
+                                            eventToDelete = eventId
+                                        },
+                                        onEventLongPressEnd = {
+                                            showDeleteButton = false
+                                            eventToDelete = null
+                                        },
+                                        onDragOverDeleteButton = { isOver ->
+                                            isDragOverDeleteButton = isOver
+                                        },
+                                        deleteTargetBounds = deleteTarget,
+                                        // A child's own band (FAM-4) is not the schedule a swap moves.
+                                        onOfferDay = offerDayFromDayView?.takeIf { grid.followsFamily },
+                                        holidays = holidays,
+                                        // FAM-5: the members the filter strip already lists, so a chip
+                                        // can say who it is about; no listener of its own.
+                                        familyMembers = familyMembers,
+                                        coParentBusy = coParentBusy
+                                    )
+                                }
+                                CalendarViewMode.MONTH -> {
+                                    MonthView(
+                                        selectedMonth = displayedMonth,
+                                        selectedDate = selectedDate,
+                                        eventsByDay = eventsByDay,
+                                        getCustody = grid.custody,
+                                        getProposedCustody = grid.proposed,
+                                        getContactWindows = grid.windows,
+                                        parentNames = parentNames,
+                                        // A child's own band (FAM-4) is not the schedule a swap moves.
+                                        swapMarks = if (grid.followsFamily) swapMarksShown else emptyMap(),
+                                        onDayLongClick = offerSwapDay?.takeIf { grid.followsFamily },
+                                        // A finger that long-pressed and kept moving redraws the run
+                                        // from the anchor, so coming back shortens it again.
+                                        onSwapDragTo = dragSwapTo?.takeIf { grid.followsFamily },
+                                        selectingSwap = selectingSwap && grid.followsFamily,
+                                        onSwapTap = tapSwapDay,
+                                        // Selects the day and opens Day view, where an empty hour
+                                        // slot creates an event — the owner's walkthrough found the
+                                        // select-only tap a dead end: two redesign passes removed
+                                        // first the jump, then the agenda card that replaced it,
+                                        // leaving a tap with no visible outcome and no tap route to
+                                        // creating an event on a chosen day.
+                                        onDayClick = { clickedDate ->
+                                            calendarViewModel.setSelectedDate(clickedDate)
+                                            dayOpenedFromMonth = true
+                                            calendarViewModel.setViewMode(CalendarViewMode.DAY)
+                                        },
+                                        // Paging is not choosing: the new month gets today if it
+                                        // holds today, and no selection at all otherwise.
+                                        onMonthChange = { newMonth ->
+                                            calendarViewModel.showMonth(newMonth)
+                                        },
+                                        holidays = holidays,
+                                        schoolVacationDays = schoolVacationDays,
+                                        coParentBusy = coParentBusy
+                                    )
                                 }
                             }
                         }
                     }
-
-                    // No day-agenda card under the grid any more: it moved to the home screen
-                    // (the "today" card), so the month grid fills its screen. A day's titles are
-                    // one tap away — selecting a day still works, and the preview sheet opens an
-                    // event from any view.
                 }
+
+                // No day-agenda card under the grid any more: it moved to the home screen
+                // (the "today" card), so the month grid fills its screen. A day's titles are
+                // one tap away — selecting a day still works, and the preview sheet opens an
+                // event from any view.
             }
         }
     }
