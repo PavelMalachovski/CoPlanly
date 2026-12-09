@@ -4,4 +4,8 @@
     <string name="auth_legal_notice_with_terms">CoPlanly je určen rodičům a pečovatelům od 18 let. Pokračováním potvrzujete, že je vám alespoň 18 let, a přijímáte podmínky používání.</string>
     <string name="terms_of_service_title">Podmínky používání</string>
     <string name="terms_of_service_description">Na čem se s CoPlanly dohodnete</string>
+    <string name="terms_accept_message">Abyste mohli CoPlanly dál používat, přečtěte si prosím podmínky používání a přijměte je. Říkají, co služba dělá, kolik stojí předplatné a jak můžete odstoupit nebo smlouvu ukončit.</string>
+    <string name="terms_accept_read">Přečíst podmínky</string>
+    <string name="terms_accept_confirm">Přijímám</string>
+    <string name="terms_accept_failed">Odpověď se nepodařilo uložit. Zkontrolujte připojení a zkuste to znovu.</string>
 </resources>

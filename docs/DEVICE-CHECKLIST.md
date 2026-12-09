@@ -3372,3 +3372,29 @@ is the owner, Bob the viewer; both phones paired, pushes on. A debug build has
   `CalendarShareStore`, `AvailabilitySource`), `domain/availability/`, `presentation/availability/`,
   `presentation/common/CoParentCalendar.kt` and `FamilyAvatars.kt`, `presentation/calendar/
   CoParentBusy*.kt` and `presentation/event/CoParentConflict.kt`.
+
+### 3.52 Accepting the terms, the consent to start at once and the withdrawal · 1P on Android, a build with `-PCOPLANLY_BILLING=true`, a Play license tester
+
+From the legal review of December 2026 (terms §1, §3a and §12). The server's half runs in CI
+against a fake Play API (`functions/test/billing-play.test.js`); what only a phone, Google Play and
+a real refund show is checked here.
+
+- [ ] **The terms are asked once** (1P). With the terms hosted (`COPLANLY_TERMS_URL`), sign in with
+      an account whose profile has no `termsAccepted`: one dialog, "Terms of service", that Back and
+      a tap outside do not close; "Read the terms" opens the hosted page and the dialog is still
+      there on return; "I accept" closes it, and `users/{uid}.termsAccepted` holds `{version: 1,
+      acceptedAt}`. Reopening the app asks nothing. Offline, "I accept" says it could not be saved.
+      On an iPhone with the terms hosted, the same as the system's alert, over every tab.
+- [ ] **No plan without the tick** (1P). On the paywall and on Settings → Account → Subscription
+      both plan buttons stay disabled until the "start at once" box is ticked; after a purchase the
+      purchase's `billing_purchases` document holds `immediateStartConsentAt` and `startedAt`.
+- [ ] **Withdraw within 14 days** (1P, the license tester). Settings → Account → Subscription →
+      Withdraw from the subscription → confirm: the screen says it was withdrawn, the family returns
+      to its trial or lock within a minute, Google Play shows the subscription ended and a refund
+      of the unused part, and the document holds `withdrawnAt`. A second tap says there is nothing
+      to withdraw from.
+- [ ] **After 14 days** (1P). With a purchase older than 14 days (a license tester's monthly test
+      subscription renews every five minutes, so set the document's `startedAt` back 15 days in the
+      console): the button answers that the 14 days have passed, and nothing is revoked.
+- **If it fails:** `withdrawPlaySubscription` and `recordPurchase` in `functions/index.js`,
+  `functions/play-api.js`; on the phone `presentation/billing/` and `presentation/legal/`.

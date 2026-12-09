@@ -62,4 +62,14 @@
     <string name="billing_delete_keeps_subscription">Wenn Sie Ihr Konto löschen, wird ein Google-Play-Abo nicht gekündigt. Haben Sie ein Abo, kündigen Sie es zuerst unter Einstellungen → Konto → Abo → In Google Play verwalten oder kündigen, sonst verlängert es sich weiter.</string>
     <string name="billing_unpair_keeps_subscription">Das Trennen der Verbindung kündigt kein Google-Play-Abo, das Sie gekauft haben; es gilt weiter für Ihre anderen Familien. Kündigen Sie es in Google Play, wenn Sie es nicht mehr brauchen.</string>
     <string name="billing_payment_pending">Google Play bearbeitet die Zahlung noch. Ihre Familie wird freigeschaltet, sobald sie durchgeht.</string>
+    <string name="billing_immediate_start_consent">Ich verlange, dass das Abo sofort beginnt. Mir ist bekannt, dass ich bei einem Widerruf innerhalb von 14 Tagen den bereits erbrachten Teil des Zeitraums bezahle.</string>
+    <string name="billing_withdraw">Vom Abo zurücktreten (Widerruf)</string>
+    <string name="billing_withdraw_hint">Innerhalb von 14 Tagen nach dem Kauf können Sie ohne Angabe von Gründen widerrufen. Google Play erstattet den nicht genutzten Teil des Zeitraums.</string>
+    <string name="billing_withdraw_confirm_title">Das Abo widerrufen?</string>
+    <string name="billing_withdraw_confirm_message">Das Abo endet sofort, und Google Play erstattet den nicht genutzten Teil des Zeitraums. Alles, was Ihre Familie eingetragen hat, bleibt.</string>
+    <string name="billing_withdraw_confirm">Widerrufen</string>
+    <string name="billing_withdrawn">Sie haben widerrufen. Das Abo ist beendet, und Google Play erstattet den nicht genutzten Teil.</string>
+    <string name="billing_withdraw_period_over">Die 14 Tage für den Widerruf sind vorbei. Die nächste Verlängerung können Sie weiterhin in Google Play kündigen.</string>
+    <string name="billing_withdraw_nothing">Es gibt kein Abo von Ihnen, das Sie widerrufen könnten.</string>
+    <string name="billing_withdraw_failed">Google Play war nicht erreichbar. Versuchen Sie es später erneut oder schreiben Sie an coplanly@gmail.com.</string>
 </resources>

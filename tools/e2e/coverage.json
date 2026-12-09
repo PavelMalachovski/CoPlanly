@@ -559,6 +559,9 @@
     "verifyPlaySubscription": {
       "exempt": "Needs a real Google Play purchase token and the Play Developer API, which no emulator provides; functions/test/billing-play.test.js covers it against a fake Play API, and device check covers a real purchase."
     },
+    "withdrawPlaySubscription": {
+      "exempt": "Revokes a real Google Play purchase through the Play Developer API, which no emulator provides; functions/test/billing-play.test.js covers the 14-day rule, the purchaser check and an outage against a fake Play API, and device check §3.52 covers a real withdrawal."
+    },
     "setBillingComp": {
       "exempt": "Operator-only: puts an address on the family subscription's comp list; functions/test/billing-family.test.js covers what a comp changes."
     },

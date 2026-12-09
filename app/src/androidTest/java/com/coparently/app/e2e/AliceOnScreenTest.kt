@@ -25,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.coparently.app.R
 import com.coparently.app.data.chat.ChatMirror
+import com.coparently.app.data.legal.TermsAcceptances
 import com.coparently.app.data.local.CoPlanlyDatabase
 import com.coparently.app.data.local.dao.UserDao
 import com.coparently.app.data.local.preferences.EncryptedPreferences
@@ -133,6 +134,9 @@ abstract class AliceOnScreenTest {
 
     lateinit var parentRoles: ParentRoles
 
+    /** Records that Alice accepted the terms of service. */
+    lateinit var termsAcceptances: TermsAcceptances
+
     protected val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     /**
@@ -217,6 +221,9 @@ abstract class AliceOnScreenTest {
             // Answered, so Home's one question about how stickers address her — which only an answer
             // closes — does not stand over every screen the tests walk.
             check(parentRoles.setMine(ParentRole.MOM)) { "Alice's sticker role was not saved" }
+            // Accepted, so the terms of service's question, which only "I accept" closes, does
+            // not stand over every screen either.
+            check(termsAcceptances.acceptCurrent()) { "Alice's acceptance of the terms was not saved" }
         }
         chatMirrorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scope ->
             scope.launch { chatMirror.mirror() }
@@ -253,6 +260,7 @@ abstract class AliceOnScreenTest {
         database = koinRule.get()
         accountSwitchGuard = koinRule.get()
         parentRoles = koinRule.get()
+        termsAcceptances = koinRule.get()
     }
 
     /**

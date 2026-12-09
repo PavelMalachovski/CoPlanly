@@ -62,4 +62,14 @@
     <string name="billing_delete_keeps_subscription">Smazáním účtu se předplatné v Google Play nezruší. Pokud předplatné máte, nejdřív ho zrušte v Nastavení → Účet → Předplatné → Spravovat nebo zrušit v Google Play, jinak se bude dál obnovovat.</string>
     <string name="billing_unpair_keeps_subscription">Zrušením propojení se předplatné v Google Play nezruší; dál platí pro vaše další rodiny. Pokud ho už nepotřebujete, zrušte ho v Google Play.</string>
     <string name="billing_payment_pending">Google Play platbu ještě zpracovává. Rodina se odemkne, jakmile platba projde.</string>
+    <string name="billing_immediate_start_consent">Žádám, aby předplatné začalo hned. Beru na vědomí, že pokud do 14 dnů odstoupím, zaplatím poměrnou část za již poskytnuté období.</string>
+    <string name="billing_withdraw">Odstoupit od předplatného</string>
+    <string name="billing_withdraw_hint">Do 14 dnů od nákupu můžete odstoupit bez udání důvodu. Google Play vrátí poměrnou část za období, které jste nevyužili.</string>
+    <string name="billing_withdraw_confirm_title">Odstoupit od předplatného?</string>
+    <string name="billing_withdraw_confirm_message">Předplatné skončí hned a Google Play vrátí část za nevyužité období. Vše, co jste v rodině zaznamenali, zůstane.</string>
+    <string name="billing_withdraw_confirm">Odstoupit</string>
+    <string name="billing_withdrawn">Odstoupili jste. Předplatné skončilo a Google Play vrátí část za nevyužité období.</string>
+    <string name="billing_withdraw_period_over">Lhůta 14 dnů pro odstoupení uplynula. Další obnovení můžete stále zrušit v Google Play.</string>
+    <string name="billing_withdraw_nothing">Nemáte žádné předplatné, od kterého by šlo odstoupit.</string>
+    <string name="billing_withdraw_failed">Google Play se nepodařilo zastihnout. Zkuste to později, nebo napište na coplanly@gmail.com.</string>
 </resources>

@@ -3,11 +3,14 @@ package com.coparently.app.presentation.billing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -15,7 +18,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.coparently.app.domain.billing.Entitlement
@@ -36,6 +45,7 @@ import com.coparently.app.resources.billing_free_answering
 import com.coparently.app.resources.billing_free_chat
 import com.coparently.app.resources.billing_free_reading
 import com.coparently.app.resources.billing_free_title
+import com.coparently.app.resources.billing_immediate_start_consent
 import com.coparently.app.resources.billing_legal
 import com.coparently.app.resources.billing_not_now
 import com.coparently.app.resources.billing_one_for_both
@@ -180,7 +190,12 @@ internal fun Plans(model: PaywallModel, onPurchase: (StorePlanId) -> Unit) {
         plans == null -> Text(stringResource(Res.string.billing_plans_loading), style = body)
         plans.isEmpty() -> Text(stringResource(Res.string.billing_plans_failed), style = body)
         else -> {
-            val enabled = model.state != PurchaseUiState.Working
+            // Before the store's sheet: the buyer asks for the service to start at once and is
+            // told what a withdrawal then costs (Civil Code § 1823 and § 1834). No plan can be
+            // bought until it is ticked; the server records the tick with the purchase.
+            var startNow by rememberSaveable { mutableStateOf(false) }
+            ImmediateStartConsent(checked = startNow, onCheckedChange = { startNow = it })
+            val enabled = model.state != PurchaseUiState.Working && startNow
             val monthly = plans.firstOrNull { it.id == StorePlanId.MONTHLY }
             val yearly = plans.firstOrNull { it.id == StorePlanId.YEARLY }
             yearly?.let {
@@ -210,6 +225,25 @@ internal fun Plans(model: PaywallModel, onPurchase: (StorePlanId) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** The tick a buyer gives before any plan can be bought: start at once, and what withdrawing costs. */
+@Composable
+private fun ImmediateStartConsent(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S)
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(
+            text = stringResource(Res.string.billing_immediate_start_consent),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = Spacing.M)
+        )
     }
 }
 

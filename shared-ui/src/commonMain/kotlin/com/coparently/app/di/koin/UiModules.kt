@@ -53,6 +53,7 @@ import com.coparently.app.presentation.home.PutOffAsksViewModel
 import com.coparently.app.presentation.home.RequestsSeenViewModel
 import com.coparently.app.presentation.journal.JournalEditorViewModel
 import com.coparently.app.presentation.journal.JournalListViewModel
+import com.coparently.app.presentation.legal.TermsAcceptanceViewModel
 import com.coparently.app.presentation.onboarding.NewAccountAsk
 import com.coparently.app.presentation.onboarding.NewAccountAskViewModel
 import com.coparently.app.presentation.onboarding.OnboardingViewModel
@@ -328,6 +329,11 @@ val stickersUiModule: Module = module {
     viewModelOf(::StickersViewModel)
 }
 
+/** The terms of service a parent accepts (`TermsAcceptanceGate`). */
+val legalUiModule: Module = module {
+    viewModelOf(::TermsAcceptanceViewModel)
+}
+
 /**
  * The consents (MON-24 phase 2, Task 10): the child-health consent the child's medical section is
  * locked behind (Legal item 4), asked and withdrawn, and the telemetry question (REL-5).
@@ -491,6 +497,7 @@ val uiModules: List<Module> = listOf(
     homeUiModule,
     reviewUiModule,
     stickersUiModule,
+    legalUiModule,
     consentUiModule,
     aiUiModule,
     childInfoUiModule,

@@ -4138,8 +4138,8 @@ function billingError(code, reason) {
  * What a `subscriptionsv2` resource says, in the words `billing_purchases` stores.
  *
  * @param {!Object} resource The Play resource.
- * @return {!Object} `{productId, basePlanId, state, expiresAtMillis, autoRenewing, acknowledged,
- *     latestOrderId, linkedPurchaseToken, accountHash}`.
+ * @return {!Object} `{productId, basePlanId, state, expiresAtMillis, startedAtMillis, autoRenewing,
+ *     acknowledged, latestOrderId, linkedPurchaseToken, accountHash}`.
  */
 function purchaseFromPlay(resource) {
   const r = resource || {};
@@ -4148,11 +4148,13 @@ function purchaseFromPlay(resource) {
   const item = items.slice().sort((a, b) =>
     (Date.parse(b.expiryTime) || 0) - (Date.parse(a.expiryTime) || 0))[0] || {};
   const expires = Date.parse(item.expiryTime);
+  const started = Date.parse(r.startTime);
   return {
     productId: typeof item.productId === 'string' ? item.productId : '',
     basePlanId: (item.offerDetails && item.offerDetails.basePlanId) || '',
     state: billing.stateFromPlay(r.subscriptionState),
     expiresAtMillis: Number.isFinite(expires) ? expires : 0,
+    startedAtMillis: Number.isFinite(started) ? started : 0,
     autoRenewing: Boolean(item.autoRenewingPlan && item.autoRenewingPlan.autoRenewEnabled),
     acknowledged: r.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
     latestOrderId: typeof r.latestOrderId === 'string' ? r.latestOrderId : '',
@@ -4184,16 +4186,19 @@ async function readPlayPurchase(play, token) {
 
 /**
  * Writes `billing_purchases/{sha256hex(token)}` from Play's answer, keeping what was there
- * (`createdAt`, `supersededBy`), and marks the purchase it replaced superseded.
+ * (`createdAt`, `supersededBy`, the consent to start at once and a withdrawal), and marks the
+ * purchase it replaced superseded.
  *
  * @param {!Object} db Firestore.
  * @param {string} token The purchase token.
  * @param {!Object} fromPlay [purchaseFromPlay]'s answer.
  * @param {string} purchaserUid The payer, or '' while unknown.
  * @param {!Object} deps `{nowMillis}`.
+ * @param {{immediateStartConsent: (boolean|undefined)}=} options Whether the buyer asked, before
+ *     buying, for the subscription to start at once (terms §3a, Civil Code § 1823).
  * @return {!Promise<string>} The document id.
  */
-async function recordPurchase(db, token, fromPlay, purchaserUid, deps) {
+async function recordPurchase(db, token, fromPlay, purchaserUid, deps, options) {
   const id = billing.sha256hex(token);
   const ref = db.collection('billing_purchases').doc(id);
   const before = await ref.get();
@@ -4214,6 +4219,11 @@ async function recordPurchase(db, token, fromPlay, purchaserUid, deps) {
     latestOrderId: fromPlay.latestOrderId,
     linkedPurchaseToken: fromPlay.linkedPurchaseToken,
     supersededBy: old.supersededBy || null,
+    startedAt: fromPlay.startedAtMillis ? Timestamp.fromMillis(fromPlay.startedAtMillis) :
+        (old.startedAt || null),
+    immediateStartConsentAt: old.immediateStartConsentAt ||
+        (options && options.immediateStartConsent === true ? now : null),
+    withdrawnAt: old.withdrawnAt || null,
     createdAt: old.createdAt || now,
     updatedAt: now,
   });
@@ -4251,7 +4261,8 @@ async function acknowledgeIfNeeded(play, db, id, token, fromPlay) {
  *
  * @param {!Object} db Firestore.
  * @param {string} uid The caller.
- * @param {{purchaseToken: string}} data The call's data.
+ * @param {{purchaseToken: string, immediateStartConsent: (boolean|undefined)}} data The call's
+ *     data; `immediateStartConsent` is the box the buyer ticked before the store's sheet opened.
  * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
  * @return {!Promise<{state: string}>} The purchase's state.
  */
@@ -4268,13 +4279,63 @@ async function verifyPlaySubscriptionImpl(db, uid, data, deps) {
   const holder = existing.exists ? (existing.data() || {}).purchaserUid : '';
   if (holder && holder !== uid) throw billingError('already-exists', 'already-bound');
 
-  const id = await recordPurchase(db, token, fromPlay, uid, deps);
+  const id = await recordPurchase(db, token, fromPlay, uid, deps,
+      {immediateStartConsent: data.immediateStartConsent === true});
   await acknowledgeIfNeeded(deps.play, db, id, token, fromPlay);
   await recomputePayerFamiliesImpl(db, uid, deps);
   return {state: fromPlay.state};
 }
 
 exports.verifyPlaySubscriptionImpl = verifyPlaySubscriptionImpl;
+
+/** A consumer may withdraw within 14 days of buying (Civil Code § 1829, terms §3a). */
+const WITHDRAWAL_PERIOD_MILLIS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * The withdrawal function (Directive 2011/83/EU art. 11a, as amended by 2023/2673): the buyer ends
+ * their subscription within 14 days of buying it, and Google Play refunds the part of the period
+ * not yet provided. Only the purchaser's own, live, unsuperseded purchase bought within the last
+ * 14 days qualifies; anything else is `failed-precondition`, `withdrawal-period-over` or
+ * `nothing-to-withdraw`, which the phone words. The purchase is then read again from Play and
+ * every family of the payer worked out again.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The caller.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<{state: string}>} The purchase's state after the withdrawal.
+ */
+async function withdrawPlaySubscriptionImpl(db, uid, deps) {
+  const found = await db.collection('billing_purchases').where('purchaserUid', '==', uid).get();
+  const live = found.docs
+      .map((doc) => doc.data() || {})
+      .filter((d) => !d.supersededBy && !d.withdrawnAt && PURCHASE_ENTITLING_STATES.includes(d.state) &&
+          typeof d.purchaseToken === 'string' && d.purchaseToken);
+  if (live.length === 0) throw billingError('failed-precondition', 'nothing-to-withdraw');
+  const boughtAt = (d) => billing.millisOf(d.startedAt) || billing.millisOf(d.createdAt) || 0;
+  const latest = live.sort((a, b) => boughtAt(b) - boughtAt(a))[0];
+  if (deps.nowMillis - boughtAt(latest) > WITHDRAWAL_PERIOD_MILLIS) {
+    throw billingError('failed-precondition', 'withdrawal-period-over');
+  }
+  try {
+    await deps.play.revokeWithProratedRefund(latest.purchaseToken);
+  } catch (err) {
+    console.error('withdrawPlaySubscription: revoking failed', err && err.message);
+    throw billingError('unavailable', 'store-unavailable');
+  }
+  const id = billing.sha256hex(latest.purchaseToken);
+  await db.collection('billing_purchases').doc(id)
+      .update({withdrawnAt: Timestamp.fromMillis(deps.nowMillis)});
+  try {
+    await refreshPurchase(db, latest.purchaseToken, deps);
+  } catch (err) {
+    // The notification Play sends for the revocation, or the daily sweep, records the end.
+    console.error('withdrawPlaySubscription: re-reading failed', err && err.message);
+  }
+  const after = await db.collection('billing_purchases').doc(id).get();
+  return {state: (after.data() || {}).state || 'expired'};
+}
+
+exports.withdrawPlaySubscriptionImpl = withdrawPlaySubscriptionImpl;
 
 /**
  * The payer a purchase's account hash names: a member of a family billing document whose hash
@@ -4371,6 +4432,13 @@ exports.refreshLapsedPurchasesImpl = refreshLapsedPurchasesImpl;
 exports.verifyPlaySubscription = regional.https.onCall(async (data, context) => {
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
   return verifyPlaySubscriptionImpl(admin.firestore(), context.auth.uid, data,
+      Object.assign(billingDeps(), {play: livePlayApi()}));
+});
+
+/** The buyer withdraws from the subscription within 14 days of buying it. */
+exports.withdrawPlaySubscription = regional.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  return withdrawPlaySubscriptionImpl(admin.firestore(), context.auth.uid,
       Object.assign(billingDeps(), {play: livePlayApi()}));
 });
 

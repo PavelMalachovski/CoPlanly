@@ -97,6 +97,7 @@ import com.coparently.app.data.school.edupage.EdupageClient
 import com.coparently.app.data.school.edupage.EdupageSource
 import com.coparently.app.data.session.SessionProfileSynchronizer
 import com.coparently.app.data.session.SignedInAccountSource
+import com.coparently.app.data.legal.TermsAcceptances
 import com.coparently.app.data.stickers.ParentRoles
 import com.coparently.app.data.stickers.StickerStore
 import com.coparently.app.data.support.SupportAgreementStore
@@ -348,6 +349,11 @@ val stickersDataModule: Module = module {
     singleOf(::StickerStore)
 }
 
+/** The terms of service the signed-in parent accepted (`users/{uid}.termsAccepted`). */
+val legalDataModule: Module = module {
+    singleOf(::TermsAcceptances)
+}
+
 /**
  * The vault's index in Firestore and its read-through Room cache (MON-23, CLAUDE.md item 31;
  * MON-24 phase 2, Task 8d), and since Task 8j the repository over them, which stages, uploads and
@@ -529,6 +535,7 @@ val dataModules: List<Module> = listOf(
     chatDataModule,
     requestsDataModule,
     stickersDataModule,
+    legalDataModule,
     documentsDataModule,
     filesDataModule,
     moneyDataModule,

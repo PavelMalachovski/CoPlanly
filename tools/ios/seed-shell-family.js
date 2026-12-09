@@ -92,6 +92,8 @@ async function writeFinishedProfile(parent, role) {
       firebaseUid: parent.uid,
       onboardingCompletedAt: '2026-11-01T09:00:00',
       parentRole: role,
+      // Accepted, so the terms of service's question does not stand over the walk.
+      termsAccepted: {version: 1, acceptedAt: Date.parse('2026-11-01T09:00:00Z')},
     }),
   });
 }

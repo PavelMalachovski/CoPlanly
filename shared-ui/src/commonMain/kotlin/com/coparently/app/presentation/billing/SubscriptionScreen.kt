@@ -15,10 +15,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coparently.app.domain.billing.Entitlement
 import com.coparently.app.presentation.common.BannerTone
+import com.coparently.app.presentation.common.ConfirmationDialog
 import com.coparently.app.presentation.common.GroupLabel
 import com.coparently.app.presentation.common.InlineBanner
 import com.coparently.app.presentation.common.PushedTopBar
@@ -45,6 +49,11 @@ import com.coparently.app.resources.billing_state_solo
 import com.coparently.app.resources.billing_state_trial
 import com.coparently.app.resources.billing_state_unknown
 import com.coparently.app.resources.billing_subscription_title
+import com.coparently.app.resources.billing_withdraw
+import com.coparently.app.resources.billing_withdraw_confirm
+import com.coparently.app.resources.billing_withdraw_confirm_message
+import com.coparently.app.resources.billing_withdraw_confirm_title
+import com.coparently.app.resources.billing_withdraw_hint
 import com.coparently.app.resources.common_back
 import com.coparently.app.utils.readerMediumDateAt
 import org.jetbrains.compose.resources.stringResource
@@ -58,13 +67,23 @@ data class SubscriptionModel(
     val storeAvailable: Boolean,
     val severalFamilies: Boolean,
     val state: PurchaseUiState,
-    val canManage: Boolean
+    val canManage: Boolean,
+    val withdrawal: WithdrawUiState = WithdrawUiState.Idle
+)
+
+/** What the Subscription screen's buttons do. */
+data class SubscriptionActions(
+    val onPurchase: (StorePlanId) -> Unit,
+    val onManage: () -> Unit,
+    val onRestore: () -> Unit,
+    val onWithdraw: () -> Unit
 )
 
 /**
  * Settings → Account → Subscription (spec §9): the family's state in words, the plans while it is
  * in the trial or locked, "Manage or cancel" for the purchaser alone, the notice when both parents
- * pay, and Restore purchases.
+ * pay, the purchaser's withdrawal within 14 days of buying (the withdrawal function of Directive
+ * 2011/83/EU art. 11a; the server refuses it after the 14 days), and Restore purchases.
  */
 @Composable
 fun SubscriptionScreen(onNavigateUp: () -> Unit, viewModel: BillingViewModel = koinViewModel()) {
@@ -74,6 +93,7 @@ fun SubscriptionScreen(onNavigateUp: () -> Unit, viewModel: BillingViewModel = k
     val plans by viewModel.plans.collectAsStateWithLifecycle()
     val several by viewModel.severalFamilies.collectAsStateWithLifecycle()
     val state by viewModel.purchaseState.collectAsStateWithLifecycle()
+    val withdrawal by viewModel.withdrawal.collectAsStateWithLifecycle()
     LaunchedEffect(store) { viewModel.loadPlans(store) }
     val manageUrl = store.manageUrl()
     val model = SubscriptionModel(
@@ -83,7 +103,8 @@ fun SubscriptionScreen(onNavigateUp: () -> Unit, viewModel: BillingViewModel = k
         storeAvailable = store.available,
         severalFamilies = several,
         state = state,
-        canManage = manageUrl != null && openUrl.available
+        canManage = manageUrl != null && openUrl.available,
+        withdrawal = withdrawal
     )
     Scaffold(
         containerColor = ScreenContainerColor,
@@ -97,9 +118,12 @@ fun SubscriptionScreen(onNavigateUp: () -> Unit, viewModel: BillingViewModel = k
     ) { padding ->
         SubscriptionContent(
             model = model,
-            onPurchase = { plan -> viewModel.purchase(store, plan) },
-            onManage = { manageUrl?.let(openUrl::open) },
-            onRestore = { viewModel.restore(store) },
+            actions = SubscriptionActions(
+                onPurchase = { plan -> viewModel.purchase(store, plan) },
+                onManage = { manageUrl?.let(openUrl::open) },
+                onRestore = { viewModel.restore(store) },
+                onWithdraw = viewModel::withdraw
+            ),
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
         )
     }
@@ -109,9 +133,7 @@ fun SubscriptionScreen(onNavigateUp: () -> Unit, viewModel: BillingViewModel = k
 @Composable
 fun SubscriptionContent(
     model: SubscriptionModel,
-    onPurchase: (StorePlanId) -> Unit,
-    onManage: () -> Unit,
-    onRestore: () -> Unit,
+    actions: SubscriptionActions,
     modifier: Modifier = Modifier
 ) {
     val entitlement = model.entitlement
@@ -125,9 +147,12 @@ fun SubscriptionContent(
             InlineBanner(text = stringResource(Res.string.billing_double_notice), tone = BannerTone.ATTENTION)
         }
         if (mine && model.canManage) {
-            OutlinedButton(onClick = onManage, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = actions.onManage, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.billing_manage))
             }
+        }
+        if (mine && model.storeAvailable) {
+            Withdrawal(model.withdrawal, actions.onWithdraw)
         }
         if (model.storeAvailable && (entitlement is Entitlement.Trial || entitlement is Entitlement.Locked)) {
             GroupLabel(text = stringResource(Res.string.billing_choose_plan))
@@ -145,7 +170,7 @@ fun SubscriptionContent(
                     PaywallModel(
                         PaidFeature.EVENTS, entitlement, model.plans, true, model.severalFamilies, model.state
                     ),
-                    onPurchase
+                    actions.onPurchase
                 )
             }
         }
@@ -157,10 +182,57 @@ fun SubscriptionContent(
             )
         }
         if (model.storeAvailable) {
-            TextButton(onClick = onRestore, enabled = model.state != PurchaseUiState.Working) {
+            TextButton(onClick = actions.onRestore, enabled = model.state != PurchaseUiState.Working) {
                 Text(stringResource(Res.string.billing_restore))
             }
         }
+    }
+}
+
+/**
+ * The purchaser's withdrawal within 14 days: what it does, the button, one confirmation, and the
+ * server's answer. The server, not the phone, knows when the purchase was made, so the button is
+ * offered to the purchaser and a withdrawal after the 14 days is answered as such.
+ */
+@Composable
+private fun Withdrawal(state: WithdrawUiState, onWithdraw: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    val answered = state as? WithdrawUiState.Answered
+    if (answered?.withdrawn == true) {
+        Text(answered.message.asString(), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    Text(
+        text = stringResource(Res.string.billing_withdraw_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    OutlinedButton(
+        onClick = { asking = true },
+        enabled = state != WithdrawUiState.Working,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(Res.string.billing_withdraw))
+    }
+    answered?.let {
+        Text(
+            text = it.message.asString(),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+    if (asking) {
+        ConfirmationDialog(
+            title = stringResource(Res.string.billing_withdraw_confirm_title),
+            message = stringResource(Res.string.billing_withdraw_confirm_message),
+            confirmText = stringResource(Res.string.billing_withdraw_confirm),
+            onConfirm = {
+                asking = false
+                onWithdraw()
+            },
+            onDismiss = { asking = false },
+            isDestructive = true
+        )
     }
 }
 

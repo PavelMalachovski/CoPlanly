@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import com.coparently.app.data.remote.firebase.SignedInUser
 import com.coparently.app.presentation.billing.BillingRestoreEffect
+import com.coparently.app.presentation.legal.TermsAcceptanceGate
 import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.billing.LocalPaidActionGate
 import com.coparently.app.presentation.billing.PaidActionGate
@@ -171,6 +172,8 @@ fun AppProviders(darkTheme: Boolean?, content: @Composable () -> Unit) {
                 LocalPhotoViewerUid provides photoViewerUid
             ) {
                 content()
+                // The terms of service, asked once of an account that has not accepted them.
+                TermsAcceptanceGate()
             }
         }
     }

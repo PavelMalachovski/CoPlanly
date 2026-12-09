@@ -1,8 +1,14 @@
 # CoPlanly — Terms of Service
 
 > **DRAFT, not yet published.** Checked against Czech contract and consumer law, the digital-content
-> rules and the Digital Services Act in `LEGAL-REVIEW-2026-09.md` (L-12). It still needs the
-> company's Czech counsel to sign it off; every placeholder is filled.
+> rules and the Digital Services Act in `LEGAL-REVIEW-2026-09.md` (L-12), and again in December 2026
+> (the AI Act's transparency duty, the withdrawal function, the consent to start at once, refunds,
+> the limits of liability towards a consumer). It still needs the company's Czech counsel to sign
+> it off; every placeholder is filled. For counsel in particular: the withdrawal wording in §3a
+> against § 1823, § 1834 and § 1837 of the Civil Code; whether Google Play or we are the seller
+> under Google's Developer Distribution Agreement for Czech buyers; whether a notice in the app is
+> a durable medium for §12; and whether a Czech text of these terms is to be published beside this
+> one.
 >
 > Delete this whole box before publishing. Once hosted, set `publishedTermsUrl` in
 > `app/build.gradle.kts`: the sign-in screen then links these terms and says that continuing
@@ -15,7 +21,9 @@
 These terms are a contract between you and Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic,
 IČO 28391845, registered in the commercial register kept by the Municipal Court in Prague, file C 138282 ("we"). Contact: coplanly@gmail.com.
 
-You accept them when you create an account, which the sign-in screen tells you before you do. If
+You accept them when you create an account, which the sign-in screen tells you before you do, and
+the app then asks you to confirm it once with "I accept"; an account made before these terms were
+published is asked the same before it goes on. We record which version you accepted and when. If
 you do not accept them, do not create an account. You can read, save and print these terms at any
 time from the sign-in screen, from Settings, and at the address they are published at. The
 contract is concluded in the language you read the app in; we keep it, and you can ask us for a
@@ -37,7 +45,8 @@ to yourself. If you think someone else has used your account, change your passwo
 CoPlanly lets two linked accounts share a custody schedule, calendar events, expenses, records
 about a child, a document store and a private message thread, and export a record of them. You may
 also grant time-limited access to a guest, a family friend or — with both parents' consent — a
-professional.
+professional. A **CoPlanly assistant** answers questions about your family's calendar and can
+prepare a day swap or an event for you to send (§6a).
 
 **Price.** Using CoPlanly alone, and reading, the message thread and answering the other parent,
 are **free of charge**. Creating and changing a linked family's shared records needs the family
@@ -57,14 +66,19 @@ before, and you may end the contract free of charge (§11).
 
 ## 3a. The family subscription
 
-> Counsel to confirm the withdrawal wording below against § 1834 and § 1837 of the Civil Code
-> before publication.
+**What it costs.** **CZK 149 a month** or **CZK 1,490 a year**, VAT included — or the price in your
+currency that Google Play shows before you buy. The price you pay is the one shown on the purchase
+screen.
 
-**What it costs.** **CZK 149 a month** or **CZK 1,490 a year**, VAT included, as Google Play shows
-before you buy. The price you pay is the one shown on the purchase screen.
+**Changes of price.** We may change the price for a good reason, such as higher costs or taxes. We
+tell you in the app at least **30 days** before a new price applies to you, and Google Play asks for
+your agreement where its rules require it. If you do not want to pay the new price, cancel before
+it applies: the subscription then ends at the end of the period you paid for, and nothing more is
+charged.
 
 **The free period.** A family gets **30 days** free, counted from the moment the second parent
-joins it. A parent who is not linked to anybody pays nothing.
+joins it. **It ends by itself**: nothing is charged and nothing renews unless a parent buys a
+subscription. A parent who is not linked to anybody pays nothing.
 
 **One subscription per payer.** It is bought by one parent and covers **every family that parent
 is in**. The other parent does not need to buy it too; if both do, the app says so and either may
@@ -82,13 +96,23 @@ until you cancel it in Google Play (Settings → Account → Subscription → Ma
 stops the next renewal; you keep what you paid for until the period ends. Payment and refunds are
 handled by Google Play, under Google Play's terms.
 
-**Withdrawal.** You have the right to withdraw from the subscription within 14 days of buying it.
-Because you ask for the subscription to start at once, if you withdraw you pay for the part of the
-period already provided. Ask Google Play for the refund or write to coplanly@gmail.com.
+**Withdrawal.** As a consumer, you may withdraw from the subscription **within 14 days of buying
+it**, without giving a reason. Before you buy, the app asks you to tick that you want the
+subscription to start at once and that, if you withdraw, you pay for the part of the period already
+provided; without the tick, nothing can be bought, and we record when you ticked it. To withdraw,
+use **Settings → Account → Subscription → Withdraw from the subscription**: the subscription ends at
+once and Google Play refunds the part of the period you have not used, to the way you paid, within
+14 days. You may also withdraw by writing to coplanly@gmail.com, with the model form in the annex or
+any clear statement; it is enough to send it within the 14 days. Withdrawing changes nothing your
+family recorded.
 
 **When it ends, nothing is deleted.** If the subscription ends or the free period runs out, nothing
 the family recorded is deleted or hidden: you can still read it, write in the thread, answer the
 other parent and export it.
+
+**Confirmation.** Google Play sends you a receipt of each purchase by email, and the app shows the
+subscription, its price period and how to withdraw or cancel under Settings → Account →
+Subscription. You can read, save and print these terms at any time.
 
 **Free access given as a gift.** We may give some people, such as those who tested the app before
 its release, free access for their family. It is a gift, not a contract term, and we may end it with
@@ -97,8 +121,9 @@ its release, free access for their family. It is a gift, not a contract term, an
 ## 4. Your content
 
 What you enter stays yours. You grant us only the permission needed to run the service: to store
-your content, to sync it between your devices, and to show it to the people you have linked or
-invited. The permission ends when the content is deleted, subject to the periods in the privacy
+your content, to sync it between your devices, to show it to the people you have linked or
+invited, and — only when you use writing help or the assistant — to send what the request needs to
+our AI processor, as the privacy policy describes. The permission ends when the content is deleted, subject to the periods in the privacy
 policy.
 
 You are responsible for having the right to enter what you enter — including information about
@@ -115,8 +140,9 @@ Before you write something, assume they will read it.
   not remove what the other parent has already saved on their own device.
 - Deleting your account deletes what **you** entered from our servers, including from your
   co-parent's view of the shared calendar — except the message thread, which your co-parent can
-  still read and export for **30 days** before it is deleted (see the privacy policy). It does not
-  remove a copy their phone had already downloaded.
+  still read and export for **30 days** before it is deleted, and the other records the privacy
+  policy names (for example the fingerprint of an export already registered). It does not remove a
+  copy their phone had already downloaded.
 
 ## 6. What CoPlanly is and is not, in a dispute
 
@@ -136,6 +162,23 @@ emergency, call 112.
 **It is not a medical record.** The medical fields exist so both parents have the same information
 to hand. They are not a clinical record, nobody medically qualified reviews them, and they must
 not be used in place of medical advice.
+
+## 6a. The assistant and writing help are AI
+
+**You are talking to an AI.** The CoPlanly assistant and the writing help (a suggested reply, a
+month's summary) are produced by an artificial-intelligence model, Claude by Anthropic, run for us
+on Google Cloud in the EU. They are labelled as such in the app.
+
+**Check what it says.** An answer can be wrong or incomplete, even about your own calendar: it
+reads only what the app holds, and it can misread it. It is **not legal, medical or psychological
+advice**, and it does not decide anything between you and your co-parent.
+
+**It prepares, you decide.** The assistant may prepare a day swap or an event; nothing is sent,
+saved or proposed until you check it and tap Send or Save yourself. What you send is yours, as
+anything you write in the app is.
+
+**Limits.** The assistant is part of the family subscription (§3a), with a daily number of
+questions shown in the app. What it reads, and what is kept, is in the privacy policy.
 
 ## 7. Acceptable use and what we do about misuse
 
@@ -187,11 +230,18 @@ We are liable under the law for damage we cause by breaching this contract or ou
 or other natural rights, for damage caused intentionally or through gross negligence, or any other
 liability the law does not allow to be limited (§ 2898 of the Civil Code).
 
-**Otherwise**: we are not liable for loss that was not foreseeable
-when you accepted these terms, and our total liability to you for all claims under this contract
-is limited to the greater of what you paid us in the 12 months before the claim arose and
-**CZK 10,000**. Nothing here reduces the rights a consumer has under the law of the country they
-live in.
+**What others write.** We host what you and the people you have linked or invited enter; we do not
+check it before it is shown, and we are not liable for its content, unless the law makes us so —
+for example once we know it is illegal and do not act (DSA Art. 6). What your co-parent writes is
+theirs.
+
+**If you are a consumer**, we are liable as the law provides, and nothing in these terms limits
+your rights for a service that does not match this contract (§ 2389a and following, § 1814 of the
+Civil Code). We are not liable for loss that was not foreseeable when you accepted these terms.
+
+**If you use CoPlanly for a business**, our total liability to you for all claims under this
+contract is limited to the greater of what you paid us in the 12 months before the claim arose and
+**CZK 10,000**, except as the first paragraphs of this section say.
 
 ## 11. Ending the contract
 
@@ -205,18 +255,26 @@ have the app). What that deletes, and when, is in §5 and the privacy policy.
 - if we discontinue the service, with at least **60 days'** notice in the app, during which you
   can export your record.
 
+**Money already paid.** If we end the contract, or stop providing the service, for any reason that
+is not your serious breach of §7, we refund the part of a paid subscription period that was not
+provided. If you end it, cancelling the subscription in Google Play stops the next renewal and you
+keep what you paid for until the period ends; within the first 14 days you may withdraw instead
+(§3a).
+
 ## 12. Changes to these terms
 
 We may change these terms for a good reason — a change in the law, in the service, or to make them
-clearer. We will tell you in the app and by email at least **30 days** before a change takes
-effect, show you what changes, and remind you that you may reject it by ending the contract free of
+clearer. We will tell you in the app (and by email, where we have your address) at least **30 days**
+before a change takes effect, show you what changes, ask you to accept the new version in the app, and remind you that you may reject it by ending the contract free of
 charge before it takes effect (§11). If you do not end it, the new terms apply from that date. A
 change that only adds a feature, or that the law requires sooner, may take effect earlier, and we
 will say why (§ 1752 of the Civil Code).
 
 ## 13. Complaints and disputes
 
-Tell us first at coplanly@gmail.com; we answer within 30 days.
+Tell us first at coplanly@gmail.com. We confirm that we received your complaint, and we settle it
+without undue delay and at the latest within **30 days**, unless we agree a longer time with you
+(§ 19 of the Consumer Protection Act). We tell you what we decided and why.
 
 **Out-of-court resolution.** If you are a consumer and we cannot agree, you may turn to the body
 for out-of-court resolution of consumer disputes: the **Czech Trade Inspection Authority**
@@ -232,3 +290,19 @@ the mandatory law of the country you live in, or your right to bring a claim in 
 
 These terms are the whole agreement between us about the service. If a provision is invalid, the
 rest still applies, and the invalid one is replaced by the valid rule closest to its purpose.
+
+## Annex — model withdrawal form
+
+(Complete and send this form only if you wish to withdraw from the contract. Using the button in
+the app, Settings → Account → Subscription → Withdraw from the subscription, does the same.)
+
+- To: Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic,
+  coplanly@gmail.com
+- I hereby give notice that I withdraw from my contract for the provision of the following
+  service: the CoPlanly family subscription
+- Bought on:
+- Name of the consumer:
+- Email address of the CoPlanly account:
+- Google Play order number (from the receipt), if you have it:
+- Date:
+- Signature of the consumer (only if this form is sent on paper)

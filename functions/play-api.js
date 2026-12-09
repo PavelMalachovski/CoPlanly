@@ -2,7 +2,8 @@
 
 /**
  * The Google Play Developer API calls the family subscription needs: read a subscription purchase
- * (`purchases.subscriptionsv2.get`) and acknowledge it. Called with the functions' own service
+ * (`purchases.subscriptionsv2.get`), acknowledge it, and revoke it with a prorated refund when
+ * the parent withdraws within 14 days. Called with the functions' own service
  * account, which the owner grants access in Play Console (spec §12); no key is stored anywhere.
  */
 
@@ -16,7 +17,8 @@ const SCOPE = 'https://www.googleapis.com/auth/androidpublisher';
  *
  * @param {{packageName: string}} options The app.
  * @return {{getSubscription: function(string): !Promise<!Object>,
- *     acknowledge: function(string, string): !Promise<void>}} The two calls.
+ *     acknowledge: function(string, string): !Promise<void>,
+ *     revokeWithProratedRefund: function(string): !Promise<void>}} The three calls.
  */
 function createPlayApi(options) {
   const auth = new GoogleAuth({scopes: [SCOPE]});
@@ -34,6 +36,12 @@ function createPlayApi(options) {
       const url = `${BASE}/${pkg}/purchases/subscriptions/${encodeURIComponent(productId)}` +
           `/tokens/${encodeURIComponent(token)}:acknowledge`;
       await (await client()).request({url, method: 'POST', data: {}});
+    },
+    // A consumer's withdrawal within 14 days (terms §3a): Play ends the subscription at once and
+    // refunds the part of the period not yet provided (`subscriptionsv2.revoke`).
+    async revokeWithProratedRefund(token) {
+      const url = `${BASE}/${pkg}/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}:revoke`;
+      await (await client()).request({url, method: 'POST', data: {revokeContext: {proratedRefund: {}}}});
     },
   };
 }
