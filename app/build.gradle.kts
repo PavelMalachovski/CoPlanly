@@ -126,7 +126,7 @@ val publishedPairingWebLink = true
  * hides the chat's "Report message" action, since a report with nowhere to go is the affordance
  * design item 8 forbids. Pass -PCOPLANLY_SUPPORT_EMAIL to try one without committing it.
  */
-val publishedSupportEmail = ""
+val publishedSupportEmail = "coplanly@gmail.com"
 
 /**
  * The AI assist (reply suggestions, the month-in-review summary): on in debug, off in `release`

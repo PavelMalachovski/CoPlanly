@@ -51,6 +51,9 @@
     <string name="settings_custody_description">Set up your custody pattern (week-on/week-off, 2-2-3, etc.)</string>
     <string name="settings_about">About CoPlanly</string>
     <string name="settings_about_tagline">Shared calendar for co-parenting</string>
+    <string name="settings_contact_title">Have a question?</string>
+    <string name="settings_contact_supporting">Write to us at %1$s</string>
+    <string name="settings_contact_subject">CoPlanly question</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_navigate">Open</string>
 

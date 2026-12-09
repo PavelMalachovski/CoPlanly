@@ -50,6 +50,9 @@
     <string name="settings_custody_description">Налаштуйте схему проживання (тиждень через тиждень, 2-2-3 тощо)</string>
     <string name="settings_about">Про CoPlanly</string>
     <string name="settings_about_tagline">Спільний календар для спільного виховання дітей</string>
+    <string name="settings_contact_title">Маєте запитання?</string>
+    <string name="settings_contact_supporting">Напишіть нам на %1$s</string>
+    <string name="settings_contact_subject">Запитання щодо CoPlanly</string>
     <string name="settings_version">Версія %1$s</string>
     <string name="settings_navigate">Відкрити</string>
 
