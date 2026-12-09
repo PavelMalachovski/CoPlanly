@@ -36,6 +36,7 @@ import com.coparently.app.presentation.theme.CoPlanlyColors
 import com.coparently.app.presentation.theme.CoPlanlyCorners
 import com.coparently.app.presentation.theme.IconSizes
 import com.coparently.app.presentation.theme.LayoutConstants
+import com.coparently.app.presentation.calendar.eventColourSlot
 import com.coparently.app.presentation.theme.ParentColors
 import com.coparently.app.presentation.theme.Spacing
 import com.coparently.app.presentation.theme.bodyMediumEmphasized
@@ -343,7 +344,7 @@ fun DayAgendaCard(
                             .width(3.dp)
                             .height(28.dp)
                             .clip(CoPlanlyCorners.Mark)
-                            .background(ParentColors.fill(event.parentOwner))
+                            .background(ParentColors.fill(eventColourSlot(event)))
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Row(

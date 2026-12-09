@@ -34,10 +34,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.coparently.app.data.family.RecordPlace
 import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.domain.model.Event
-import com.coparently.app.presentation.common.placeOf
 import com.coparently.app.presentation.theme.CoPlanlyCorners
 import com.coparently.app.presentation.theme.Spacing
 import kotlinx.datetime.LocalDate
@@ -280,17 +278,11 @@ private fun EventBar(color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-/** The colour of an event's mark: its owner's hue, a friend's teal, or neutral for an earlier family. */
+/** The colour of an event's mark: its author's hue, a friend's teal, or neutral for an earlier family. */
 @Composable
 private fun pillMarkColor(event: Event): Color = eventDotColor(
-    // An earlier family's event is drawn neutral: its slot colour would now name the wrong person.
-    parentOwner = if (
-        placeOf(event.placementFamilyId, event.createdByFirebaseUid) == RecordPlace.EARLIER_FAMILY
-    ) {
-        ""
-    } else {
-        event.parentOwner
-    },
+    // Its author's colour; neutral for an earlier family's event (`eventColourSlot`).
+    parentOwner = eventColourSlot(event),
     // The pill as a whole is dimmed on a borrowed day; the mark must not be dimmed twice.
     isCurrentMonth = true,
     friendParticipates = !event.friendParticipates.isNullOrBlank()

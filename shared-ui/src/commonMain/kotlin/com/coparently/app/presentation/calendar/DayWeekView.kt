@@ -996,7 +996,8 @@ private fun EventChip(
     // Where the event stands for the family on screen: an earlier family's event is drawn
     // neutral, because its slot colour would now name the wrong person (design refresh item 12).
     val place = placeOf(event.placementFamilyId, event.createdByFirebaseUid)
-    val colourOwner = if (place == RecordPlace.EARLIER_FAMILY) "" else event.parentOwner
+    // Its author's colour (owner, 9 December 2026), neutral for an earlier family's.
+    val colourOwner = eventColourSlot(event)
 
     // The owner's colour at the block alpha `ParentColorsTest` holds the title to AA on, over
     // whoever's day the column is washed in.
