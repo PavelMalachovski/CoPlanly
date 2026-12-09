@@ -451,6 +451,30 @@ internal fun appDestinations(
         )
     },
 
+    // The CoPlanly assistant (December 2026), a tab where the build offers AI: what it prepares
+    // opens where the parent checks and sends it — the calendar's swap selection, or the event
+    // form — never sent from here.
+    destination(
+        route = Screen.Assistant.route,
+        transitions = DestinationTransitions.TAB
+    ) {
+        val tabSwitcher = LocalTabSwitcher.current
+        val gate = LocalPaidActionGate.current
+        com.coparently.app.presentation.assistant.AssistantScreen(
+            onOpenSettings = { navController.navigate(Screen.Settings.route) },
+            onReviewSwap = { swap ->
+                AssistantHandoffs.offerSwap(swap)
+                tabSwitcher.select(BottomNavDestination.CALENDAR)
+            },
+            onReviewEvent = { event ->
+                gate.guard(PaidFeature.EVENTS) {
+                    AssistantHandoffs.offerEvent(event)
+                    navController.navigate(Screen.AddEvent.createRoute(event.date, event.startTime?.hour))
+                }
+            }
+        )
+    },
+
     destination(
         route = Screen.AddEvent.route,
         arguments = listOf(
@@ -621,27 +645,6 @@ internal fun appDestinations(
         transitions = DestinationTransitions.PUSH
     ) {
         MonthReviewScreen(onNavigateUp = { navController.popBackStack() })
-    },
-
-    // The CoPlanly assistant (December 2026), a tab where the build offers AI: what it prepares
-    // opens where the parent checks and sends it — the calendar's swap selection, or the event
-    // form — never sent from here.
-    destination(
-        route = Screen.Assistant.route,
-        transitions = DestinationTransitions.TAB
-    ) {
-        val tabSwitcher = LocalTabSwitcher.current
-        com.coparently.app.presentation.assistant.AssistantScreen(
-            onOpenSettings = { navController.navigate(Screen.Settings.route) },
-            onReviewSwap = { swap ->
-                AssistantHandoffs.offerSwap(swap)
-                tabSwitcher.select(BottomNavDestination.CALENDAR)
-            },
-            onReviewEvent = { event ->
-                AssistantHandoffs.offerEvent(event)
-                navController.navigate(Screen.AddEvent.createRoute(event.date, event.startTime?.hour))
-            }
-        )
     },
 
     // Records without a family (owner decision, October 2026): opened from its row in
