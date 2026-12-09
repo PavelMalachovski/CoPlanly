@@ -928,7 +928,9 @@ final class ShellUITests: XCTestCase {
         let enter = app.buttons["Enter a code"]
         guard enter.waitForExistence(timeout: timeout) else { return false }
         press(enter)
-        let holding = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", code, "No invitation matches that code")
+        // The field reports what it holds as its value or, on newer simulators, as its label.
+        let holding = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
+                                  code, code, "No invitation matches that code")
         let field = app.textViews.matching(holding).firstMatch
         let plain = app.textFields.matching(holding).firstMatch
         let refusal = element(labelledContaining: "No invitation matches that code")
@@ -945,16 +947,7 @@ final class ShellUITests: XCTestCase {
     private func documentPicker() throws {
         try goToFamilyRoot()
         let row = try element(containing: "Court orders, school letters")
-        let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        // A short drag, not a swipe: a swipe's fling carried the row past the top of the list,
-        // under the bar, once Settings grew (Terms of service, the Assistant), and the tap there
-        // opened nothing.
-        for _ in 0..<12 where row.frame.maxY > screenBottom {
-            drag(from: 0.7, to: 0.5)
-        }
-        for _ in 0..<4 where row.frame.minY < 140 {
-            drag(from: 0.5, to: 0.65)
-        }
+        scrollIntoView(row)
         sleep(1)
         press(row)
         if !app.navigationBars["Family"].waitForNonExistence(timeout: 3) { press(row) }
@@ -978,6 +971,7 @@ final class ShellUITests: XCTestCase {
     private func inviteShareSheet() throws {
         try goToFamilyRoot()
         let row = try element(containing: "Linked: ")
+        scrollIntoView(row)
         press(row)
         if !app.navigationBars["Family"].waitForNonExistence(timeout: 3) { press(row) }
         press(try element(containing: "Add another co-parent"))
@@ -1188,16 +1182,7 @@ final class ShellUITests: XCTestCase {
     /// the back button.
     private func openFromSettings(_ title: String) throws {
         let row = try element(containing: title)
-        let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        // A short drag, not a swipe: a swipe's fling carried the row past the top of the list,
-        // under the bar, once Settings grew (Terms of service, the Assistant), and the tap there
-        // opened nothing.
-        for _ in 0..<12 where row.frame.maxY > screenBottom {
-            drag(from: 0.7, to: 0.5)
-        }
-        for _ in 0..<4 where row.frame.minY < 140 {
-            drag(from: 0.5, to: 0.65)
-        }
+        scrollIntoView(row)
         // A tap while the list still glides after a swipe only stops it: let it settle, and tap
         // once more if the first tap was spent that way.
         sleep(1)
@@ -1232,16 +1217,7 @@ final class ShellUITests: XCTestCase {
     private func openCustodySetup() throws {
         try goToFamilyRoot()
         let row = try element(containing: "Custody schedule")
-        let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        // A short drag, not a swipe: a swipe's fling carried the row past the top of the list,
-        // under the bar, once Settings grew (Terms of service, the Assistant), and the tap there
-        // opened nothing.
-        for _ in 0..<12 where row.frame.maxY > screenBottom {
-            drag(from: 0.7, to: 0.5)
-        }
-        for _ in 0..<4 where row.frame.minY < 140 {
-            drag(from: 0.5, to: 0.65)
-        }
+        scrollIntoView(row)
         sleep(1)
         press(row)
         if !app.navigationBars["Family"].waitForNonExistence(timeout: 3) { press(row) }
@@ -1403,6 +1379,19 @@ final class ShellUITests: XCTestCase {
 
     /// Taps [element] where it is drawn. Compose's elements are not always reported hittable, so a
     /// tap at their centre stands in for XCUITest's own hit test.
+    /// Brings [element] into the window's readable band by short drags, not swipes: a swipe's fling
+    /// carried a row past the top of a list that had grown (Settings, the Family tab), under the bar,
+    /// and a tap there opened nothing.
+    private func scrollIntoView(_ element: XCUIElement) {
+        let screenBottom = app.windows.firstMatch.frame.maxY - 120
+        for _ in 0..<12 where element.frame.maxY > screenBottom {
+            drag(from: 0.7, to: 0.5)
+        }
+        for _ in 0..<4 where element.frame.minY < 140 {
+            drag(from: 0.5, to: 0.65)
+        }
+    }
+
     /// A slow vertical drag over the window, from and to fractions of its height: it scrolls a
     /// list by about that distance and leaves no fling behind it.
     private func drag(from: CGFloat, to: CGFloat) {
