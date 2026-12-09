@@ -13,9 +13,9 @@
 
 | | |
 | --- | --- |
-| Controller | {{LEGAL_ENTITY_NAME}}, {{REGISTERED_ADDRESS}}, IČO {{COMPANY_ID}} |
+| Controller | Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic, IČO 28391845 |
 | Representative (Art. 27) | Not needed: established in the EU |
-| Privacy contact | {{PRIVACY_CONTACT_EMAIL}} — read by {{NAMED_PERSON}} |
+| Privacy contact | coplanly@gmail.com — read by {{NAMED_PERSON}} |
 | DPO | Not appointed (LEGAL-REVIEW L-14); reassess at ~10,000 families |
 | Joint controllers | None. Parents using the app for their own family are within the household exemption (Art. 2(2)(c)) for their own use; the company remains controller for the service (Recital 18). A professional admitted by both parents is an **independent** controller of what they read, under their own professional duties. |
 
@@ -23,7 +23,7 @@
 
 | Processor | Services | Terms | Location |
 | --- | --- | --- | --- |
-| Google Ireland Ltd / Google LLC (Firebase, Google Cloud) | Firestore, Cloud Storage, Cloud Functions, Authentication, Cloud Messaging, Analytics, Crashlytics, Cloud Logging; **Vertex AI** (Anthropic's Claude model, served by Google) for P15 once enabled | Google Cloud Data Processing Addendum; Firebase Data Processing and Security Terms; SCCs incorporated; for Vertex AI also Google's Service Specific Terms for generative AI / partner models (**to verify**, see P15) | Functions: `europe-west3`. Vertex AI: `AI_VERTEX_REGION`, an EU region (default `europe-west1`). Firestore/Storage: {{FIRESTORE_REGION}}. FCM, Auth, Analytics, Crashlytics: global |
+| Google Ireland Ltd / Google LLC (Firebase, Google Cloud) | Firestore, Cloud Storage, Cloud Functions, Authentication, Cloud Messaging, Analytics, Crashlytics, Cloud Logging; **Vertex AI** (Anthropic's Claude model, served by Google) for P15 once enabled | Google Cloud Data Processing Addendum; Firebase Data Processing and Security Terms; SCCs incorporated; for Vertex AI also Google's Service Specific Terms for generative AI / partner models (**to verify**, see P15) | Functions: `europe-west3`. Vertex AI: `AI_VERTEX_REGION`, an EU region (default `europe-west1`). Firestore/Storage: the European Union. FCM, Auth, Analytics, Crashlytics: global |
 | {{EMAIL_PROVIDER}}, through Firebase's "Trigger Email from Firestore" extension (December 2026) | Sends the inactivity warning (P1): the account address and the email's text, nothing else | The provider's DPA (**to sign** before `INACTIVE_ACCOUNTS_ENABLED` is switched on); SCCs if outside the EEA | **to confirm**: prefer an EU region |
 | Apple Inc. (Apple Push Notification service, APNs), from iPhone phase 4 part C (November 2026) | Delivers each push to an iPhone: Firebase Cloud Messaging hands it over with the iPhone's APNs token | Apple Developer Program License Agreement (APNs used only to deliver the app's notifications); transfer basis **to confirm** with counsel (Apple's Data Privacy Framework certification, see "Transfers") | Global |
 
@@ -324,7 +324,7 @@ only what is specific to it.
 ## Transfers to third countries (Art. 30(1)(e))
 
 Functions run in the EU (`europe-west3`). AI writing help (P15) runs on Vertex AI in an EU region
-the code enforces (`europe-…`). Firestore and Storage: {{FIRESTORE_REGION}} — must be an
+the code enforces (`europe-…`). Firestore and Storage: the European Union — must be an
 EU location (LEGAL-REVIEW L-3). FCM, Firebase Authentication, Analytics and Crashlytics are global
 Google services: Google LLC is certified under the EU–US Data Privacy Framework, and the SCCs in
 Google's data processing terms apply as a fallback. A push to an iPhone is delivered by Apple's APNs,

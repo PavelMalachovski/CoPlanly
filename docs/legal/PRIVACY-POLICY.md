@@ -12,15 +12,13 @@
 >
 > ### Owner must fill
 >
-> Everything else in this document was filled from the code (September 2026). These are the
+> Everything else in this document was filled from the code (September 2026) and the controller from
+> the commercial register (Alamar P.M., s.r.o., December 2026). These are the
 > facts only the owner can supply; each is a `{{PLACEHOLDER}}` in the text below.
 >
 > | Placeholder | What goes in |
 > | --- | --- |
 > | `{{DATE}}` (twice) | The publication date, and the date the policy takes effect |
-> | `{{LEGAL_ENTITY_NAME}}`, `{{REGISTERED_ADDRESS}}`, `{{COMPANY_ID}}` | The controller: a person or a company, its address, and its registration number (IČO) |
-> | `{{PRIVACY_CONTACT_EMAIL}}` | An address somebody actually reads — it is the only route for a person who has uninstalled the app |
-> | `{{FIRESTORE_REGION}}` | The Firestore and Cloud Storage location of the production project, from the Firebase console (Firestore → Settings). It must be an EU location — see `LEGAL-REVIEW-2026-09.md` L-3. The functions' region is already stated (`europe-west3`) |
 > | `{{EMAIL_PROVIDER}}` | The service the "Trigger Email from Firestore" extension sends through (SendGrid, Mailgun or another SMTP provider), its company and where it processes, once the owner has chosen it — see `functions/README.md`, "sweepInactiveAccounts". Its DPA goes in the ROPA's processor table |
 > | `{{AI_VERTEX_REGION}}` | The Vertex AI region the writing help runs in (`AI_VERTEX_REGION` in `functions/.env`, an EU region such as `europe-west1`) — see "Writing help (AI)". Remove the section instead if the feature is not offered at publication |
 > | `{{AI_PROVIDER_RETENTION}}` | What Google keeps of a writing-help request on its side (prompt caching, abuse monitoring) under the project's Vertex AI settings, once the owner has checked and configured them — see `functions/README.md`, "AI assist" |
@@ -36,10 +34,10 @@
 
 ## Who we are
 
-CoPlanly ("the app") is operated by {{LEGAL_ENTITY_NAME}}, {{REGISTERED_ADDRESS}}
-({{COMPANY_ID}}). We are the **data controller** for the personal data described here.
+CoPlanly ("the app") is operated by Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic
+(IČO 28391845, registered in the commercial register kept by the Municipal Court in Prague, file C 138282). We are the **data controller** for the personal data described here.
 
-Contact for any privacy question, including the rights listed below: {{PRIVACY_CONTACT_EMAIL}}.
+Contact for any privacy question, including the rights listed below: coplanly@gmail.com.
 
 We have not appointed a Data Protection Officer; the privacy contact above is read by a named
 person at the company, who handles every request.
@@ -257,7 +255,7 @@ We rely on the parents' authority to act for their child, not on the child's own
 **The child's own rights.** The information is about the child, so the rights below are the
 child's. While the child is a minor, their parents exercise them. A young person who wants to see
 or have deleted what was recorded about them — or an adult who was that child — can write to
-{{PRIVACY_CONTACT_EMAIL}}; we will verify who they are and answer within one month.
+coplanly@gmail.com; we will verify who they are and answer within one month.
 
 ### People you invite
 
@@ -386,7 +384,7 @@ when we end that access or when its owner asks.
 
 If a message from your co-parent is abusive, you can **report** it: press and hold it in the chat
 and choose *Report message*. The app then opens **your own email app** with a message to
-{{PRIVACY_CONTACT_EMAIL}} that contains the message's ID, the conversation's ID and when it was
+coplanly@gmail.com that contains the message's ID, the conversation's ID and when it was
 sent — **not the message's text**, which you may paste in yourself if you want us to read it.
 Nothing is sent until you send that email, and the app itself sends us nothing. We use what you
 send only to look into the report. **Blocking** your co-parent is unlinking from them (the
@@ -621,7 +619,7 @@ We do not sell personal data, and we do not use it for advertising.
 | Apple (Apple Push Notification service), **our processor**, if you use an iPhone | Your iPhone's push token and each notification sent to it, with the facts it carries (who, what, a title, an amount, a child's first name, the start of a message) | Delivering notifications to an iPhone, which only Apple's service can do |
 
 **Where your data is processed.** Our database and file storage are located in
-{{FIRESTORE_REGION}}. Our server functions — which link co-parents, send notifications, renew
+the European Union. Our server functions — which link co-parents, send notifications, renew
 Google Calendar access, register exports and delete accounts — run in Google's `europe-west3`
 region in Frankfurt, Germany. Writing help, if you use it, runs on Google Cloud's Vertex AI in
 {{AI_VERTEX_REGION}}, also in the European Union.
@@ -750,7 +748,7 @@ you delete from.** A copy your co-parent's phone had already downloaded stays on
 until they delete it or uninstall the app, and the same is true of any other phone you were
 signed in on.
 
-If you no longer have the app installed, write to {{PRIVACY_CONTACT_EMAIL}} from the address
+If you no longer have the app installed, write to coplanly@gmail.com from the address
 your account uses and we will delete the account for you within 30 days. The same steps are on
 our account-deletion page: https://coparently-a39c9.web.app/delete-account/.
 
@@ -774,7 +772,7 @@ Under the GDPR you have the right to:
 
 Most of these you can exercise directly in the app — everything you entered is visible and
 editable, and deletion is one screen away. For anything else, write to
-{{PRIVACY_CONTACT_EMAIL}}. We answer within one month (Art. 12(3)); we may ask you to confirm the
+coplanly@gmail.com. We answer within one month (Art. 12(3)); we may ask you to confirm the
 request from your account's email address, so that nobody else can ask for your data.
 
 Two limits come from the nature of the app and are not a refusal of your rights. **Messages cannot

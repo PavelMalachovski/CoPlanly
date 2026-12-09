@@ -189,6 +189,6 @@ takeover), are accepted, with the second factor planned (L-18).
 
 | Role | Name | Date | Signature |
 | --- | --- | --- | --- |
-| Controller (director of {{LEGAL_ENTITY_NAME}}) | | | |
+| Controller (director of Alamar P.M., s.r.o.) | | | |
 | Counsel (advokát) | | | |
 | DPO | Not appointed; see LEGAL-REVIEW L-14 | | |

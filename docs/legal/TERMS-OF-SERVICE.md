@@ -9,9 +9,6 @@
 > | Placeholder | What goes in |
 > | --- | --- |
 > | `{{DATE}}` | The publication date |
-> | `{{LEGAL_ENTITY_NAME}}`, `{{REGISTERED_ADDRESS}}`, `{{COMPANY_ID}}` | The s.r.o. that offers the service, its registered office and IČO, and the commercial register entry (court and file number) — the same controller the privacy policy names |
-> | `{{COMMERCIAL_REGISTER}}` | "registered in the commercial register kept by the Municipal Court in Prague, file C xxxxx" |
-> | `{{SUPPORT_CONTACT_EMAIL}}` | A support address that is read; it is also the DSA point of contact (§8) |
 >
 > Delete this whole box before publishing. Once hosted, set `publishedTermsUrl` in
 > `app/build.gradle.kts`: the sign-in screen then links these terms and says that continuing
@@ -21,8 +18,8 @@
 
 ## 1. Who you are agreeing with
 
-These terms are a contract between you and {{LEGAL_ENTITY_NAME}}, {{REGISTERED_ADDRESS}},
-IČO {{COMPANY_ID}}, {{COMMERCIAL_REGISTER}} ("we"). Contact: {{SUPPORT_CONTACT_EMAIL}}.
+These terms are a contract between you and Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic,
+IČO 28391845, registered in the commercial register kept by the Municipal Court in Prague, file C 138282 ("we"). Contact: coplanly@gmail.com.
 
 You accept them when you create an account, which the sign-in screen tells you before you do. If
 you do not accept them, do not create an account. You can read, save and print these terms at any
@@ -57,7 +54,7 @@ personal data, used only as the privacy policy describes.
 gives a consumer for digital content and services (§ 2389a and following): the service must
 match this description and be fit for the purpose described here, and we provide the updates —
 including security updates — needed to keep it so for as long as you use it. If it does not, tell
-us at {{SUPPORT_CONTACT_EMAIL}}; we will put it right within a reasonable time, and if we cannot,
+us at coplanly@gmail.com; we will put it right within a reasonable time, and if we cannot,
 you may end the contract (§11). This does not limit any other right the law gives you.
 
 We may change, add or remove features, within what this description promises. If a change
@@ -93,7 +90,7 @@ handled by Google Play, under Google Play's terms.
 
 **Withdrawal.** You have the right to withdraw from the subscription within 14 days of buying it.
 Because you ask for the subscription to start at once, if you withdraw you pay for the part of the
-period already provided. Ask Google Play for the refund or write to {{SUPPORT_CONTACT_EMAIL}}.
+period already provided. Ask Google Play for the refund or write to coplanly@gmail.com.
 
 **When it ends, nothing is deleted.** If the subscription ends or the free period runs out, nothing
 the family recorded is deleted or hidden: you can still read it, write in the thread, answer the
@@ -156,7 +153,7 @@ Do not use CoPlanly to:
 - try to reach data that is not yours, or to disrupt the service.
 
 **Reporting.** Anyone can tell us about content they believe is illegal or breaks these terms by
-writing to {{SUPPORT_CONTACT_EMAIL}} with where it is (the family and the message or record, as
+writing to coplanly@gmail.com with where it is (the family and the message or record, as
 far as they can), why it is illegal or against these terms, their name and email (unless the
 report is about child sexual abuse material, which may be anonymous), and a statement that they
 believe the report is accurate and complete. We confirm receipt, decide carefully and without
@@ -168,7 +165,7 @@ content, suspend the account for a period, or end it. We act in proportion to th
 the repetition, with due regard to your rights and to your child's interests — ending a parent's
 access to a shared schedule is a last resort. We will tell you what we did and why, which
 provision it rests on, and how to challenge it, unless the law forbids it or it would put someone
-at risk (DSA Art. 17). You can challenge a decision by writing to {{SUPPORT_CONTACT_EMAIL}}; a
+at risk (DSA Art. 17). You can challenge a decision by writing to coplanly@gmail.com; a
 person, not an automated system, reviews it. We do not use automated content moderation.
 
 Where we learn of information giving rise to a suspicion of a criminal offence threatening
@@ -176,7 +173,7 @@ someone's life or safety — a child's especially — we inform the police (DSA 
 
 ## 8. Points of contact
 
-- For users, and for anything in these terms: {{SUPPORT_CONTACT_EMAIL}}, in Czech or English (and
+- For users, and for anything in these terms: coplanly@gmail.com, in Czech or English (and
   in the app's other languages where we can).
 - For authorities of the EU Member States, the Commission and the European Board for Digital
   Services (DSA Art. 11): the same address, in Czech or English.
@@ -205,7 +202,7 @@ live in.
 ## 11. Ending the contract
 
 **You** may end it at any time, without giving a reason and at no cost, by deleting your account
-in Settings → Account → Delete account (or by writing to {{SUPPORT_CONTACT_EMAIL}} if you no longer
+in Settings → Account → Delete account (or by writing to coplanly@gmail.com if you no longer
 have the app). What that deletes, and when, is in §5 and the privacy policy.
 
 **We** may end it:
@@ -225,7 +222,7 @@ will say why (§ 1752 of the Civil Code).
 
 ## 13. Complaints and disputes
 
-Tell us first at {{SUPPORT_CONTACT_EMAIL}}; we answer within 30 days.
+Tell us first at coplanly@gmail.com; we answer within 30 days.
 
 **Out-of-court resolution.** If you are a consumer and we cannot agree, you may turn to the body
 for out-of-court resolution of consumer disputes: the **Czech Trade Inspection Authority**
