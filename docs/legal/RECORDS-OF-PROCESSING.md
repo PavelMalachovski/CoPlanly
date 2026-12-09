@@ -108,7 +108,7 @@ only what is specific to it.
 
 | | |
 | --- | --- |
-| Purpose | Giving a linked family its 14-day free period, then the access a subscription pays for; verifying Google Play purchases and following their renewals and cancellations |
+| Purpose | Giving a linked family its 30-day free period, then the access a subscription pays for; verifying Google Play purchases and following their renewals and cancellations |
 | Data subjects | Parents |
 | Data | `family_billing/{familyId}`: the two members' uids and their SHA-256 fingerprints, the trial's start and end, whether the family is comped, the paying subscription (plan, state, end of period, renewal, purchaser's uid) and how many other subscriptions were found. `billing_purchases/{token hash}`: the Play purchase token, order id, product and base plan, state, dates, acknowledgement and the purchaser's uid. Google Play receives a SHA-256 fingerprint of the purchaser's uid as the obfuscated account id |
 | Legal basis | Art. 6(1)(b) — performing the subscription contract |
