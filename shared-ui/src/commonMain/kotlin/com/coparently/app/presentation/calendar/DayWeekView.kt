@@ -99,9 +99,7 @@ import com.coparently.app.domain.time.minus
 import com.coparently.app.domain.time.plus
 import com.coparently.app.domain.time.wallClockNow
 import com.coparently.app.presentation.common.AppIcon
-import com.coparently.app.presentation.common.EventTypeIcons
 import com.coparently.app.presentation.common.FamilyMember
-import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.displayName
 import com.coparently.app.presentation.common.placeDescription
@@ -1402,11 +1400,8 @@ private fun EventChip(
                     )
                 }
                 Text(
-                    // The type's icon first, as on a month pill (December 2026).
-                    text = EventTypeIcons.withIcon(
-                        EventTypeIcons.iconFor(event.eventType, LocalCustomEventTypeIcons.current),
-                        event.title
-                    ),
+                    // The title alone, as on a month pill (no type icon since 9 December 2026).
+                    text = event.title,
                     // Hyphenated in the reader's language rather than cut ("Pla-/vá-/ní", not
                     // "Plaván" over "í"), on as many lines as the block is tall (UX audit H2).
                     // A week column fits about seven characters a line; the one-line fallback this

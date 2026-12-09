@@ -43,8 +43,6 @@ import com.coparently.app.presentation.common.AdaptiveSegmented
 import com.coparently.app.presentation.common.AdaptiveSheet
 import com.coparently.app.presentation.common.AdaptiveSwitch
 import com.coparently.app.presentation.common.AppIcon
-import com.coparently.app.presentation.common.EventTypeIcons
-import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
 import com.coparently.app.presentation.common.NewEventTypeDialog
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.SheetHeight
@@ -88,14 +86,13 @@ fun EventTypeFilterSheet(
     friendName: String?,
     onParentFilterChange: (ParentFilter) -> Unit,
     onToggleType: (String) -> Unit,
-    onAddCustomType: (name: String, icon: String?) -> Unit,
+    onAddCustomType: (name: String) -> Unit,
     onShowHolidaysChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     sheetState: SheetState
 ) {
     val dims = dimensions()
     var addingType by remember { mutableStateOf(false) }
-    val typeIcons = LocalCustomEventTypeIcons.current
 
     val body: @Composable () -> Unit = {
         Column(
@@ -158,7 +155,7 @@ fun EventTypeFilterSheet(
                         selected = isVisible,
                         onClick = { onToggleType(type) },
                         label = {
-                            Text(EventTypeIcons.withIcon(EventTypeIcons.iconFor(type, typeIcons), eventTypeLabel(type)))
+                            Text(eventTypeLabel(type))
                         },
                         leadingIcon = if (isVisible) {
                             {
@@ -188,9 +185,9 @@ fun EventTypeFilterSheet(
             if (addingType) {
                 NewEventTypeDialog(
                     onDismiss = { addingType = false },
-                    onAdd = { name, icon ->
+                    onAdd = { name ->
                         addingType = false
-                        onAddCustomType(name, icon)
+                        onAddCustomType(name)
                     }
                 )
             }

@@ -13,7 +13,8 @@ object PreferenceKeys {
 
     /**
      * The icon each user-defined event type was given, as a pipe-separated list of `type=icon`
-     * (December 2026). This phone's alone, like the types themselves.
+     * (2–9 December 2026). Written and read by nothing since the icons were removed; kept so the
+     * name is not reused for something else while older installs still hold it.
      */
     const val CUSTOM_EVENT_TYPE_ICONS = "calendar_custom_event_type_icons"
 

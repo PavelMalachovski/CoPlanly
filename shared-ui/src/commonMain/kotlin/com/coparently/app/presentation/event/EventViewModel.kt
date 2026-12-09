@@ -609,15 +609,12 @@ class EventViewModel(
      */
     fun customEventTypes(): List<String> = CustomEventTypes.read(encryptedPreferences)
 
-    /** The icon each of [customEventTypes] was given. */
-    fun customEventTypeIcons(): Map<String, String> = CustomEventTypes.icons(encryptedPreferences)
-
     /**
-     * Adds a type of this parent's own from the event form, with [icon] or none, and answers the
+     * Adds a type of this parent's own from the event form and answers the
      * stored type (to select it), or null for a blank or built-in name.
      */
-    fun addCustomEventType(name: String, icon: String?): String? =
-        CustomEventTypes.add(encryptedPreferences, name, icon, CalendarViewModel.DEFAULT_EVENT_TYPES)
+    fun addCustomEventType(name: String): String? =
+        CustomEventTypes.add(encryptedPreferences, name, CalendarViewModel.DEFAULT_EVENT_TYPES)
 }
 
 /**

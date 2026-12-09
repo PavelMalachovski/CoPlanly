@@ -99,7 +99,6 @@ import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.BarAction
 import com.coparently.app.presentation.common.CoParentHeaderViewModel
-import com.coparently.app.presentation.common.EventTypeIcons
 import com.coparently.app.presentation.common.FamilyMemberChips
 import com.coparently.app.presentation.common.FamilyMemberRefListSaver
 import com.coparently.app.presentation.common.FormSave
@@ -406,7 +405,6 @@ fun AddEditEventScreen(
     // Custom event types are read from encrypted prefs; load them off the main thread
     // so opening the screen isn't blocked by the (synchronous) decrypt on first composition.
     var customEventTypes by remember { mutableStateOf<List<String>>(emptyList()) }
-    var customEventTypeIcons by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var addingEventType by rememberSaveable { mutableStateOf(false) }
     // As ISO text (`DateTimeSavers.kt`), never by Java serialization, which R8 can break.
     var startDate by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(initialDate ?: systemToday()) }
@@ -544,7 +542,6 @@ fun AddEditEventScreen(
     // Load user-defined event types asynchronously (encrypted-prefs read off Main)
     LaunchedEffect(Unit) {
         customEventTypes = withContext(Dispatchers.IO) { viewModel.customEventTypes() }
-        customEventTypeIcons = withContext(Dispatchers.IO) { viewModel.customEventTypeIcons() }
     }
 
     // Seed the owner from the signed-in user's slot once ParentsSource resolves it, as long as
@@ -1224,10 +1221,7 @@ fun AddEditEventScreen(
             ) {
                 val allTypes = (CalendarViewModel.DEFAULT_EVENT_TYPES + customEventTypes)
                     .map { type ->
-                        type to EventTypeIcons.withIcon(
-                            EventTypeIcons.iconFor(type, customEventTypeIcons),
-                            eventTypeLabel(type)
-                        )
+                        type to eventTypeLabel(type)
                     }
                 val selectedWord = stringResource(Res.string.event_form_cd_selected)
                 val notSelectedWord = stringResource(Res.string.event_form_cd_not_selected)
@@ -1276,13 +1270,12 @@ fun AddEditEventScreen(
             if (addingEventType) {
                 NewEventTypeDialog(
                     onDismiss = { addingEventType = false },
-                    onAdd = { name, icon ->
+                    onAdd = { name ->
                         addingEventType = false
                         scope.launch {
-                            val added = withContext(Dispatchers.IO) { viewModel.addCustomEventType(name, icon) }
+                            val added = withContext(Dispatchers.IO) { viewModel.addCustomEventType(name) }
                             if (added != null) {
                                 customEventTypes = withContext(Dispatchers.IO) { viewModel.customEventTypes() }
-                                customEventTypeIcons = withContext(Dispatchers.IO) { viewModel.customEventTypeIcons() }
                                 eventType = added
                             }
                         }

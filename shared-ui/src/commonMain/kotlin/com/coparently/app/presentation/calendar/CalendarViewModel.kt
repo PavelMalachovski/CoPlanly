@@ -325,11 +325,6 @@ class CalendarViewModel(
     private val _customEventTypes = MutableStateFlow<List<String>>(emptyList())
     val customEventTypes: StateFlow<List<String>> = _customEventTypes.asStateFlow()
 
-    private val _customEventTypeIcons = MutableStateFlow<Map<String, String>>(emptyMap())
-
-    /** The icon each of this phone's own event types was given ([CustomEventTypes.icons]). */
-    val customEventTypeIcons: StateFlow<Map<String, String>> = _customEventTypeIcons.asStateFlow()
-
     private val _showHolidays = MutableStateFlow(true)
     val showHolidays: StateFlow<Boolean> = _showHolidays.asStateFlow()
 
@@ -532,7 +527,6 @@ class CalendarViewModel(
             ?.split(SEPARATOR)
             ?.filter { it.isNotBlank() }
             ?: emptyList()
-        _customEventTypeIcons.value = CustomEventTypes.icons(encryptedPreferences)
         _showHolidays.value = encryptedPreferences.getBoolean(KEY_SHOW_HOLIDAYS, true)
     }
 
@@ -606,17 +600,16 @@ class CalendarViewModel(
     }
 
     /**
-     * Adds a user-defined event type with [icon] (or none), through [CustomEventTypes], the event
-     * form's store too. No-op for a blank, built-in or existing name.
+     * Adds a user-defined event type through [CustomEventTypes], the event form's store too. No-op
+     * for a blank, built-in or existing name.
      */
-    fun addCustomEventType(name: String, icon: String? = null) {
+    fun addCustomEventType(name: String) {
         val normalized = CustomEventTypes.normalize(name)
         if (normalized.isBlank() || normalized in DEFAULT_EVENT_TYPES || normalized in _customEventTypes.value) {
             return
         }
-        CustomEventTypes.add(encryptedPreferences, normalized, icon, DEFAULT_EVENT_TYPES)
+        CustomEventTypes.add(encryptedPreferences, normalized, DEFAULT_EVENT_TYPES)
         _customEventTypes.value = _customEventTypes.value + normalized
-        if (!icon.isNullOrBlank()) _customEventTypeIcons.value = _customEventTypeIcons.value + (normalized to icon)
     }
 
     /**

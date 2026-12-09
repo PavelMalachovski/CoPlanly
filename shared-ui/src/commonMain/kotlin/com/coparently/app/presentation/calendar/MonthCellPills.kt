@@ -37,8 +37,6 @@ import androidx.compose.ui.unit.sp
 import com.coparently.app.data.family.RecordPlace
 import com.coparently.app.data.family.placementFamilyId
 import com.coparently.app.domain.model.Event
-import com.coparently.app.presentation.common.EventTypeIcons
-import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
 import com.coparently.app.presentation.common.placeOf
 import com.coparently.app.presentation.theme.CoPlanlyCorners
 import com.coparently.app.presentation.theme.Spacing
@@ -260,12 +258,11 @@ private fun Modifier.reaching(start: Dp, end: Dp): Modifier = layout { measurabl
     layout(constraints.maxWidth, placeable.height) { placeable.place(-before, 0) }
 }
 
-/** An event's title as a pill writes it: its type's icon first, when the type has one. */
-@Composable
-private fun eventPillTitle(event: Event): String = EventTypeIcons.withIcon(
-    EventTypeIcons.iconFor(event.eventType, LocalCustomEventTypeIcons.current),
-    event.title
-)
+/**
+ * An event's title as a pill writes it: the title alone. The type's icon in front of it left on
+ * 9 December 2026 (owner, after the meeting with Zuzana: "remove the icons altogether").
+ */
+private fun eventPillTitle(event: Event): String = event.title
 
 /**
  * The bar a cell draws in place of a pill whose title has no room — under the day number, or beside

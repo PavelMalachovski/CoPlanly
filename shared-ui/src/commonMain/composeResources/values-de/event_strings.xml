@@ -28,8 +28,6 @@
     <string name="event_type_new">Neuer Typ</string>
     <string name="event_type_new_title">Neuer Termintyp</string>
     <string name="event_type_new_name">Name</string>
-    <string name="event_type_new_icon">Symbol</string>
-    <string name="event_type_icon_none">Kein Symbol</string>
     <string name="event_form_cd_selected_icon">Ausgewählt</string>
     <string name="event_form_cd_event_type">Terminart %1$s, %2$s</string>
     <string name="event_form_add_description">Beschreibung hinzufügen</string>

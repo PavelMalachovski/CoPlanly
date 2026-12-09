@@ -306,13 +306,13 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    ends in "…" only where the bar's days in that row are too short for it; a later day's slice is
    hidden from TalkBack, the cell's description naming the event. Bars come first in a cell, by first day, so a bar keeps its place
    (`orderedForCell`). The tiles' 3 dp gap stays between segments; an event ending at midnight is
-   not on that day (`lastDay`). **An event's title carries its type's icon** (owner: from the type,
-   and a parent picks the icon of a type they add): an emoji in front of the title on month pills
-   and Day and Week blocks (`EventTypeIcons`; "general" has none), the built-in types' in code, a
-   parent's own in this phone's preferences (`CustomEventTypes`, `CUSTOM_EVENT_TYPE_ICONS`, read
-   through `LocalCustomEventTypeIcons`; the co-parent's phone draws a type it does not know without
-   one). A type is added, named and given an icon in one dialog, `NewEventTypeDialog`, from the
-   event form's "New type" chip and the filter sheet alike — the filter sheet behind "?" was the only
+   not on that day (`lastDay`). **An event's title carries no icon** (owner, 9 December 2026, after the
+   meeting with Zuzana: "remove the icons altogether"; the type's emoji in front of the title lived
+   from 2 to 9 December): a pill, a bar and a block draw the title alone, and a type is a name. Don't
+   bring an icon back, and don't read `CUSTOM_EVENT_TYPE_ICONS`, which older installs may still hold.
+   A type of the parent's own is added and named in one dialog, `NewEventTypeDialog`
+   (`CustomEventTypes`, this phone's preferences), from the event form's "New type" chip and the
+   filter sheet alike — the filter sheet behind "?" was the only
    way in, and testers did not find it. **An event that waits for the co-parent's answer is drawn
    hatched on the parents' own grid** (tester notes and owner decision, 2 December 2026, reversing
    "absent from every calendar view"): diagonal stripes in its own colour (`drawWaitingHatch`) on its

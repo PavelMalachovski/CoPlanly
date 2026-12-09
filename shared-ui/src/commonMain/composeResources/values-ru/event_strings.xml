@@ -28,8 +28,6 @@
     <string name="event_type_new">Новый тип</string>
     <string name="event_type_new_title">Новый тип события</string>
     <string name="event_type_new_name">Название</string>
-    <string name="event_type_new_icon">Значок</string>
-    <string name="event_type_icon_none">Без значка</string>
     <string name="event_form_cd_selected_icon">Выбрано</string>
     <string name="event_form_cd_event_type">Тип события %1$s, %2$s</string>
     <string name="event_form_add_description">Добавить описание</string>
