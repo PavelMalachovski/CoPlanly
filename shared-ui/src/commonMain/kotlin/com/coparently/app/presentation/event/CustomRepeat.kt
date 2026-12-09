@@ -71,23 +71,7 @@ internal const val CUSTOM_REPEAT = "custom"
  */
 @Composable
 internal fun recurrenceRuleText(rule: RecurrenceRule, start: LocalDate): String {
-    val every = when (rule.frequency) {
-        Frequency.DAILY -> if (rule.interval == 1) {
-            stringResource(Res.string.event_repeat_daily)
-        } else {
-            pluralStringResource(Res.plurals.event_repeat_every_days, rule.interval, rule.interval)
-        }
-        Frequency.WEEKLY -> if (rule.interval == 1) {
-            stringResource(Res.string.event_repeat_weekly)
-        } else {
-            pluralStringResource(Res.plurals.event_repeat_every_weeks, rule.interval, rule.interval)
-        }
-        Frequency.MONTHLY -> if (rule.interval == 1) {
-            stringResource(Res.string.event_repeat_monthly)
-        } else {
-            pluralStringResource(Res.plurals.event_repeat_every_months, rule.interval, rule.interval)
-        }
-    }
+    val every = everyText(rule)
     val on = when {
         rule.frequency == Frequency.WEEKLY && rule.weekdays.isNotEmpty() ->
             rule.weekdays.sortedBy { it.isoDayNumber }.joinToString(", ") { it.readerName(SHORT_DAY) }
@@ -101,6 +85,26 @@ internal fun recurrenceRuleText(rule: RecurrenceRule, start: LocalDate): String 
     }
     val times = rule.count?.let { pluralStringResource(Res.plurals.event_repeat_count, it, it) }
     return listOfNotNull(every, on, times).joinToString(" · ")
+}
+
+/** "Weekly", or "Every 2 weeks": the rule's frequency and interval. */
+@Composable
+private fun everyText(rule: RecurrenceRule): String = when (rule.frequency) {
+    Frequency.DAILY -> if (rule.interval == 1) {
+        stringResource(Res.string.event_repeat_daily)
+    } else {
+        pluralStringResource(Res.plurals.event_repeat_every_days, rule.interval, rule.interval)
+    }
+    Frequency.WEEKLY -> if (rule.interval == 1) {
+        stringResource(Res.string.event_repeat_weekly)
+    } else {
+        pluralStringResource(Res.plurals.event_repeat_every_weeks, rule.interval, rule.interval)
+    }
+    Frequency.MONTHLY -> if (rule.interval == 1) {
+        stringResource(Res.string.event_repeat_monthly)
+    } else {
+        pluralStringResource(Res.plurals.event_repeat_every_months, rule.interval, rule.interval)
+    }
 }
 
 /**
