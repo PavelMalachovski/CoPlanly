@@ -3268,7 +3268,7 @@ what only a phone and Google Play show is checked here. Needs the console steps 
 track (a sideloaded build cannot buy), and `BILLING_ENABLED=true` on the project under test.
 
 - [ ] **The trial** (2P). Pair two fresh accounts: both phones open everything; Settings → Account →
-      Subscription says the free period ends on the date 14 days on. A solo account's screen says
+      Subscription says the free period ends on the date 30 days on. A solo account's screen says
       it is free until a co-parent joins.
 - [ ] **The trial's end** (2P). In the Firebase console set the family's `family_billing` document's
       `trialEndsAt` to yesterday (or to two days ahead, for the banner). Within a minute: Home shows

@@ -16,8 +16,8 @@ describe('billing.evaluate (shared fixture)', () => {
 });
 
 describe('billing constants and helpers', () => {
-  it('the trial is fourteen days', () => {
-    assert.strictEqual(billing.TRIAL_MILLIS, 1209600000);
+  it('the trial is thirty days', () => {
+    assert.strictEqual(billing.TRIAL_MILLIS, 2592000000);
   });
   it('maps every Play subscription state', () => {
     const map = {

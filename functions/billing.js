@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const {Timestamp} = require('firebase-admin/firestore');
 
 /** Fourteen days, counted from the moment the pair formed. */
-const TRIAL_MILLIS = 14 * 24 * 60 * 60 * 1000;
+const TRIAL_MILLIS = 30 * 24 * 60 * 60 * 1000;
 
 const ENTITLING_STATES = new Set(['active', 'grace', 'canceled']);
 
@@ -111,7 +111,7 @@ function millisOf(value) {
 }
 
 /**
- * Creates `family_billing/{familyId}` when it is absent: a fourteen-day trial from now, not comped,
+ * Creates `family_billing/{familyId}` when it is absent: a thirty-day trial from now, not comped,
  * no subscription. A family that already has one keeps its trial, so unpairing and pairing again
  * with the same co-parent never starts a second trial; a new co-parent is a new family id and a new
  * trial. Then works out what pays for the family ([recomputeFamilyBillingImpl]).

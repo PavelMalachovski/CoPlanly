@@ -6,8 +6,8 @@ package com.coparently.app.domain.billing
  * together.
  */
 object EntitlementRule {
-    /** Fourteen days, counted from the moment the pair formed. */
-    const val TRIAL_MILLIS: Long = 1_209_600_000L
+    /** Thirty days, counted from the moment the pair formed (owner, 9 December 2026; it was fourteen). */
+    const val TRIAL_MILLIS: Long = 2_592_000_000L
 
     private val ENTITLING = setOf(SubscriptionState.ACTIVE, SubscriptionState.GRACE, SubscriptionState.CANCELED)
 

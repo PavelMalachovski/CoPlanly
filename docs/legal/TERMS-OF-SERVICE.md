@@ -72,7 +72,7 @@ before, and you may end the contract free of charge (§11).
 **What it costs.** **CZK 149 a month** or **CZK 1,490 a year**, VAT included, as Google Play shows
 before you buy. The price you pay is the one shown on the purchase screen.
 
-**The free period.** A family gets **14 days** free, counted from the moment the second parent
+**The free period.** A family gets **30 days** free, counted from the moment the second parent
 joins it. A parent who is not linked to anybody pays nothing.
 
 **One subscription per payer.** It is bought by one parent and covers **every family that parent

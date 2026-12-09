@@ -356,7 +356,7 @@ was lawful before (Art. 7(3)).
 
 ### The family subscription
 
-Once two parents are linked, their family has a free period of 14 days, after which creating and
+Once two parents are linked, their family has a free period of 30 days, after which creating and
 changing shared records needs a subscription (the terms, §3a). For this we keep, on our servers:
 
 - **The family's subscription record** — its two members, when its free period started and ends,

@@ -5680,7 +5680,7 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
 
 52. **A family is paid for once, by its server-written document, and reading stays free** (MON-11,
     December 2026; spec `docs/superpowers/specs/2026-12-03-family-subscription-design.md`, owner
-    decisions of 3 December 2026). A linked family has 14 days free from the pairing, then needs a
+    decisions of 3 December 2026). A linked family has 30 days free from the pairing (14 until 9 December 2026; a trial already started keeps its end), then needs a
     subscription to create or change (149 CZK a month, 1,490 CZK a year, on Google Play). Seven
     things not to undo.
     - **Three documents, all the server's.** `family_billing/{familyId}` (members, the trial, `comped`,
