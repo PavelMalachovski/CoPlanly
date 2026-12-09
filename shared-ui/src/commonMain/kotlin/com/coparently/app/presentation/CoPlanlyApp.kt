@@ -15,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import com.coparently.app.data.remote.firebase.SignedInUser
 import com.coparently.app.presentation.billing.BillingRestoreEffect
-import com.coparently.app.presentation.legal.TermsAcceptanceGate
 import com.coparently.app.presentation.billing.BillingViewModel
 import com.coparently.app.presentation.billing.LocalPaidActionGate
 import com.coparently.app.presentation.billing.PaidActionGate
@@ -28,6 +27,7 @@ import com.coparently.app.presentation.common.LocalFamilyView
 import com.coparently.app.presentation.common.LocalPhotoViewerUid
 import com.coparently.app.presentation.common.ParentPaletteViewModel
 import com.coparently.app.presentation.common.rememberAppMessages
+import com.coparently.app.presentation.legal.TermsAcceptanceGate
 import com.coparently.app.presentation.navigation.NavGraph
 import com.coparently.app.presentation.platform.LocalAppBuildValues
 import com.coparently.app.presentation.platform.LocalStoreBilling

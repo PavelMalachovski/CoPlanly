@@ -34,6 +34,7 @@ import com.coparently.app.data.files.SharedFileCache
 import com.coparently.app.data.files.SharedFileStager
 import com.coparently.app.data.files.SharedFileStorage
 import com.coparently.app.data.files.StoredRecordFamilies
+import com.coparently.app.data.legal.TermsAcceptances
 import com.coparently.app.data.local.dao.CustodyModelDao
 import com.coparently.app.data.money.CurrencyHints
 import com.coparently.app.data.payment.PaymentAccounts
@@ -97,7 +98,6 @@ import com.coparently.app.data.school.edupage.EdupageClient
 import com.coparently.app.data.school.edupage.EdupageSource
 import com.coparently.app.data.session.SessionProfileSynchronizer
 import com.coparently.app.data.session.SignedInAccountSource
-import com.coparently.app.data.legal.TermsAcceptances
 import com.coparently.app.data.stickers.ParentRoles
 import com.coparently.app.data.stickers.StickerStore
 import com.coparently.app.data.support.SupportAgreementStore

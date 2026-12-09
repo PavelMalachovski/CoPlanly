@@ -68,13 +68,19 @@ class BillingRepositoryTest {
     fun aWithdrawalTooLateOrWithNothingToWithdrawSaysSo() = runTest {
         val late = Answering {
             throw CallableException(
-                CallableCode.FAILED_PRECONDITION, mapOf("reason" to "withdrawal-period-over"), "late", null
+                CallableCode.FAILED_PRECONDITION,
+                mapOf("reason" to "withdrawal-period-over"),
+                "late",
+                null
             )
         }
         assertEquals(WithdrawOutcome.PERIOD_OVER, BillingRepository(late).withdraw())
         val nothing = Answering {
             throw CallableException(
-                CallableCode.FAILED_PRECONDITION, mapOf("reason" to "nothing-to-withdraw"), "none", null
+                CallableCode.FAILED_PRECONDITION,
+                mapOf("reason" to "nothing-to-withdraw"),
+                "none",
+                null
             )
         }
         assertEquals(WithdrawOutcome.NOTHING_TO_WITHDRAW, BillingRepository(nothing).withdraw())
