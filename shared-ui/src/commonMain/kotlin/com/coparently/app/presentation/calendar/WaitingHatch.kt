@@ -14,6 +14,15 @@ import com.coparently.app.domain.model.Event
  */
 internal fun Event.isWaiting(): Boolean = acceptance.isPending
 
+/**
+ * Whether [viewerUid] may move or resize this event on the grid: anybody while it is agreed, and
+ * while it waits only the parent who asked (owner, 9 December 2026). Since every shared event waits
+ * for an answer, its author must be able to put it where they meant; the parent who answers it does
+ * so with Accept or Decline, never by moving the question.
+ */
+internal fun Event.movableBy(viewerUid: String?): Boolean =
+    !isWaiting() || (viewerUid != null && createdByFirebaseUid == viewerUid)
+
 /** The stripes' colour: the event's mark at this strength, light enough for the title over it. */
 internal const val WAITING_HATCH_ALPHA = 0.35f
 

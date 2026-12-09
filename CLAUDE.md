@@ -317,7 +317,8 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    hatched on the parents' own grid** (tester notes and owner decision, 2 December 2026, reversing
    "absent from every calendar view"): diagonal stripes in its own colour (`drawWaitingHatch`) on its
    pill, bar or block, on both phones, "Waiting for an answer" in its description, "Waiting for you"
-   or "Waiting for {name}" in its preview, and neither parent can drag or resize it. Only the grid
+   or "Waiting for {name}" in its preview, and only the parent who asked can drag or resize it
+   (`movableBy`, owner, 9 December 2026, once every shared event began to wait; neither could before). Only the grid
    reads it: `EventRepository.getCalendarEventsByDateRange` (`CalendarVisibility.drawnForParents`),
    which `EventViewModel`'s range query takes; Home, the widget, reminders, the month review and a
    friend's or a professional's calendar keep `getEventsByDateRange` (`CalendarVisibility.visible`),
