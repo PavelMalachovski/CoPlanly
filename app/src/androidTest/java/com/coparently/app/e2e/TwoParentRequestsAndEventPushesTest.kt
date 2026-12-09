@@ -48,7 +48,8 @@ import java.util.UUID
  * trigger — English text, the creator's e-mail address, addressed to whichever family the creator
  * was showing — was deleted before that. Nothing in the client or the functions produces
  * `event_created`, `event_updated` or `event_deleted` any more; they remain in `PushPayload` and the
- * rules' allow-list for older builds. `event_important` is the event push that is still sent.
+ * rules' allow-list for older builds, and so does `event_important` since 9 December 2026, when
+ * every shared event began to wait for an answer and the important mark left the form.
  *
  * **Revisions (CLAUDE.md item 25).** A create and an edit of a shared event each leave a phone
  * revision in `event_versions`, readable by Bob through the export's own query
@@ -131,24 +132,20 @@ class TwoParentRequestsAndEventPushesTest : TwoParentTest() {
     }
 
     @Test
-    fun anImportantEventOnBobsDayLandsAtOnceAndTellsHimHeIsExpected() = runBlocking<Unit> {
-        // 21 October 2026, Zuzana's test: an important event is not asked about.
-        val bobsSlot = checkNotNull(bob.database.userDao().getUserById(bob.uid)?.role)
-        val event = newEvent("Parents' evening").copy(parentOwner = bobsSlot, isImportant = true)
+    fun anEventOnAlicesOwnDayWaitsForBobsAnswer() = runBlocking<Unit> {
+        // Owner, 9 December 2026: every shared event waits for the other parent's yes or no,
+        // whoever's day it is, and nothing is marked important any more.
+        val alicesSlot = checkNotNull(alice.database.userDao().getUserById(alice.uid)?.role)
+        val event = newEvent("Parents' evening").copy(parentOwner = alicesSlot)
         alice.eventRepository.insertEvent(event)
-
-        val push = withTimeout(EmulatorParent.WAIT_MS) {
-            pollPush(bob) {
-                it[PushPayload.TYPE] == PushPayload.EVENT_IMPORTANT && it[PushPayload.EVENT_ID] == event.id
-            }
-        }
-        assertEquals("Parents' evening", push[PushPayload.SUBJECT])
-        assertEquals(FamilyKey.of(alice.uid, bob.uid), push[PushPayload.FAMILY_ID])
 
         bob.syncService.performFullSync().getOrThrow()
         val onBobsPhone = checkNotNull(bob.eventRepository.getEventById(event.id))
-        assertEquals(EventAcceptance.NOT_REQUIRED, onBobsPhone.acceptance)
-        assertTrue(onBobsPhone.isImportant)
+        assertEquals(EventAcceptance.PENDING, onBobsPhone.acceptance)
+        val typed = payloadsFor(bob).filter {
+            it[PushPayload.EVENT_ID] == event.id && it[PushPayload.TYPE] == PushPayload.EVENT_IMPORTANT
+        }
+        assertTrue("an important push was queued: $typed", typed.isEmpty())
     }
 
     @Test

@@ -226,10 +226,9 @@ val repositoryDataModule: Module = module {
         )
     }
     singleOf(::FamilySettingsRepository)
-    // All nine arguments from the graph, the family slots' source and the calendar share's refresh
-    // included, rather than their defaults (`FamilySlotsSource.None`, a refresh that does nothing),
-    // which only a test, an e2e parent and the R8 probe rely on.
-    single { EventRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    // All seven arguments from the graph, the calendar share's refresh included, rather than its
+    // default (a refresh that does nothing), which only a test, an e2e parent and the R8 probe rely on.
+    single { EventRepositoryImpl(get(), get(), get(), get(), get(), get(), get()) }
     single<EventRepository> { get<EventRepositoryImpl>() }
     // The expenses (Task 8f), with the family slots' source from the graph as the events', not its
     // default.

@@ -265,8 +265,7 @@ class EmulatorParent private constructor(
         firebaseAuthService = authService,
         firestoreEventDataSource = eventDataSource,
         activityAnnouncer = announcer,
-        eventVersionRecorder = eventVersionRecorder,
-        fcmService = fcmService
+        eventVersionRecorder = eventVersionRecorder
     )
 
     val expenseRepository = ExpenseRepositoryImpl(

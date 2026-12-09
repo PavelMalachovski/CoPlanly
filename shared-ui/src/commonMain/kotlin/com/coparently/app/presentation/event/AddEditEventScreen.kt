@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -125,6 +124,7 @@ import com.coparently.app.presentation.components.TimePickerDialog
 import com.coparently.app.presentation.platform.AppImage
 import com.coparently.app.presentation.platform.LocalFilePicker
 import com.coparently.app.presentation.platform.LocalPlatformImages
+import com.coparently.app.presentation.parentingplan.coParentLabel
 import com.coparently.app.presentation.theme.IconSizes
 import com.coparently.app.presentation.theme.Motion
 import com.coparently.app.presentation.theme.ParentColors
@@ -172,10 +172,6 @@ import com.coparently.app.resources.event_form_field_description_placeholder
 import com.coparently.app.resources.event_form_field_title_label
 import com.coparently.app.resources.event_form_field_title_placeholder
 import com.coparently.app.resources.event_form_for_members
-import com.coparently.app.resources.event_form_important_description
-import com.coparently.app.resources.event_form_important_description_named
-import com.coparently.app.resources.event_form_important_helper
-import com.coparently.app.resources.event_form_important_title
 import com.coparently.app.resources.event_form_not_found
 import com.coparently.app.resources.event_form_ok
 import com.coparently.app.resources.event_form_owner_unknown
@@ -297,7 +293,7 @@ internal fun showParentOwnerSelector(
  * Whose day a new event falls on, chosen for the parent (21 October 2026): the parent the
  * family's schedule gives the start date to, swaps included, else the parent creating it.
  *
- * On the co-parent's day it waits for their answer unless it is marked important
+ * Whatever day it falls on, a shared event waits for the co-parent's answer
  * ([com.coparently.app.domain.events.EventAcceptanceTransition.required]).
  *
  * @param custodyParent The slot `CustodyResolver` answers for the start date, or null.
@@ -308,22 +304,16 @@ internal fun autoEventOwner(custodyParent: String?, mySlot: String?): String? = 
 /**
  * Whether a description typed now will be read by the co-parent when they answer (phase 2, spec
  * §5.2): the same rule as [com.coparently.app.domain.events.EventAcceptanceTransition.required], for
- * a new event — paired, not private, not important, and on the co-parent's days. An edit never asks
- * again, so it answers false; so does an owner or a slot not known yet.
+ * a new event — paired and not private, on any day (owner, 9 December 2026: every event a parent
+ * adds waits for the other's answer). An edit never asks again, so it answers false.
  *
  * @param isNewEvent Whether the form creates an event rather than editing one.
- * @param mySlot The signed-in parent's own slot.
  */
-@Suppress("LongParameterList") // the rule's own inputs, each pinned by a test
 internal fun descriptionReachesCoParent(
     isNewEvent: Boolean,
     isPaired: Boolean,
-    isPrivate: Boolean,
-    isImportant: Boolean,
-    parentOwner: String?,
-    mySlot: String?
-): Boolean = isNewEvent && isPaired && !isPrivate && !isImportant &&
-    !parentOwner.isNullOrBlank() && !mySlot.isNullOrBlank() && parentOwner != mySlot
+    isPrivate: Boolean
+): Boolean = isNewEvent && isPaired && !isPrivate
 
 /**
  * Screen for adding or editing an event.
@@ -715,7 +705,7 @@ fun AddEditEventScreen(
     // A new event on the co-parent's days waits for their answer (phase 3a): the parent is asked when
     // it should be answered by, under the same rule that tells them the description will be read.
     val waitsForCoParent =
-        descriptionReachesCoParent(eventId == null, isPaired, isPrivate, isImportant, parentOwner, currentUser?.slot)
+        descriptionReachesCoParent(eventId == null, isPaired, isPrivate)
     var answerBy by rememberSaveable(stateSaver = AnswerByPickSaver) { mutableStateOf(AnswerByPick.DEFAULT) }
     val leave = rememberDiscardGuard(dirty = editsUnsaved && !isSaving && !isDeleting, onLeave = onCancel)
 
@@ -1036,16 +1026,14 @@ fun AddEditEventScreen(
                         descriptionReachesCoParent(
                             isNewEvent = eventId == null,
                             isPaired = isPaired,
-                            isPrivate = isPrivate,
-                            isImportant = isImportant,
-                            parentOwner = parentOwner,
-                            mySlot = currentUser?.slot
+                            isPrivate = isPrivate
                         ) -> {
                             {
                                 Text(
                                     stringResource(
                                         Res.string.event_form_description_coparent_hint,
-                                        parentNames.labelFor(parentOwner)
+                                        // The co-parent who answers, whoever's day it is.
+                                        parentNames.coParentLabel()
                                     )
                                 )
                             }
@@ -1490,88 +1478,12 @@ fun AddEditEventScreen(
                 )
             }
 
-            // Important Section. Deliberately a statement and not an obligation: the switch
-            // says the co-parent is expected, and nothing here blocks saving or chases them.
-            // The stronger reading — the co-parent must confirm attendance — is the event
-            // acceptance machinery pointed at a different question, and lives there.
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(dims.paddingMedium),
-                    verticalArrangement = Arrangement.spacedBy(dims.paddingSmall)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(dims.paddingSmall * 1.5f),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            AppIcon(
-                                imageVector = Icons.Default.PriorityHigh,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = stringResource(Res.string.event_form_important_title),
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                // Names the co-parent of the family on screen, whose presence the
-                                // mark requires (21 October 2026), and stays generic while unpaired.
-                                val expected = parentNames.parents.coParent
-                                Text(
-                                    text = if (expected != null) {
-                                        stringResource(
-                                            Res.string.event_form_important_description_named,
-                                            parentNames.labelForUid(expected.uid)
-                                        )
-                                    } else {
-                                        stringResource(Res.string.event_form_important_description)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        val importantLabel = stringResource(Res.string.event_form_important_title)
-                        AdaptiveSwitch(
-                            checked = isImportant,
-                            // Named for TalkBack: a bare switch beside its label reads as
-                            // "Switch, off" with nothing to say what it toggles.
-                            modifier = Modifier.semantics { contentDescription = importantLabel },
-                            onCheckedChange = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                isImportant = it
-                            },
-                            accessibilityLabel = importantLabel
-                        )
-                    }
-                    // Only once the switch is on: the helper says what the mark will mean, and
-                    // printing it while the flag is off would explain a state the event is not in.
-                    if (isImportant) {
-                        Text(
-                            text = stringResource(Res.string.event_form_important_helper),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            // While the event is important: whether the co-parent's shared calendar shows them busy
-            // then, ends before the event does, or has not been shared yet. Never a block on Save.
+            // While the event waits for the co-parent's answer: whether their shared calendar shows
+            // them busy then, ends before the event does, or has not been shared yet. Never a block
+            // on Save.
             ImportantEventCoParentWarning(
                 calendar = coParentForm,
-                isImportant = isImportant,
+                isImportant = waitsForCoParent,
                 start = formStartDateTime(startDate, startTime, allDay),
                 end = formEndDateTime(startDate, endTime, endDaySpan, keepNoEnd, allDay),
                 eventDay = startDate
@@ -1784,7 +1696,7 @@ fun AddEditEventScreen(
             if (waitsForCoParent) {
                 EventDeadline(
                     start = formStartDateTime(startDate, startTime, allDay),
-                    coParentName = parentNames.labelFor(parentOwner),
+                    coParentName = parentNames.coParentLabel(),
                     selected = answerBy,
                     onSelect = { answerBy = it }
                 )

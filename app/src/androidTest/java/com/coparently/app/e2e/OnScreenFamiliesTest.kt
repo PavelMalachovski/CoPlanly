@@ -108,16 +108,18 @@ class OnScreenFamiliesTest : AliceOnScreenTest() {
         waitFor("Carol's row in the switcher dialog", carolsRow)
         tap(carolsRow)
 
-        // The new-event form names the family on screen: the important mark asks for Carol, not
-        // Bob, the co-parent the server's link still names (tester report #11). It named the
-        // owner cards until they went (21 October 2026).
+        // The new-event form names the family on screen: the description's hint says Carol will
+        // read it, not Bob, the co-parent the server's link still names (tester report #11). It
+        // named the owner cards until they went (21 October 2026), then the important mark until
+        // that went (9 December 2026).
         step("families: the new-event form names Carol")
         openTab(BottomNavDestination.CALENDAR)
         tap(hasContentDescription(string(R.string.calendar_add_event)) and hasClickAction())
-        waitFor("the important mark naming Carol", importantMarkNaming(carol.name))
+        tap(hasText(string(R.string.event_form_add_description)) and hasClickAction())
+        waitFor("the description hint naming Carol", descriptionHintNaming(carol.name))
         assertTrue(
             "the new-event form in Carol's family still names Bob",
-            composeTestRule.onAllNodes(importantMarkNaming(bob.name)).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(descriptionHintNaming(bob.name)).fetchSemanticsNodes().isEmpty()
         )
         step("families: back to the calendar")
         Espresso.pressBackUnconditionally()
@@ -190,9 +192,9 @@ class OnScreenFamiliesTest : AliceOnScreenTest() {
         return carol
     }
 
-    /** The event form's important mark, asking for [name] (`AddEditEventScreen`). */
-    private fun importantMarkNaming(name: String): SemanticsMatcher =
-        hasText(string(R.string.event_form_important_description_named, name))
+    /** The event form's description hint, naming [name] as who reads it (`AddEditEventScreen`). */
+    private fun descriptionHintNaming(name: String): SemanticsMatcher =
+        hasText(string(R.string.event_form_description_coparent_hint, name))
 
     private companion object {
         /** A node showing an invitation code — `InviteCodeText` on the pairing screen's card. */

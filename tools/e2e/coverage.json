@@ -368,9 +368,7 @@
       "exempt": "Nothing produces it since the notification audit of 9 November 2026: an event is announced by its chat card, and SyncService no longer queues a push for the rows it carries up (TwoParentRequestsAndEventPushesTest#anEventTheSyncUploadsQueuesNoPushOfItsOwn pins the absence). It survives in PushPayload, PUSH_TEXT and the rules allow-list for older builds."
     },
     "event_important": {
-      "e2e": [
-        "TwoParentRequestsAndEventPushesTest#anImportantEventOnBobsDayLandsAtOnceAndTellsHimHeIsExpected"
-      ]
+      "exempt": "Nothing in this build produces it: since 9 December 2026 every shared event waits for the other parent's answer and the important mark left the form (TwoParentRequestsAndEventPushesTest#anEventOnAlicesOwnDayWaitsForBobsAnswer pins that none is queued). It survives in PushPayload, PUSH_TEXT and the rules allow-list for older builds."
     },
     "event_updated": {
       "exempt": "Nothing produces it: no client path queues it since SyncService.notifyEventUpdate was deleted (notification audit, 9 November 2026), and no function writes event pushes any more. It survives in PushPayload, PUSH_TEXT and the rules allow-list for older builds."

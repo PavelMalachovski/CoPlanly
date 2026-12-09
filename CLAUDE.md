@@ -3708,12 +3708,16 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
    the parent the family's schedule gives its start date to, an accepted swap first, else the
    creator (`autoEventOwner`, `EventOwnerViewModel`); an edit keeps its owner. The two owner cards
    survive only as the escape for an account whose own slot never resolves
-   (`showParentOwnerSelector`). An event on the co-parent's day waits for their answer unless it is
-   **important**, which lands on both calendars at once and pushes `event_important` (`Event.
-   isImportant`, `EventAcceptanceTransition.required`). **An edit that marks a waiting event important
-   lands it too** (`EventAcceptanceTransition.landedIfImportant`, run by `EventRepositoryImpl.
-   updateEvent`; tester notes, 2 December 2026): the rule decided only at create, so such an event
-   stayed a request on the co-parent's Home.
+   (`showParentOwnerSelector`). **Every shared event a parent adds waits for the other parent's
+   answer, on any day** (owner decision, 9 December 2026, after the meeting with Zuzana;
+   `EventAcceptanceTransition.required`: paired and not private). It reverses two earlier rules:
+   only an event on the co-parent's day used to wait, and an event marked **important** landed at
+   once and pushed `event_important`. The important switch left the form; `Event.isImportant` is
+   carried for older builds, which may still send it and its push, and nothing in this build writes
+   or acts on it (`landedIfImportant` is gone). A quiet write (`announce = false`, the school import)
+   never asks: the repository calls `required` only for an announced save. The co-parent is told by
+   the event's chat card, whose push the server no longer mutes, since this build's events are never
+   important (`announcedByItsOwnPush`).
    An all-day event is saved from the start date's midnight to the end date's 23:59
    (`formStartDateTime`, `formEndDateTime`, `AllDayEvent.LAST_MINUTE`): the shape the Google and
    school imports write and `AllDayEvent` reads. The schema has no all-day flag and needs none, so
@@ -5047,8 +5051,8 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       the rewrite serves it at `/pair/CODE/`.
 
     - **The invitation's facts are true today and worded narrowly.** "A schedule change or a day
-      swap waits for your yes" — never "nothing changes without your yes", because an event marked
-      important lands without an answer (item 2). Change a fact when the rule under it changes.
+      swap waits for your yes" — never "nothing changes without your yes", because an older build's
+      event marked important still lands without an answer (item 2). Change a fact when the rule under it changes.
     - **The Play link carries the code as the install referrer** (`playStoreUrlFor`,
       `pair=<code>`; `web/pair/`'s Play fallback too), and `PlayInstallReferrerSource` offers it to
       `MainActivity`'s pending code on every launch **until it is handed off** to a signed-in
