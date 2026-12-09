@@ -3,4 +3,7 @@
     <string name="reminder_channel_name">Terminerinnerungen</string>
     <string name="reminder_channel_description">Benachrichtigungen vor anstehenden Terminen und Abholungen</string>
     <string name="reminder_notification_text">Beginnt um %1$s</string>
+    <string name="reminder_hint_insurance_card">Die Versichertenkarte nicht vergessen.</string>
+    <string name="reminder_hint_helmet">Den Helm nicht vergessen.</string>
+    <string name="reminder_hint_swimsuit">Badesachen und Handtuch einpacken.</string>
 </resources>

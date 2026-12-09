@@ -3928,6 +3928,13 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
    call; the reminder and its channel are worded through `inAppLanguage()`, as before. The text
    itself is `:push-wording`'s `ReminderWording` since iPhone phase 4 part C, byte for byte what it
    was (`PushWordingGoldenTest`).
+   **A reminder says what to bring when the event names it** (owner, 9 December 2026, after the
+   meeting with Zuzana: "doctor — the insurance card; skates — the helmet"): `ReminderHints`
+   (`:push-wording`) reads the event's type ("medical") and the stems of its title's words in the
+   five languages, and `ReminderWording.eventAt(title, time, eventType)` puts the sentence
+   (`reminder_hint_*`) under the time. A fixed table, recognised on the phone and sent nowhere; a
+   title it does not know gets the plain reminder. Android's `DueReminders` and the iPhone's
+   `IosEventReminders` both pass the type; the two-argument `eventAt` is unchanged for the golden test.
    **On the iPhone a reminder is a local notification** (phase 4 part C; `data/notification/` in
    `shared-data`'s `iosMain`). `IosEventReminders` (the `ReminderScheduler`) and
    `IosSupportReminders` (the `SupportReminderScheduler`, item 49) share one book,

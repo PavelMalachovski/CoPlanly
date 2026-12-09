@@ -3,4 +3,7 @@
     <string name="reminder_channel_name">Нагадування про події</string>
     <string name="reminder_channel_description">Сповіщення перед майбутніми подіями та передачею дитини</string>
     <string name="reminder_notification_text">Початок о %1$s</string>
+    <string name="reminder_hint_insurance_card">Не забудьте страховий поліс.</string>
+    <string name="reminder_hint_helmet">Не забудьте шолом.</string>
+    <string name="reminder_hint_swimsuit">Візьміть купальник і рушник.</string>
 </resources>
