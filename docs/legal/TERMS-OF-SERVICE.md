@@ -25,8 +25,10 @@ You accept them when you create an account, which the sign-in screen tells you b
 the app then asks you to confirm it once with "I accept"; an account made before these terms were
 published is asked the same before it goes on. We record which version you accepted and when. If
 you do not accept them, do not create an account. You can read, save and print these terms at any
-time from the sign-in screen, from Settings, and at the address they are published at. The
-contract is concluded in the language you read the app in; we keep it, and you can ask us for a
+time from the sign-in screen, from Settings, and at the address they are published at. These
+terms are published in **Czech** (the [Czech text](https://coparently-a39c9.web.app/terms/cs/))
+and in **English**; the contract is concluded in Czech if you use the app in Czech, and in English
+otherwise, and both texts have the same meaning. We keep the contract, and you can ask us for a
 copy.
 
 How we handle personal data is described in the **privacy policy**, which is not part of this
@@ -111,7 +113,7 @@ the family recorded is deleted or hidden: you can still read it, write in the th
 other parent and export it.
 
 **Confirmation.** Google Play sends you a receipt of each purchase by email, and the app shows the
-subscription, its price period and how to withdraw or cancel under Settings → Account →
+subscription, its price and period, and how to withdraw or cancel under Settings → Account →
 Subscription. You can read, save and print these terms at any time.
 
 **Free access given as a gift.** We may give some people, such as those who tested the app before

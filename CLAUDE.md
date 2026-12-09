@@ -6034,6 +6034,24 @@ below hold what it fixed in place.
       data, in five languages, and links the policy on the same host. Whether Google accepts the
       `*.web.app` host is the owner's open question (`web/README.md`).
 
+11. **A purchase is made, kept and undone the way consumer law requires** (legal review, December
+    2026; terms §1, §3a and §12, Czech text `TERMS-OF-SERVICE.cs.md` beside the English one —
+    change both together). Three things not to undo.
+    - **No plan can be bought before the "start at once" tick** (`ImmediateStartConsent` in
+      `PaywallSheet.kt`, Civil Code § 1823 and § 1834): a new purchase reports
+      `immediateStartConsent: true` and `recordPurchase` keeps `immediateStartConsentAt` (a restore
+      records none) and Play's `startedAt`.
+    - **The withdrawal function** (Directive 2011/83/EU art. 11a): the purchaser's "Withdraw from
+      the subscription" on the Subscription screen calls `withdrawPlaySubscription`, which revokes
+      only the caller's own live purchase, only within 14 days of `startedAt`, through Play's
+      `subscriptionsv2.revoke` with a prorated refund, and records `withdrawnAt`. Don't send it to an
+      email address or Google Play's page instead.
+    - **The terms are accepted, and recorded** (`users/{uid}.termsAccepted {version, acceptedAt}`,
+      `TermsAcceptances`, `TermsAcceptanceGate` in `AppProviders`): asked once by a dialog no tap
+      outside closes, while the build hosts the terms, and again after a `TERMS_VERSION` bump —
+      which is how a change of the terms is put to every parent (§12). Bump it with every change a
+      parent must accept, never for a typo.
+
 ## Known issues / do not "fix" silently
 
 **Check an entry against the code before acting on it.** Two entries in this section, and one
