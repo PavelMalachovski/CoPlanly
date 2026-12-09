@@ -79,7 +79,7 @@ import kotlin.uuid.Uuid
  * Two parents, each on an iPhone data layer of their own ([GatePhone]: a named GitLive app on the
  * emulators, its own Room database, the production repositories), pair through the real
  * `acceptPairingInvitation` callable. Alice's production repositories then write, in the pair's
- * family, a shared event, an important event (and its `event_important` push), an expense, a child
+ * family, a shared event, one marked important by an older build (which pushes nothing now), an expense, a child
  * with a medical profile, a pet with a photo, a vault document's file in Cloud Storage (part C), a
  * chat message, a change request, a custody schedule (with a contact window, a seasonal layer and the child's own
  * schedule) with a day swap answered on Bob's phone and two proposals (one declined), and the swap's
@@ -217,9 +217,11 @@ private class GateScenario(
         alice.eventRepository.insertEvent(important)
         compareEvent(important.id)
         revisions(listOf(shared.id, important.id))
+        // Every shared event waits for the co-parent's answer, an important one too (CLAUDE.md item
+        // 2), so this build queues no event_important push: the event's chat card tells Bob.
         val toBob = written.pushes.filter { it.data["targetUserId"] == bob.uid }
             .map { (it.data["data"] as? Map<*, *>)?.get(PushPayload.TYPE) }
-        expectThat(PushPayload.EVENT_IMPORTANT in toBob) { "no event_important push was queued for Bob: $toBob" }
+        expectThat(PushPayload.EVENT_IMPORTANT !in toBob) { "an event_important push was queued for Bob: $toBob" }
     }
 
     /**
