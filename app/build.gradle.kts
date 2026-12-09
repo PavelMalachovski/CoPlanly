@@ -237,7 +237,11 @@ android {
         // event's clock times (2 December 2026 meeting). 1.6.5 (120) writes a bar's title along all
         // its days and puts the filters beside the view's button (3 December 2026). 1.6.6 (121) draws a
         // private event in its author's own colour and names no parent in its preview (8 December 2026).
-        versionName = "1.6.6"
+        // 1.7.0 (122) is the 9 December meeting: the Assistant tab, every shared event waiting for
+        // the other parent's answer, each event in its author's colour, custom recurrence, reminders
+        // that say what to bring, a school's coming events gone with its connection, no type icons,
+        // the support address in Settings and a thirty-day free period.
+        versionName = "1.7.0"
 
         testInstrumentationRunner = "com.coparently.app.KoinTestRunner"
 

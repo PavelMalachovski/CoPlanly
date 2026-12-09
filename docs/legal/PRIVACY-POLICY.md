@@ -18,9 +18,7 @@
 >
 > | Placeholder | What goes in |
 > | --- | --- |
-> | `{{DATE}}` (twice) | The publication date, and the date the policy takes effect |
 > | `{{EMAIL_PROVIDER}}` | The service the "Trigger Email from Firestore" extension sends through (SendGrid, Mailgun or another SMTP provider), its company and where it processes, once the owner has chosen it — see `functions/README.md`, "sweepInactiveAccounts". Its DPA goes in the ROPA's processor table |
-> | `{{AI_VERTEX_REGION}}` | The Vertex AI region the writing help runs in (`AI_VERTEX_REGION` in `functions/.env`, an EU region such as `europe-west1`) — see "Writing help (AI)". Remove the section instead if the feature is not offered at publication |
 > | `{{AI_PROVIDER_RETENTION}}` | What Google keeps of a writing-help request on its side (prompt caching, abuse monitoring) under the project's Vertex AI settings, once the owner has checked and configured them — see `functions/README.md`, "AI assist" |
 >
 > The controller is a Czech *s.r.o.* (owner decision, September 2026). No DPO is appointed at
@@ -29,8 +27,8 @@
 > Delete this whole box before publishing; `tools/wrap-legal-page.js` keeps a draft banner on
 > the page until the last placeholder is gone.
 
-**Last updated:** {{DATE}}
-**Effective:** {{DATE}}
+**Last updated:** 16 December 2026
+**Effective:** 16 December 2026
 
 ## Who we are
 
@@ -561,7 +559,7 @@ is sent unless you tap the button for it.
   do it yourself**. The conversation is kept only on your phone while the screen is open.
 
 **Who processes it.** The model is **Claude, made by Anthropic, run by Google on Google Cloud's
-Vertex AI** in the European Union ({{AI_VERTEX_REGION}}), under the same Google Cloud Data
+Vertex AI** in the European Union (Vertex AI's `eu` multi-region, which keeps processing inside the EU), under the same Google Cloud Data
 Processing Addendum as the rest of our infrastructure. Our server calls it as itself; your phone
 never talks to the model and holds no key for it. {{AI_PROVIDER_RETENTION}}
 
@@ -632,8 +630,8 @@ We do not sell personal data, and we do not use it for advertising.
 **Where your data is processed.** Our database and file storage are located in
 the European Union. Our server functions — which link co-parents, send notifications, renew
 Google Calendar access, register exports and delete accounts — run in Google's `europe-west3`
-region in Frankfurt, Germany. Writing help, if you use it, runs on Google Cloud's Vertex AI in
-{{AI_VERTEX_REGION}}, also in the European Union.
+region in Frankfurt, Germany. Writing help and the assistant, if you use them, run on Google Cloud's Vertex AI in its
+`eu` multi-region, also in the European Union.
 
 Some Google services we use run on Google's global infrastructure and may process data outside
 the European Economic Area: delivering push notifications (Firebase Cloud Messaging, and on an

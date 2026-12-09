@@ -2,19 +2,13 @@
 
 > **DRAFT, not yet published.** Checked against Czech contract and consumer law, the digital-content
 > rules and the Digital Services Act in `LEGAL-REVIEW-2026-09.md` (L-12). It still needs the
-> company's Czech counsel to sign it off, and every `{{PLACEHOLDER}}` filled in.
->
-> ### Owner must fill
->
-> | Placeholder | What goes in |
-> | --- | --- |
-> | `{{DATE}}` | The publication date |
+> company's Czech counsel to sign it off; every placeholder is filled.
 >
 > Delete this whole box before publishing. Once hosted, set `publishedTermsUrl` in
 > `app/build.gradle.kts`: the sign-in screen then links these terms and says that continuing
 > accepts them.
 
-**Last updated:** {{DATE}}
+**Last updated:** 16 December 2026
 
 ## 1. Who you are agreeing with
 

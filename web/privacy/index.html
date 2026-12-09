@@ -82,7 +82,7 @@
 
 <div class="draft" role="note">
   <p><strong>Draft.</strong> This page has not been reviewed by a lawyer and is not in force.
-    Placeholders still to be filled in: <code>{{AI_PROVIDER_RETENTION}}</code>, <code>{{AI_VERTEX_REGION}}</code>, <code>{{DATE}}</code>, <code>{{EMAIL_PROVIDER}}</code>, <code>{{PLACEHOLDER}}</code>.</p>
+    Placeholders still to be filled in: <code>{{AI_PROVIDER_RETENTION}}</code>, <code>{{EMAIL_PROVIDER}}</code>, <code>{{PLACEHOLDER}}</code>.</p>
 </div>
 
 <h1>CoPlanly — Privacy Policy</h1>
@@ -107,16 +107,8 @@ facts only the owner can supply; each is a <code>{{PLACEHOLDER}}</code> in the t
 </tr>
 </thead>
 <tbody><tr>
-<td><code>{{DATE}}</code> (twice)</td>
-<td>The publication date, and the date the policy takes effect</td>
-</tr>
-<tr>
 <td><code>{{EMAIL_PROVIDER}}</code></td>
 <td>The service the &quot;Trigger Email from Firestore&quot; extension sends through (SendGrid, Mailgun or another SMTP provider), its company and where it processes, once the owner has chosen it — see <code>functions/README.md</code>, &quot;sweepInactiveAccounts&quot;. Its DPA goes in the ROPA&#39;s processor table</td>
-</tr>
-<tr>
-<td><code>{{AI_VERTEX_REGION}}</code></td>
-<td>The Vertex AI region the writing help runs in (<code>AI_VERTEX_REGION</code> in <code>functions/.env</code>, an EU region such as <code>europe-west1</code>) — see &quot;Writing help (AI)&quot;. Remove the section instead if the feature is not offered at publication</td>
 </tr>
 <tr>
 <td><code>{{AI_PROVIDER_RETENTION}}</code></td>
@@ -128,8 +120,8 @@ launch; the reasoning is <code>LEGAL-REVIEW-2026-09.md</code> L-14. Every sectio
 <p>Delete this whole box before publishing; <code>tools/wrap-legal-page.js</code> keeps a draft banner on
 the page until the last placeholder is gone.</p>
 </blockquote>
-<p><strong>Last updated:</strong> {{DATE}}
-<strong>Effective:</strong> {{DATE}}</p>
+<p><strong>Last updated:</strong> 16 December 2026
+<strong>Effective:</strong> 16 December 2026</p>
 <h2>Who we are</h2>
 <p>CoPlanly (&quot;the app&quot;) is operated by Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic
 (IČO 28391845, registered in the commercial register kept by the Municipal Court in Prague, file C 138282). We are the <strong>data controller</strong> for the personal data described here.</p>
@@ -617,7 +609,7 @@ day swap or an event, the app opens it for you to check: <strong>nothing is sent
 do it yourself</strong>. The conversation is kept only on your phone while the screen is open.</li>
 </ul>
 <p><strong>Who processes it.</strong> The model is <strong>Claude, made by Anthropic, run by Google on Google Cloud&#39;s
-Vertex AI</strong> in the European Union ({{AI_VERTEX_REGION}}), under the same Google Cloud Data
+Vertex AI</strong> in the European Union (Vertex AI&#39;s <code>eu</code> multi-region, which keeps processing inside the EU), under the same Google Cloud Data
 Processing Addendum as the rest of our infrastructure. Our server calls it as itself; your phone
 never talks to the model and holds no key for it. {{AI_PROVIDER_RETENTION}}</p>
 <p><strong>What we keep.</strong> We do <strong>not</strong> store what was sent or what the model wrote, and our logs record
@@ -748,8 +740,8 @@ the phone erases them.</p>
 <p><strong>Where your data is processed.</strong> Our database and file storage are located in
 the European Union. Our server functions — which link co-parents, send notifications, renew
 Google Calendar access, register exports and delete accounts — run in Google&#39;s <code>europe-west3</code>
-region in Frankfurt, Germany. Writing help, if you use it, runs on Google Cloud&#39;s Vertex AI in
-{{AI_VERTEX_REGION}}, also in the European Union.</p>
+region in Frankfurt, Germany. Writing help and the assistant, if you use them, run on Google Cloud&#39;s Vertex AI in its
+<code>eu</code> multi-region, also in the European Union.</p>
 <p>Some Google services we use run on Google&#39;s global infrastructure and may process data outside
 the European Economic Area: delivering push notifications (Firebase Cloud Messaging, and on an
 iPhone Apple&#39;s push notification service), signing in
