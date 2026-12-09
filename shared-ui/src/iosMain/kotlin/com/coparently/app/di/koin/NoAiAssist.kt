@@ -2,6 +2,10 @@ package com.coparently.app.di.koin
 
 import com.coparently.app.domain.ai.AiAssistRepository
 import com.coparently.app.domain.ai.AiAssistResult
+import com.coparently.app.domain.ai.AssistantAnswer
+import com.coparently.app.domain.ai.AssistantRepository
+import com.coparently.app.domain.ai.AssistantTurn
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
 /*
@@ -21,7 +25,7 @@ import kotlinx.datetime.YearMonth
  * [platformUiModule]), so nothing calls this; if anything did, it is told the assist is off, the
  * answer the server gives a build without it (CLAUDE.md item 36), and nothing leaves the phone.
  */
-internal object NoAiAssist : AiAssistRepository {
+internal object NoAiAssist : AiAssistRepository, AssistantRepository {
     override suspend fun suggestReply(
         conversationId: String,
         locale: String,
@@ -33,4 +37,11 @@ internal object NoAiAssist : AiAssistRepository {
         locale: String,
         stats: Map<String, Any>
     ): AiAssistResult = AiAssistResult.Disabled
+
+    override suspend fun ask(
+        familyId: String,
+        locale: String,
+        today: LocalDate,
+        turns: List<AssistantTurn>
+    ): AssistantAnswer = AssistantAnswer.Refused(AiAssistResult.Disabled)
 }

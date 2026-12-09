@@ -4,6 +4,7 @@ import com.coparently.app.data.repository.PairingWording
 import com.coparently.app.data.school.SchoolImportWordings
 import com.coparently.app.domain.ai.AiAssistAvailability
 import com.coparently.app.domain.ai.AiAssistRepository
+import com.coparently.app.domain.ai.AssistantRepository
 import com.coparently.app.domain.dictation.SpeechDictation
 import com.coparently.app.ios.IosPairingWording
 import com.coparently.app.ios.IosSchoolImportWordings
@@ -31,6 +32,7 @@ actual val platformUiModule: Module = module {
     single<SpeechDictation> { IosSpeechDictation(AppleSpeechRecognizerSource) }
     single { AiAssistAvailability(enabled = false) }
     single<AiAssistRepository> { NoAiAssist }
+    single<AssistantRepository> { NoAiAssist }
     single<AuthErrors> { IosAuthErrors }
     single<PairingWording> { IosPairingWording() }
     single<SchoolImportWordings> { IosSchoolImportWordings(get()) }

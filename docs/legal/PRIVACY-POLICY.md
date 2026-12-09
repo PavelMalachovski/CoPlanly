@@ -534,7 +534,7 @@ processing of your child's data in EduPage is the school's, under its own privac
 
 ### Writing help (AI), if you turn it on
 
-CoPlanly can offer two kinds of **writing help** from an AI model. Both are **optional and off
+CoPlanly can offer three kinds of **help** from an AI model. All are **optional and off
 until you agree**: the first time you use one, the app explains what is sent and asks for your
 consent, and you can withdraw it in Settings at any time. Nothing is sent before that, and nothing
 is sent unless you tap the button for it.
@@ -548,6 +548,17 @@ is sent unless you tap the button for it.
   name), handovers, swaps, the number of events, expenses and balances per currency — and our
   server asks the model to put **only those numbers** into a few neutral sentences. No message
   text, no event titles and nothing about your child's records is sent for this.
+- **The CoPlanly assistant.** You ask a question about your family's calendar in your own words
+  — "who were the children with last Christmas?", "find a day I could swap next month". Your
+  question and the conversation so far go to our server, which lets the model look up, **for the
+  family on screen only**: the custody schedule (who has the children on which days, agreed swaps
+  included), the family's shared events (title, time, type, note, who added it, whether it was
+  agreed), what is waiting for an answer, and your children's first names. It reads your
+  co-parent's busy times **only if they have chosen to share their calendar with you**, and their
+  event names only if they chose to share those too. It never reads the chat, a child's health
+  details, documents, expenses, private events or another family's records. When it suggests a
+  day swap or an event, the app opens it for you to check: **nothing is sent or saved unless you
+  do it yourself**. The conversation is kept only on your phone while the screen is open.
 
 **Who processes it.** The model is **Claude, made by Anthropic, run by Google on Google Cloud's
 Vertex AI** in the European Union ({{AI_VERTEX_REGION}}), under the same Google Cloud Data
@@ -611,7 +622,7 @@ We do not sell personal data, and we do not use it for advertising.
 | **A professional both parents admit** | The calendar, custody schedule and parenting plan of that one family, read-only, until the grant expires | Because both of you consented |
 | **Your co-parent, after you delete your account** | The message thread, read-only, for 30 days | So they keep their own correspondence (see "Deleting your account") |
 | Google (Firebase), **our processor** | Account data, all synced content, files, push tokens, crash and usage data | Our hosting, database, file storage and messaging provider, acting only on our instructions |
-| Google (Vertex AI), **our processor**, running Anthropic's Claude model | Only if you use writing help: the last 20 messages of the thread and your note (reply suggestion), or the month's figures (summary) | To draft the text you asked for — see "Writing help (AI)" |
+| Google (Vertex AI), **our processor**, running Anthropic's Claude model | Only if you use AI help: the last 20 messages of the thread and your note (reply suggestion), the month's figures (summary), or your question with the calendar facts it looks up (assistant) | To draft the text you asked for — see "Writing help (AI)" |
 | Google (Calendar API) | Only your calendar, only if you connect it | The integration you enabled — for your Google Calendar, Google is responsible under its own privacy policy |
 | Apple, if you sign in with Apple | The authorisation code to exchange and, when you remove Apple or delete your account, the token to revoke | Sign in with Apple, which you chose — for your Apple ID, Apple is responsible under its own privacy policy |
 | Google Play, **a controller in its own right**, if you subscribe | The purchase and its payment, and a fingerprint of your account identifier | Selling the subscription and taking payment, under Google Play's terms — we never see your card |

@@ -171,6 +171,7 @@ object AppDestinationCatalog {
         Screen.ParentingPlan.route to DestinationKind.PUSH,
         Screen.Export.route to DestinationKind.PUSH,
         Screen.MonthReview.route to DestinationKind.PUSH,
+        Screen.Assistant.route to DestinationKind.PUSH,
         Screen.UnassignedRecords.route to DestinationKind.PUSH,
         Screen.Documents.route to DestinationKind.PUSH,
         Screen.Support.route to DestinationKind.PUSH,
@@ -391,8 +392,12 @@ internal fun appDestinations(
         transitions = DestinationTransitions.TAB
     ) {
         val tabSwitcher = LocalTabSwitcher.current
+        // The assistant's row is drawn only where this build offers AI.
+        val aiOffered = org.koin.compose.koinInject<com.coparently.app.domain.ai.AiAssistAvailability>().enabled
+        val openAssistant: () -> Unit = { navController.navigate(Screen.Assistant.route) }
         com.coparently.app.presentation.home.HomeScreen(
             onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
+            onOpenAssistant = openAssistant.takeIf { aiOffered },
             onOpenEvent = { eventId ->
                 navController.navigate(Screen.EditEvent.createRoute(eventId))
             },
@@ -620,6 +625,26 @@ internal fun appDestinations(
         transitions = DestinationTransitions.PUSH
     ) {
         MonthReviewScreen(onNavigateUp = { navController.popBackStack() })
+    },
+
+    // The CoPlanly assistant (December 2026): what it prepares opens where the parent checks and
+    // sends it — the calendar's swap selection, or the event form — never sent from here.
+    destination(
+        route = Screen.Assistant.route,
+        transitions = DestinationTransitions.PUSH
+    ) {
+        val tabSwitcher = LocalTabSwitcher.current
+        com.coparently.app.presentation.assistant.AssistantScreen(
+            onNavigateUp = { navController.popBackStack() },
+            onReviewSwap = { swap ->
+                AssistantHandoffs.offerSwap(swap)
+                tabSwitcher.select(BottomNavDestination.CALENDAR)
+            },
+            onReviewEvent = { event ->
+                AssistantHandoffs.offerEvent(event)
+                navController.navigate(Screen.AddEvent.createRoute(event.date, event.startTime?.hour))
+            }
+        )
     },
 
     // Records without a family (owner decision, October 2026): opened from its row in

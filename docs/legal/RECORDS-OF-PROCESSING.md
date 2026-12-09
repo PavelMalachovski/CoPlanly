@@ -299,6 +299,19 @@ only what is specific to it.
 | Where | `functions/ai-assist.js` (`aiAssist` callable, `europe-west3`); Vertex AI `rawPredict` in `AI_VERTEX_REGION` (EU only — the code refuses any other region); `ai_usage` (closed to every client) |
 | Note | Off until `AI_ENABLED=true` with a model and an EU region is configured, and behind a client feature flag until billing (MON-11). A per-account daily limit (`AI_DAILY_LIMIT`, default 30) bounds cost and misuse. Receipt OCR stays on-device and never reaches this processing |
 
+### P15a. The CoPlanly assistant (optional, December 2026)
+
+| | |
+| --- | --- |
+| Purpose | Answer a parent's question about their family's calendar and prepare a day swap or an event for the parent to check and send themselves (`functions/ai-agent.js`) |
+| Data subjects | The requesting parent; the co-parent (their shared events, requests, and busy times only under their own P16 consent); the children (first names, custody days) |
+| Data | The parent's question and the conversation so far (≤ 16 turns of ≤ 2,000 characters, held on the phone only); looked up by the server for the family on screen alone: the custody schedule with agreed swaps and seasonal layers, the family's shared events (title, time, type, note ≤ 200 characters, author by first name, agreement status, repeat rule), open day swaps, change requests and a schedule proposal, the children's first names, the parents' first names; the co-parent's busy intervals only while their `calendar_shares` grant names this parent, with titles only in titles mode. **Never** the chat, child health data, documents, expenses, private events (never in Firestore) or another family's records |
+| Legal basis | **Art. 6(1)(a)** consent of the requesting parent (the AI consent, version 2, which names the assistant). The co-parent's shared events and requests: **Art. 6(1)(f)** — records the co-parent already shares with this parent for the purpose of co-parenting, read only in answer to that parent's question, not stored, with a right to object; their busy time and titles under their own consent (P16). **Art. 9:** an event title or note may reveal special-category data; minimised as for P15 (bounded text, no health records read) — for counsel to confirm with P15 |
+| Recipients | Google Cloud Vertex AI (processor), running Claude by Anthropic in the configured EU region. Nothing reaches the co-parent: a prepared swap or event opens in the app for the requester to send |
+| Retention | Question, tool results and answer: **not stored by the company**, held in the function's memory for one call and on the phone while the screen is open; never logged (logs: uid, outcome, rounds, action count, token counts, latency). `ai_usage/{uid}` as P15 (one count per question) |
+| Where | `functions/ai-agent.js` (`aiAgent` callable, `europe-west3`); Vertex AI as P15; the app's `presentation/assistant/` |
+| Note | Off with P15 (`AI_ENABLED`, the client's `AI_ASSIST_ENABLED`). Read-only by design: every tool reads, and a new tool is a new assessment (DPIA R17) |
+
 ### P16. A parent's calendar shown to the co-parent (optional, December 2026)
 
 | | |

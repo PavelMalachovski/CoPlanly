@@ -7225,6 +7225,37 @@ exports.aiAssist = regional
       }
     });
 
+const aiAgent = require('./ai-agent');
+
+exports.aiAgentImpl = aiAgent.aiAgentImpl;
+
+/**
+ * The CoPlanly assistant: answers a parent's question about their family's calendar from the
+ * family's own records, read through narrow read-only tools, and prepares swaps and events for the
+ * parent to send themselves. Same model, consent, quota and logging rules as [exports.aiAssist].
+ * See `ai-agent.js`.
+ */
+exports.aiAgent = regional
+    .runWith({timeoutSeconds: 120, maxInstances: 10})
+    .https.onCall(async (data, context) => {
+      const config = aiAssist.aiConfig(process.env);
+      if (config.enabled && !aiProvider) aiProvider = aiAssist.vertexProvider(config);
+      try {
+        return await aiAgent.aiAgentImpl(context.auth ? context.auth.uid : null, data, {
+          db: admin.firestore(),
+          config,
+          provider: aiProvider,
+          liveFamily,
+          assertEntitled: (familyId) => assertFamilyEntitledImpl(admin.firestore(), familyId, Date.now()),
+        });
+      } catch (err) {
+        if (err instanceof aiAssist.AiAssistError) {
+          throw new functions.https.HttpsError(err.code, err.message, {reason: err.reason});
+        }
+        throw err;
+      }
+    });
+
 // ---- Request clocks on the server (MON-25) -------------------------------------------------
 // The steps live in `request-clock-steps.js` and the arithmetic in `request-clocks.js`; this
 // section keeps the schedule (spec §5.1), sweeps it (§5.2) and fills it for the clocks open at

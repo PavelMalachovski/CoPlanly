@@ -5031,6 +5031,22 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       latency, HTTP status. Never a prompt, a message, the hint, the figures or the output — not
       even in an error. `ai_usage/{uid}` (a UTC date and a count, closed to clients, deleted with the
       account) is the only thing written. `test/ai-assist.test.js` pins each of these.
+    **The CoPlanly assistant is the same rules with tools** (December 2026, owner decision after the
+    meeting of 9 December; `functions/ai-agent.js`, the `aiAgent` callable, `presentation/assistant/`,
+    Home's "Ask CoPlanly" row). A parent asks about the family's calendar; the server answers through
+    six tools, four that **read** (`custody_schedule`, `family_events`, `open_requests`,
+    `coparent_busy`) and two that **prepare** (`suggest_day_swap`, `suggest_event`), which return an
+    action the app opens in the calendar's swap selection or the event form (`AssistantHandoffs`) for
+    the parent to send. Six things not to undo: **nothing it does writes** — no tool writes, and a
+    prepared action is sent only by the parent's own Send or Save; **one live family**, the caller's,
+    checked by `liveFamily`, every read keyed on its id; **the co-parent's own calendar only under
+    their share** (item 53), titles only in titles mode; **no chat, health records, documents,
+    expenses or another family** — a new tool is a new assessment (ROPA P15a, DPIA R17a); records go
+    to the model as inert JSON, which says they are data; and **the conversation lives on the phone
+    only**, sent with each question and kept nowhere, one daily count per question. The AI consent is
+    version 2 since then, its wording naming the assistant. The `eu` multi-region is accepted beside
+    `europe-…` regions (`aiplatform.eu.rep.googleapis.com`), since newer Claude models are offered
+    there rather than in single EU regions — the owner checks the address in Model Garden.
     Not AI, and not to be confused with it: `ToneCheck` (item 28), on-device receipt OCR (item 10)
     and on-device voice-to-text — none of them may start calling this function.
 

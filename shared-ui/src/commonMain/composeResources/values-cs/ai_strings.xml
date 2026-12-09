@@ -4,8 +4,8 @@
     <string name="ai_reply_suggest_subtitle">Koncept napsaný AI podle této konverzace – před odesláním ho upravíte</string>
     <string name="ai_reply_suggest_working">Píšu koncept…</string>
 
-    <string name="ai_consent_dialog_title">Koncepty a shrnutí psané AI</string>
-    <string name="ai_consent_dialog_message">Aby mohl navrhnout odpověď, pošle CoPlanly posledních 20 zpráv konverzace, včetně zpráv druhého rodiče, a to, co jste už napsali. Pro shrnutí měsíce pošle čísla za daný měsíc a jména obou rodičů. Data míří do Google Cloud v EU, kde text napíše model AI (Claude od společnosti Anthropic). Jakmile je text napsán, nic se tam neuchovává.\n\nKoncept se jen vloží do pole pro zprávu: druhému rodiči nic nepřijde, dokud to sami neodešlete. AI se může mýlit, proto si text nejdřív přečtěte. Vypnout to můžete kdykoli v Nastavení → Aplikace.</string>
+    <string name="ai_consent_dialog_title">Koncepty, shrnutí a asistent od AI</string>
+    <string name="ai_consent_dialog_message">Aby mohl navrhnout odpověď, pošle CoPlanly posledních 20 zpráv konverzace, včetně zpráv druhého rodiče, a to, co jste už napsali. Pro shrnutí měsíce pošle čísla za daný měsíc a jména obou rodičů. Když se zeptáte asistenta, pošle vaši otázku i dosavadní rozhovor a asistent si přečte rozpis péče, sdílené události, otevřené žádosti a křestní jména dětí, a obsazené časy druhého rodiče jen tehdy, když vám svůj kalendář sdílí. Vše míří do Google Cloud v EU, kde odpověď napíše model AI (Claude od společnosti Anthropic). Jakmile je text napsán, nic se tam neuchovává.\n\nDruhému rodiči nic nepřijde, dokud to sami neodešlete: koncept se jen vloží do pole pro zprávu a výměna nebo událost, kterou asistent připraví, se vám otevře ke kontrole. AI se může mýlit, proto si text nejdřív přečtěte. Vypnout to můžete kdykoli v Nastavení → Aplikace.</string>
     <string name="ai_consent_agree">Souhlasím</string>
     <string name="ai_consent_not_saved">Vaši odpověď se nepodařilo uložit. Zkontrolujte připojení a zkuste to znovu.</string>
 

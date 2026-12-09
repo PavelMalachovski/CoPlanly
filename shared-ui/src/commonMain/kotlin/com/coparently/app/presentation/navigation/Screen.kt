@@ -90,6 +90,9 @@ sealed class Screen(val route: String) {
     /** A month in figures, with an optional AI-written summary of them. */
     data object MonthReview : Screen("month_review")
 
+    /** The CoPlanly assistant (`presentation/assistant/`), opened from Home. */
+    data object Assistant : Screen("assistant")
+
     /** This parent's own records that name no family while they co-parent, and the family each takes. */
     data object UnassignedRecords : Screen("unassigned_records")
 

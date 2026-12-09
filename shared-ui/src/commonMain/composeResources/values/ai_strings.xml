@@ -10,8 +10,8 @@
     <string name="ai_reply_suggest_working">Writing a draft…</string>
 
     <!-- The consent dialog, asked before the first request -->
-    <string name="ai_consent_dialog_title">Drafts and summaries written by AI</string>
-    <string name="ai_consent_dialog_message">To suggest a reply, CoPlanly sends the last 20 messages of the conversation, including your co-parent\u0027s, and anything you have already typed. To summarise a month, it sends that month\u0027s figures and both parents\u0027 names. They go to Google Cloud in the EU, where an AI model (Claude, by Anthropic) writes the text. Nothing is kept there once it is written.\n\nA draft only goes into your message box: nothing reaches your co-parent unless you send it. AI can be wrong, so read it first. You can turn this off at any time in Settings → App.</string>
+    <string name="ai_consent_dialog_title">AI drafts, summaries and the assistant</string>
+    <string name="ai_consent_dialog_message">To suggest a reply, CoPlanly sends the last 20 messages of the conversation, including your co-parent\u0027s, and anything you have already typed. To summarise a month, it sends that month\u0027s figures and both parents\u0027 names. When you ask the assistant, it sends your question and the conversation with it, and the assistant reads the family\u0027s custody schedule, shared events, open requests and children\u0027s first names, and your co-parent\u0027s busy times only if they share their calendar with you. All of it goes to Google Cloud in the EU, where an AI model (Claude, by Anthropic) writes the answer. Nothing is kept there once it is written.\n\nNothing reaches your co-parent unless you send it yourself: a draft only goes into your message box, and a swap or an event the assistant prepares opens for you to check. AI can be wrong, so read it first. You can turn this off at any time in Settings → App.</string>
     <string name="ai_consent_agree">I agree</string>
     <string name="ai_consent_not_saved">Your answer could not be saved. Check your connection and try again.</string>
 

@@ -1,6 +1,7 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.presentation.ai.AiConsentViewModel
+import com.coparently.app.presentation.assistant.AssistantViewModel
 import com.coparently.app.presentation.auth.AuthErrors
 import com.coparently.app.presentation.auth.AuthViewModel
 import com.coparently.app.presentation.availability.CalendarSharingDependencies
@@ -342,6 +343,7 @@ val consentUiModule: Module = module {
  */
 val aiUiModule: Module = module {
     viewModelOf(::AiConsentViewModel)
+    viewModelOf(::AssistantViewModel)
 }
 
 /**

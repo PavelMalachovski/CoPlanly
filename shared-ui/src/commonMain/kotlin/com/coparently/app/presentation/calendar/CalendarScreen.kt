@@ -95,6 +95,7 @@ import com.coparently.app.presentation.common.toggling
 import com.coparently.app.presentation.event.EventOperation
 import com.coparently.app.presentation.event.EventUiState
 import com.coparently.app.presentation.event.EventViewModel
+import com.coparently.app.presentation.navigation.AssistantHandoffs
 import com.coparently.app.presentation.navigation.CalendarDayRequests
 import com.coparently.app.presentation.navigation.CalendarTabTaps
 import com.coparently.app.presentation.parentingplan.coParentLabel
@@ -684,6 +685,24 @@ fun CalendarScreen(
             endSwapSelection()
             calendarViewModel.setSelectedDate(date)
             calendarViewModel.setViewMode(CalendarViewMode.DAY)
+        }
+    }
+    // Days the assistant prepared (AssistantHandoffs): Month on the first of them, the swap
+    // selection open with them chosen, for the parent to check and send from the bar as any
+    // other selection. Past days are dropped; nothing is offered without a co-parent, and the
+    // subscription's gate asks as it does for the swap button. Declared after the day request.
+    val pendingSwap by AssistantHandoffs.swap.collectAsState()
+    LaunchedEffect(pendingSwap, parents.coParent) {
+        if (pendingSwap == null || parents.coParent == null) return@LaunchedEffect
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val days = AssistantHandoffs.consumeSwap()?.dates.orEmpty().filter { it >= today }.toSet()
+        if (days.isEmpty()) return@LaunchedEffect
+        paidGate.guard(PaidFeature.SWAPS) {
+            calendarViewModel.setViewMode(CalendarViewMode.MONTH)
+            calendarViewModel.showMonth(days.min().yearMonth)
+            selectingSwap = true
+            swapAnchor = null
+            swapSelection = days
         }
     }
     // Leaving Day by any other route (the view picker, the date picker) ends the drill-down, so

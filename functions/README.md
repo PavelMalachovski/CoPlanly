@@ -407,7 +407,11 @@ The request contract, which the app mirrors — change both together:
 2. **Enable the Claude model in Model Garden** (Vertex AI → Model Garden → the Claude model →
    Enable, accepting Anthropic's terms there) and **check that it is offered in the EU region you
    choose** — availability differs per model and region, and the code refuses any region that is
-   not `europe-…`. Note the model id Model Garden shows (for example `claude-sonnet-5`, or a
+   not `europe-…` or the `eu` multi-region. Newer Claude models (Opus 4.6 and later) are offered in
+   the `eu` multi-region rather than a single EU region: set `AI_VERTEX_REGION=eu`, which the code
+   reaches at `aiplatform.eu.rep.googleapis.com` — **check that address against Model Garden's own
+   sample request** before switching it on, since it could not be checked from the session that
+   wrote it. The recommended model is `claude-opus-5-5` (the id needs no date there). Note the model id Model Garden shows (for example `claude-sonnet-5`, or a
    dated `claude-…@YYYYMMDD` form); that string goes into `AI_MODEL` exactly.
 3. **Grant the functions' service account `roles/aiplatform.user`** (1st-gen functions run as
    `<project-id>@appspot.gserviceaccount.com` unless configured otherwise):
@@ -418,14 +422,25 @@ The request contract, which the app mirrors — change both together:
    `docs/legal/PRIVACY-POLICY.md` (`{{AI_PROVIDER_RETENTION}}`) and `RECORDS-OF-PROCESSING.md` P15.
 5. **Set the variables** in `functions/.env` (see `.env.example`): `AI_ENABLED=true`, `AI_MODEL`,
    and optionally `AI_VERTEX_REGION` (default `europe-west1`), `AI_DAILY_LIMIT` (default 30),
-   `AI_MAX_TOKENS` (default 1024), `AI_TIMEOUT_MS` (default 25000), `AI_TEMPERATURE` (unset by
+   `AI_MAX_TOKENS` (default 1024; the assistant uses 4096 a call whatever this says), `AI_TIMEOUT_MS` (default 25000), `AI_TEMPERATURE` (unset by
    default — the newest Claude models refuse the parameter; set it only for a model that takes
    it), `AI_VERTEX_PROJECT` (defaults to the functions' own project).
-6. **Deploy**: `firebase deploy --only functions:aiAssist,functions:deleteAccount` and
+6. **Deploy**: `firebase deploy --only functions:aiAssist,functions:aiAgent,functions:deleteAccount` and
    `firebase deploy --only firestore:rules` (the `aiConsent` shape and the closed `ai_usage`).
 7. **Try it** with one consented test account before the app's flag is switched on for anyone.
    A half-configured deployment (switched on, but no model, a non-EU region or no project) keeps
    answering `ai-disabled` and logs `aiAssist misconfigured: …` with the reason.
+
+### The assistant (`aiAgent`, `ai-agent.js`)
+
+The same switch, consent (version 2), quota and logging, with a tool loop on top: at most six model
+calls per question, the conversation (≤ 16 turns) sent by the app and kept nowhere. Its tools read
+the custody schedule (through `calendar-feed.js`'s custody port), the family's shared events, open
+requests and, only under the co-parent's `calendar_shares` grant, their `availability` layer; two
+more return a prepared day swap or event for the app to open. Nothing it does writes. One quota
+unit per question, however many rounds it takes. `maxInstances: 10`, `timeoutSeconds: 120`.
+`test/ai-agent.test.js` covers the gates, the one-family reads, the co-parent's consent, the
+prepared actions, the round limit and the logging.
 
 ### What to know before touching it
 

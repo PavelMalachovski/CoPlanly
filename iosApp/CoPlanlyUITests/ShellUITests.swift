@@ -1498,7 +1498,7 @@ final class ShellUITests: XCTestCase {
         "loading", "privacy_consent", "onboarding", "auth", "home", "calendar",
         "add_event?date={date}&hour={hour}", "edit_event/{eventId}", "contacts",
         "change_requests?eventId={eventId}&section={section}", "request_change/{eventId}", "settings",
-        "parenting_plan", "export?thread={thread}&family={family}", "month_review", "unassigned_records",
+        "parenting_plan", "export?thread={thread}&family={family}", "month_review", "assistant", "unassigned_records",
         "family_documents?family={family}", "support", "earlier_families", "earlier_family/{familyId}",
         "journal", "stickers", "journal_entry/{entryId}", "child_info", "child_detail/{childInfoId}",
         "edit_child_info/{childInfoId}", "pets", "pet_detail/{petId}", "edit_pet/{petId}",

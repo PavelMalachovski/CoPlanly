@@ -122,6 +122,7 @@ import com.coparently.app.presentation.common.rememberRecordPhoto
 import com.coparently.app.presentation.common.shellDrawsBars
 import com.coparently.app.presentation.common.toggling
 import com.coparently.app.presentation.components.TimePickerDialog
+import com.coparently.app.presentation.navigation.AssistantHandoffs
 import com.coparently.app.presentation.parentingplan.coParentLabel
 import com.coparently.app.presentation.platform.AppImage
 import com.coparently.app.presentation.platform.LocalFilePicker
@@ -571,7 +572,20 @@ fun AddEditEventScreen(
     // what the parent typed, so the event is re-read only as the snapshot a save copies from.
     var seeded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(eventId) {
-        if (eventId != null) {
+        // An event the assistant prepared (AssistantHandoffs): its fields, for the parent to check
+        // and save. Consumed once, so a rotation keeps what was typed over it.
+        val prepared = if (eventId == null && !seeded) AssistantHandoffs.consumeEvent() else null
+        if (prepared != null) {
+            seeded = true
+            title = prepared.title
+            description = prepared.description.orEmpty()
+            startDate = prepared.date
+            allDay = prepared.startTime == null
+            prepared.startTime?.let { start ->
+                startTime = start
+                endTime = prepared.endTime ?: start.plusHour()
+            }
+        } else if (eventId != null) {
             scope.launch {
                 val event = viewModel.getEventById(eventId)
                 event?.let {

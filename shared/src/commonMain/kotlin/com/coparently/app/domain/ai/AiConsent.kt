@@ -8,7 +8,7 @@ package com.coparently.app.domain.ai
  * below this one agreed to different words: [isCurrent] reads it as absent and the parent is asked
  * again, which is what makes the consent demonstrable — the same rule as `HEALTH_CONSENT_VERSION`.
  */
-const val AI_CONSENT_VERSION = 1
+const val AI_CONSENT_VERSION = 2
 
 /**
  * A parent's consent to sending what an AI request needs — a thread's last messages for a reply

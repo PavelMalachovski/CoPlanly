@@ -2,8 +2,11 @@ package com.coparently.app.di.koin
 
 import com.coparently.app.BuildConfig
 import com.coparently.app.data.ai.FunctionsAiAssistRepository
+import com.coparently.app.data.ai.FunctionsAssistantRepository
 import com.coparently.app.domain.ai.AiAssistAvailability
 import com.coparently.app.domain.ai.AiAssistRepository
+import com.coparently.app.domain.ai.AssistantRepository
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 /**
@@ -15,5 +18,8 @@ import org.koin.dsl.module
  */
 val aiModule = module {
     single<AiAssistRepository> { get<FunctionsAiAssistRepository>() }
+    // The assistant over the family's calendar (`aiAgent`), behind the same build switch.
+    singleOf(::FunctionsAssistantRepository)
+    single<AssistantRepository> { get<FunctionsAssistantRepository>() }
     single { AiAssistAvailability(enabled = BuildConfig.AI_ASSIST_ENABLED) }
 }
