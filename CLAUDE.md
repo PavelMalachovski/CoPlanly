@@ -1047,7 +1047,13 @@ When touching the UI, keep these invariants:
    card nothing. `MessageItem` reads the opener from `LocalChatEventCard`, not a parameter,
    because the detekt baseline keys two entries on its signature. The event form has a sticky
    bottom Save button.
-6. **Color semantics**: Mom-pink/Dad-blue are parent identity ONLY, applied via
+6. **An event is drawn in its author's colour** (owner, 9 December 2026, after the meeting with
+   Zuzana): a pill's mark, a bar, a Day or Week block, the banner's mark and the calendar's parent
+   filter read the creator's slot through `eventColourSlot` (`calendar/EventColour.kt`, fed by
+   `LocalEventAuthorSlot`, which `CalendarScreen` provides from `ParentNames.slotForUid`), falling
+   back to `parentOwner` for an author who is not one of the two parents. Only the colour moved:
+   `parentOwner` is still the custody slot, and the day's wash still follows custody.
+   **Color semantics**: Mom-pink/Dad-blue are parent identity ONLY, applied via
    `ParentColors` (which resolves the family's chosen palette — design refresh item 12), never
    `CoPlanlyColors.MomPink/DadBlue` directly in a screen. The theme's `secondary` slot is a neutral
    indigo (`CoPlanlyColors.Neutral*`), so generic Material selected states (FilterChips)
