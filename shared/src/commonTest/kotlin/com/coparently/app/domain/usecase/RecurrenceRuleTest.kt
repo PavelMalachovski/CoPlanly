@@ -50,7 +50,7 @@ class RecurrenceRuleTest {
     }
 
     @Test
-    fun `a preset, a blank or anything outside the grammar is not a rule`() {
+    fun `a preset or a blank or anything outside the grammar is not a rule`() {
         for (text in listOf(
             null, "", "weekly", "RRULE:", "RRULE:FREQ=YEARLY", "RRULE:FREQ=WEEKLY;UNTIL=20270101T000000",
             "RRULE:FREQ=WEEKLY;INTERVAL=0", "RRULE:FREQ=WEEKLY;INTERVAL=100", "RRULE:FREQ=WEEKLY;COUNT=0",

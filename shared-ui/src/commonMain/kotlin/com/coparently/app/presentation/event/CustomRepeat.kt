@@ -92,7 +92,7 @@ internal fun recurrenceRuleText(rule: RecurrenceRule, start: LocalDate): String 
         rule.frequency == Frequency.WEEKLY && rule.weekdays.isNotEmpty() ->
             rule.weekdays.sortedBy { it.isoDayNumber }.joinToString(", ") { it.readerName(SHORT_DAY) }
         rule.frequency == Frequency.MONTHLY && rule.ordinal != null ->
-            stringResource(nthResource(rule.ordinal), rule.weekdays.single().readerName(FULL_DAY))
+            stringResource(nthResource(rule.ordinal ?: 1), rule.weekdays.single().readerName(FULL_DAY))
         rule.frequency == Frequency.MONTHLY -> stringResource(
             Res.string.event_repeat_monthly_same_day,
             start.day.toString()
