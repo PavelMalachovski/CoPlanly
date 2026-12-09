@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.changerequests.RequestDeadlineId
-import com.coparently.app.presentation.assistant.AssistantEntry
 import com.coparently.app.presentation.billing.HomeBillingBanner
 import com.coparently.app.presentation.changerequests.AgreementScreen
 import com.coparently.app.presentation.changerequests.ChangeRequestViewModel
@@ -99,7 +98,6 @@ import org.koin.compose.viewmodel.koinViewModel
  *   them; null asks nothing
  * @param onOpenAgreement Opens the screen a child support, professional or plan request is answered on
  * @param onOpenSubscription Opens the family's subscription, from the trial's and the lock's banner
- * @param onOpenAssistant Opens the CoPlanly assistant, or null when this build offers no AI
  * @param viewModel Screen state
  * @param putOffAsks Which pop-up asks this parent already dealt with; the Requests row records them too
  * @param paymentsViewModel The family on screen's payments, for the Money card's settle-up
@@ -121,7 +119,6 @@ fun HomeScreen(
     onOpenUnassignedRecords: (() -> Unit)? = null,
     onOpenAgreement: (AgreementScreen) -> Unit = {},
     onOpenSubscription: () -> Unit = {},
-    onOpenAssistant: (() -> Unit)? = null,
     viewModel: HomeViewModel = koinViewModel(),
     changeRequestViewModel: ChangeRequestViewModel = koinViewModel(),
     putOffAsks: PutOffAsksViewModel = koinViewModel(),
@@ -252,8 +249,7 @@ fun HomeScreen(
                         onOpenExpenses = onOpenExpenses,
                         onOpenDay = onOpenDay,
                         money = HomeMoney(thisMonth, settleUpSource) { pendingSettleUp = it },
-                        onOpenSubscription = onOpenSubscription,
-                        onOpenAssistant = onOpenAssistant
+                        onOpenSubscription = onOpenSubscription
                     )
                 )
                 HomeRequestsOverlays(requests, changeRequestViewModel)
@@ -445,14 +441,12 @@ private class HomePage(
  * @property onOpenDay Opens the calendar's Day view on a day
  * @property money The Money card's settle-up
  * @property onOpenSubscription Opens the family's subscription
- * @property onOpenAssistant Opens the assistant, or null when it is not offered
  */
 private class DashboardActions(
     val onOpenExpenses: () -> Unit,
     val onOpenDay: (LocalDate) -> Unit,
     val money: HomeMoney,
-    val onOpenSubscription: () -> Unit,
-    val onOpenAssistant: (() -> Unit)?
+    val onOpenSubscription: () -> Unit
 )
 
 /**
@@ -475,7 +469,6 @@ private fun LazyListScope.homeSection(section: HomeSection, page: HomePage) {
             Column {
                 HeadingLines(page.memberNames)
                 HomeBillingBanner(page.actions.onOpenSubscription)
-                page.actions.onOpenAssistant?.let { AssistantEntry(it) }
             }
         }
         HomeSection.REQUESTS -> requestsBlock(page.requests.state, page.requests.ctx, page.requests.onSeeAll)

@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The CoPlanly assistant (December 2026): functions/ai-agent.js and presentation/assistant/. -->
 <resources>
-    <string name="assistant_title">CoPlanly-Assistent</string>
-    <string name="assistant_entry_title">CoPlanly fragen</string>
-    <string name="assistant_entry_supporting">Fragen zum Kalender deiner Familie</string>
+    <string name="assistant_title">Assistent</string>
     <string name="assistant_empty_title">Frag nach dem Kalender deiner Familie</string>
-    <string name="assistant_empty_description">Zum Beispiel: „Bei wem waren die Kinder letztes Weihnachten?“ oder „Finde einen Tag, den ich nächsten Monat tauschen könnte.“</string>
     <string name="assistant_input_hint">Stell eine Frage</string>
-    <string name="assistant_send">Senden</string>
-    <string name="assistant_dictate">Diktieren</string>
     <string name="assistant_thinking">Ich sehe im Kalender nach…</string>
     <string name="assistant_action_swap">Tausch prüfen: %1$s</string>
     <string name="assistant_action_event">Termin prüfen: %1$s</string>
     <string name="assistant_disclaimer">Antworten schreibt eine KI, sie können falsch sein. Beim anderen Elternteil kommt nichts an, solange du es nicht selbst sendest.</string>
     <string name="assistant_clear">Neues Gespräch</string>
     <string name="assistant_prepared">Ich habe es zur Prüfung vorbereitet.</string>
-    <string name="assistant_you">Du</string>
+    <string name="nav_assistant">Assistent</string>
+    <string name="assistant_private">Nur du siehst dieses Gespräch, nicht der andere Elternteil.</string>
+    <string name="assistant_starters">Frag zum Beispiel</string>
+    <string name="assistant_starter_1">Bei wem sind die Kinder dieses Wochenende?</string>
+    <string name="assistant_starter_2">Finde einen Tag, den ich nächsten Monat tauschen könnte</string>
+    <string name="assistant_starter_3">Bei wem waren die Kinder letztes Weihnachten?</string>
+    <string name="assistant_starter_4">Was wartet auf meine Antwort?</string>
+    <string name="assistant_starter_5">Trag einen Arzttermin am Donnerstag um 15:00 ein</string>
 </resources>

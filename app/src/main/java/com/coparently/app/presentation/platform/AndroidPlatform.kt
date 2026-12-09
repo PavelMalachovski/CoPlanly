@@ -88,6 +88,7 @@ fun androidBuildValues(): AppBuildValues = AppBuildValues(
     billing = BuildConfig.BILLING,
     calendarSharing = BuildConfig.CALENDAR_SHARING,
     calendarSharingGoogle = BuildConfig.CALENDAR_SHARING_GOOGLE,
+    aiAssist = BuildConfig.AI_ASSIST_ENABLED,
 )
 
 /** `ACTION_SEND` in `Intent.createChooser`, as the invitation, feed and export screens built it. */

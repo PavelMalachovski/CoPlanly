@@ -3,13 +3,13 @@ package com.coparently.app.data.ai
 import com.coparently.app.domain.ai.AiAssistResult
 
 /**
- * The `aiAssist` callable's refusals, turned into an [AiAssistResult] so nothing above the data
+ * The `aiAssist` and `aiAgent` callables' refusals, turned into an [AiAssistResult] so nothing above the data
  * layer inspects a Firebase error code or its text — the `PairingFunctions` rule.
  *
  * Kept free of Firebase types so the JVM tests reach every branch: the caller passes the
- * exception's code **name** (`FirebaseFunctionsException.Code.name`), its `details` and its message.
+ * [CallableException]'s code **name** ([CallableCode.name]), its `details` and its message.
  */
-internal object AiAssistErrors {
+object AiAssistErrors {
 
     /** The server's reasons, as the callable's contract names them, and what each one means. */
     private val REASONS: Map<String, AiAssistResult> = mapOf(
@@ -31,7 +31,7 @@ internal object AiAssistErrors {
      * "switched off" and "no consent"), and asking for consent again when the assist is off would
      * be a dialog that leads nowhere. Without a known reason the code decides.
      *
-     * @param code `FirebaseFunctionsException.Code.name`, or null for an exception that is not one
+     * @param code [CallableCode.name], or null for an exception that is not one
      * @param details The exception's `details`
      * @param message The exception's message
      */

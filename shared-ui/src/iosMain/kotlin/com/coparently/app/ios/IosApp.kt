@@ -24,6 +24,7 @@ import com.coparently.app.di.koin.dataModules
 import com.coparently.app.di.koin.platformDataModule
 import com.coparently.app.di.koin.platformUiModule
 import com.coparently.app.di.koin.uiModules
+import com.coparently.app.domain.ai.AiAssistAvailability
 import com.coparently.app.domain.dictation.SpeechDictation
 import com.coparently.app.ios.shell.NativeShell
 import com.coparently.app.presentation.AppLaunch
@@ -182,6 +183,7 @@ object IosApp {
             appleSignIn = appleSignIn,
             calendarSharing = bundleFlag(CALENDAR_SHARING_KEY),
             calendarSharingGoogle = bundleFlag(CALENDAR_SHARING_GOOGLE_KEY),
+            aiAssist = bundleFlag(AI_ASSIST_KEY),
         )
         val koin = startKoin {
             modules(
@@ -658,6 +660,8 @@ internal fun iosAppModule(
     single<AppBuildValues> { values }
     // The calendar share's two switches, from the same bundle values (design 2026-12-04).
     single { AvailabilityFlags(values.calendarSharing, values.calendarSharingGoogle) }
+    // Whether AI is offered: the bundle's `CoplanlyAiAssist`, as Android's `AI_ASSIST_ENABLED`.
+    single { AiAssistAvailability(enabled = values.aiAssist) }
     single<InviteQrCodes> { IosInviteQrCodes(get(), IosQrCodes(IosShareSheet)) }
     single<SignInProviderSession> { google.session() }
     single<IosPushToken> { pushToken }

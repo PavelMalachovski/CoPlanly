@@ -266,10 +266,17 @@ describe('aiAssist — configuration', () => {
     assert.strictEqual(config.enabled, true);
   });
 
-  it('reads the daily limit, defaulting to 30', () => {
-    assert.strictEqual(ai.aiConfig({}).dailyLimit, 30);
+  it('reads the daily limit, defaulting to 10', () => {
+    assert.strictEqual(ai.aiConfig({}).dailyLimit, 10);
     assert.strictEqual(ai.aiConfig({AI_DAILY_LIMIT: '5'}).dailyLimit, 5);
-    assert.strictEqual(ai.aiConfig({AI_DAILY_LIMIT: 'lots'}).dailyLimit, 30);
+    assert.strictEqual(ai.aiConfig({AI_DAILY_LIMIT: 'lots'}).dailyLimit, 10);
+  });
+
+  it('gives the assistant its own model, else the drafts\' one', () => {
+    assert.strictEqual(ai.aiConfig({AI_MODEL: 'haiku'}).agentModel, 'haiku');
+    const both = ai.aiConfig({AI_MODEL: 'haiku', AI_AGENT_MODEL: ' sonnet '});
+    assert.strictEqual(both.model, 'haiku');
+    assert.strictEqual(both.agentModel, 'sonnet');
   });
 
   it('sends no temperature unless one is configured', () => {

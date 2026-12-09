@@ -191,8 +191,8 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    Onest Bold on both. **Every icon is drawn through `AppIcon`** (`common/AppIcon.kt`, an `expect`
    with material3 `Icon`'s parameters; on Android exactly that `Icon` call): `AppIconGuardTest`
    refuses Material's `Icon` called or imported in `commonMain`. On the iPhone `AppIcon` looks the
-   vector's `ImageVector.name` up in `SF_SYMBOLS` (`common/SfSymbolTable.kt`: 119 symbols, 122
-   mapped rows of the 134 in the owner-approved
+   vector's `ImageVector.name` up in `SF_SYMBOLS` (`common/SfSymbolTable.kt`: 119 symbols, 123
+   mapped rows of the 135 in the owner-approved
    `docs/superpowers/plans/2026-11-16-iphone-phase-3d-sf-symbols.json`, where `Default` and `Filled`
    share a key; 12 keep Material) and draws that SF Symbol rasterised inside Compose, in the call site's tint, size and semantics, never a
    native view; an icon with no row, or whose symbol the running iOS cannot load, draws its
@@ -515,7 +515,7 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
     `MONTH_PAGING_MS` is an alias of `LONG_MS`. Detail screens push (`slideInFromRight` …, also
     the `NavHost` default so a route that names nothing does not get Navigation's own 700 ms
     fade) — **forms included**: seven form routes zoomed in from 0.8 until the October 2026 audit
-    (D-25), and now name no transition at all. **The four tabs fade-through between each other**
+    (D-25), and now name no transition at all. **The tabs fade-through between each other**
     (`tabEnter`/`tabExit` in `NavGraph.kt`), because peers have no direction. Nothing springs
     (the one bouncy spring went in D-25), and decoration that loops — the sign-in logo's pulse,
     the skeleton shimmer — stands still under `rememberReducedMotion()`. **There is one splash,
@@ -757,7 +757,7 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
     architecture map.
 19. **Every screen that is not a tab is one readable column** (October 2026 audit, week 6). A
     destination is declared with `pane()` (`navigation/ReadablePane.kt`), which is `composable()`
-    with the screen laid out at most 640 dp wide, centred, top bar included. Only the four tabs
+    with the screen laid out at most 640 dp wide, centred, top bar included. Only the tabs
     and the loading screen use `composable()` directly; a new detail screen uses `pane()`. **Since
     MON-24 phase 3 a destination is data**: an `AppDestination` in `rememberAppDestinations`
     (`navigation/AppDestination.kt`), its kind in `AppDestinationCatalog` (`TAB_ROOT`, `PUSH`,
@@ -893,8 +893,9 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
 Direction agreed after a live walkthrough and shipped on `feature/ux-overhaul`.
 When touching the UI, keep these invariants:
 
-1. **Bottom navigation bar** (Home / Calendar / Chat / Family) is the top-level
-   navigation — see `presentation/navigation/BottomNavDestination.kt`. **On a window 600 dp wide
+1. **Bottom navigation bar** (Home / Calendar / Assistant / Chat / Family) is the top-level
+   navigation — the Assistant tab only where the build offers AI (`BottomNavDestination.shown`,
+   `AiAssistAvailability`; owner decision, December 2026; item 36), on both platforms — see `presentation/navigation/BottomNavDestination.kt`. **On a window 600 dp wide
    or more it is a rail instead** (`NavigationLayout`: a tablet, an unfolded foldable, a phone on
    its side; October 2026 audit, week 5), with the same destinations and badge. It shows only on
    those routes (`BottomNavDestination.topLevelRoutes`); detail screens hide it and keep
@@ -2879,7 +2880,7 @@ the microphone and speech recognition for dictation; the camera is asked by `Ios
 scanner themselves), and deleted `NoRequestClockNotices` with the phones'
 request reminders, which the server sends now (item 42). Still stand-ins on the iPhone:
 `NoRequestClockJobs` (`RequestClockScheduler` keeps only `cancelAll`, and the iPhone never queued
-a clock's job), and in `:shared-ui` `NoAiAssist` (`NoAiAssist.kt`) and the platform interface's
+a clock's job), and in `:shared-ui` the platform interface's
 `NoAppLanguages` (`IosPlatform.kt`); phase 4's part E1 replaced `NoSpeechDictation`,
 `NoInviteQrCodes`, `NoQrScanner`, `NoDictation`, `NoOpenUrl` and `NoClipboard`.
 ROADMAP MON-24 lists what still stands in. Every `data/…`
@@ -2915,7 +2916,7 @@ root changed. Three exceptions:
   `utils/ReaderDateText.kt` and `utils/ReaderMoneyText.kt`, `expenses/CurrencyFormat.kt`, and
   `di/koin/PlatformUiModule.android.kt`.
 - **`shared-ui/src/iosMain/`**: the iPhone's `actual`s, `platform/IosPlatform.kt`
-  (`iosPlatformServices`, `ProvideIosShell` and their stand-ins) and `di/koin/NoAiAssist.kt`.
+  (`iosPlatformServices`, `ProvideIosShell` and their stand-ins).
 - **`app/src/main/java/com/coparently/app/presentation/`**: what the thin shell keeps
   (`ShellBoundaryTest` refuses any other `@Composable` there, and any `ViewModel`) — `MainActivity.kt`, `widget/`, the previews (`*Previews.kt`),
   and the Android halves of the platform interfaces: `platform/AndroidPlatform.kt` and
@@ -3354,9 +3355,11 @@ and `FamilyDocumentsScreen` open as `File(path.toString())`), `ChatEventCardView
 code stays with the screen; since November 2026 in `presentation/payments/` and `paymentsUiModule`,
 beside `SettleUpPanel`, and `SettleUpPayment.kt` is gone), in `chatUiModule`; `sharedFileError` left `SharedFileViewer.kt` for
 `SharedFileErrors.kt`, and `data/ai/AiConsentManager` moved to `:shared-data` (`aiDataModule`).
-On the iPhone `platformUiModule` binds the chat's AI assist seam as unavailable
-(`AiAssistAvailability(false)`, `NoAiAssist` answering `Disabled`, `di/koin/NoAiAssist.kt`);
-dictation is `IosSpeechDictation` since phase 4's part E1. `coParentOnScreen`,
+The AI seams are common since December 2026: `aiDataModule` binds `CallableAiAssistRepository`
+and `CallableAssistantRepository` over `CallableFunctions` on both platforms, and
+`AiAssistAvailability` follows `BuildConfig.AI_ASSIST_ENABLED` on Android and the
+`CoplanlyAiAssist` Info.plist key (`COPLANLY_AI_ASSIST`: YES in Debug, NO in Release) on the
+iPhone (`NoAiAssist` is gone); dictation is `IosSpeechDictation` since phase 4's part E1. `coParentOnScreen`,
 `observeSignedInUser` and `projectedCoParentUid` were public behind `@InternalSharedApi` while
 ViewModels in the app called them, and are `internal` again since slice 10f moved the last
 (`ParentingPlanViewModel`). Slice 10b moved **the calendar**: `CalendarViewModel` (its
@@ -5033,7 +5036,9 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       account) is the only thing written. `test/ai-assist.test.js` pins each of these.
     **The CoPlanly assistant is the same rules with tools** (December 2026, owner decision after the
     meeting of 9 December; `functions/ai-agent.js`, the `aiAgent` callable, `presentation/assistant/`,
-    Home's "Ask CoPlanly" row). A parent asks about the family's calendar; the server answers through
+    the **Assistant tab**, the fifth, between Calendar and Chat, drawn only where AI is offered).
+    The tab opens on starter questions and says the conversation stays on the phone; its prepared
+    swap switches to the Calendar tab, its event opens the form. A parent asks about the family's calendar; the server answers through
     six tools, four that **read** (`custody_schedule`, `family_events`, `open_requests`,
     `coparent_busy`) and two that **prepare** (`suggest_day_swap`, `suggest_event`), which return an
     action the app opens in the calendar's swap selection or the event form (`AssistantHandoffs`) for

@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The CoPlanly assistant (December 2026): functions/ai-agent.js and presentation/assistant/. -->
 <resources>
-    <string name="assistant_title">Asistent CoPlanly</string>
-    <string name="assistant_entry_title">Zeptat se CoPlanly</string>
-    <string name="assistant_entry_supporting">Otázky ke kalendáři vaší rodiny</string>
+    <string name="assistant_title">Asistent</string>
     <string name="assistant_empty_title">Zeptejte se na kalendář vaší rodiny</string>
-    <string name="assistant_empty_description">Například: „U koho byly děti loni na Vánoce?“ nebo „Najdi den, který bych mohl příští měsíc vyměnit.“</string>
     <string name="assistant_input_hint">Položte otázku</string>
-    <string name="assistant_send">Odeslat</string>
-    <string name="assistant_dictate">Diktovat</string>
     <string name="assistant_thinking">Prohlížím kalendář…</string>
     <string name="assistant_action_swap">Zkontrolovat výměnu: %1$s</string>
     <string name="assistant_action_event">Zkontrolovat událost: %1$s</string>
     <string name="assistant_disclaimer">Odpovědi píše AI a může se mýlit. Druhému rodiči nic nepřijde, dokud to sami neodešlete.</string>
     <string name="assistant_clear">Nový rozhovor</string>
     <string name="assistant_prepared">Připravil jsem to ke kontrole.</string>
-    <string name="assistant_you">Vy</string>
+    <string name="nav_assistant">Asistent</string>
+    <string name="assistant_private">Tento rozhovor vidíte jen vy, druhý rodič ne.</string>
+    <string name="assistant_starters">Zkuste se zeptat</string>
+    <string name="assistant_starter_1">U koho jsou děti tento víkend?</string>
+    <string name="assistant_starter_2">Najdi den, který bych mohl příští měsíc vyměnit</string>
+    <string name="assistant_starter_3">U koho byly děti loni na Vánoce?</string>
+    <string name="assistant_starter_4">Co čeká na moji odpověď?</string>
+    <string name="assistant_starter_5">Přidej lékaře ve čtvrtek v 15:00</string>
 </resources>

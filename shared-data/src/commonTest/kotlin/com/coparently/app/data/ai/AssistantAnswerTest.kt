@@ -5,15 +5,15 @@ import com.coparently.app.domain.ai.AssistantAction
 import com.coparently.app.domain.ai.AssistantAnswer
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** What the app reads of the `aiAgent` callable's answer: unreadable actions are dropped, never guessed. */
 class AssistantAnswerTest {
 
     @Test
     fun `reads the text and both kinds of action`() {
-        val answer = answerOf(
+        val answer = assistantAnswerOf(
             mapOf(
                 "text" to " Here you are. ",
                 "actions" to listOf(
@@ -37,7 +37,7 @@ class AssistantAnswerTest {
 
     @Test
     fun `drops an action it cannot read`() {
-        val answer = answerOf(
+        val answer = assistantAnswerOf(
             mapOf(
                 "text" to "Hi",
                 "actions" to listOf(
@@ -53,7 +53,7 @@ class AssistantAnswerTest {
 
     @Test
     fun `an empty answer is a failure`() {
-        assertEquals(AssistantAnswer.Refused(AiAssistResult.Failed), answerOf(mapOf("text" to " ")))
-        assertEquals(AssistantAnswer.Refused(AiAssistResult.Failed), answerOf(null))
+        assertEquals(AssistantAnswer.Refused(AiAssistResult.Failed), assistantAnswerOf(mapOf("text" to " ")))
+        assertEquals(AssistantAnswer.Refused(AiAssistResult.Failed), assistantAnswerOf(null))
     }
 }

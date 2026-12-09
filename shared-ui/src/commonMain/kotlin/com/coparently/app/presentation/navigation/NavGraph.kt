@@ -24,6 +24,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.coparently.app.data.remote.firebase.PushDestination
+import com.coparently.app.domain.ai.AiAssistAvailability
 import com.coparently.app.domain.telemetry.TelemetryConsent
 import com.coparently.app.presentation.changerequests.RequestsBadgeViewModel
 import com.coparently.app.presentation.chat.ChatViewModel
@@ -37,6 +38,7 @@ import com.coparently.app.presentation.sync.AuthStateViewModel
 import com.coparently.app.presentation.sync.SyncViewModel
 import com.coparently.app.presentation.theme.appGround
 import kotlinx.coroutines.flow.StateFlow
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -423,7 +425,8 @@ private fun BottomBarSlot(
             currentRoute = currentRoute,
             onNavigate = navController::navigateToTab,
             chatUnreadCount = badges.chatUnread,
-            homeBadgeCount = badges.homeRequests
+            homeBadgeCount = badges.homeRequests,
+            tabs = BottomNavDestination.shown(koinInject<AiAssistAvailability>().enabled)
         )
     }
 }
@@ -456,7 +459,8 @@ private fun RowScope.RailSlot(
             currentRoute = currentRoute,
             onNavigate = navController::navigateToTab,
             chatUnreadCount = badges.chatUnread,
-            homeBadgeCount = badges.homeRequests
+            homeBadgeCount = badges.homeRequests,
+            tabs = BottomNavDestination.shown(koinInject<AiAssistAvailability>().enabled)
         )
     }
 }

@@ -7232,19 +7232,25 @@ exports.aiAgentImpl = aiAgent.aiAgentImpl;
 /**
  * The CoPlanly assistant: answers a parent's question about their family's calendar from the
  * family's own records, read through narrow read-only tools, and prepares swaps and events for the
- * parent to send themselves. Same model, consent, quota and logging rules as [exports.aiAssist].
+ * parent to send themselves. Same consent, quota and logging rules as [exports.aiAssist]; its
+ * model is `AI_AGENT_MODEL`, else `AI_MODEL`.
  * See `ai-agent.js`.
  */
+/** The assistant's provider, on its own model ([aiAssist.aiConfig]'s `agentModel`), made once. */
+let aiAgentProvider = null;
+
 exports.aiAgent = regional
     .runWith({timeoutSeconds: 120, maxInstances: 10})
     .https.onCall(async (data, context) => {
       const config = aiAssist.aiConfig(process.env);
-      if (config.enabled && !aiProvider) aiProvider = aiAssist.vertexProvider(config);
+      if (config.enabled && !aiAgentProvider) {
+        aiAgentProvider = aiAssist.vertexProvider(Object.assign({}, config, {model: config.agentModel}));
+      }
       try {
         return await aiAgent.aiAgentImpl(context.auth ? context.auth.uid : null, data, {
           db: admin.firestore(),
           config,
-          provider: aiProvider,
+          provider: aiAgentProvider,
           liveFamily,
           assertEntitled: (familyId) => assertFamilyEntitledImpl(admin.firestore(), familyId, Date.now()),
         });

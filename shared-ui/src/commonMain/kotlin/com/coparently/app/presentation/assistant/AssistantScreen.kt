@@ -13,15 +13,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +39,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.ai.AssistantAction
@@ -45,11 +51,11 @@ import com.coparently.app.presentation.chat.DictationMicButton
 import com.coparently.app.presentation.chat.DictationViewModel
 import com.coparently.app.presentation.chat.MessageInput
 import com.coparently.app.presentation.common.AppIcon
+import com.coparently.app.presentation.common.AppTopBar
 import com.coparently.app.presentation.common.BarAction
-import com.coparently.app.presentation.common.EmptyState
-import com.coparently.app.presentation.common.PushedTopBar
-import com.coparently.app.presentation.common.SectionGroup
-import com.coparently.app.presentation.common.SectionRow
+import com.coparently.app.presentation.common.GroupLabel
+import com.coparently.app.presentation.common.HeroIcon
+import com.coparently.app.presentation.common.ScreenBar
 import com.coparently.app.presentation.common.asString
 import com.coparently.app.presentation.common.rememberMicrophonePermissionRequester
 import com.coparently.app.presentation.platform.LocalDictation
@@ -61,38 +67,25 @@ import com.coparently.app.resources.assistant_action_event
 import com.coparently.app.resources.assistant_action_swap
 import com.coparently.app.resources.assistant_clear
 import com.coparently.app.resources.assistant_disclaimer
-import com.coparently.app.resources.assistant_empty_description
 import com.coparently.app.resources.assistant_empty_title
-import com.coparently.app.resources.assistant_entry_supporting
-import com.coparently.app.resources.assistant_entry_title
 import com.coparently.app.resources.assistant_input_hint
 import com.coparently.app.resources.assistant_prepared
+import com.coparently.app.resources.assistant_private
+import com.coparently.app.resources.assistant_starter_1
+import com.coparently.app.resources.assistant_starter_2
+import com.coparently.app.resources.assistant_starter_3
+import com.coparently.app.resources.assistant_starter_4
+import com.coparently.app.resources.assistant_starter_5
+import com.coparently.app.resources.assistant_starters
 import com.coparently.app.resources.assistant_thinking
 import com.coparently.app.resources.assistant_title
-import com.coparently.app.resources.common_back
+import com.coparently.app.resources.nav_settings
 import com.coparently.app.resources.voice_listening
 import com.coparently.app.utils.ReaderDateText
 import com.coparently.app.utils.readerMediumDate
 import com.coparently.app.utils.swapDateList
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-/**
- * Home's way into the assistant: one row under the heading, drawn only where AI is offered.
- *
- * @param onOpen Opens [AssistantScreen]
- */
-@Composable
-fun AssistantEntry(onOpen: () -> Unit) {
-    SectionGroup(modifier = Modifier.padding(top = Spacing.M)) {
-        SectionRow(
-            title = stringResource(Res.string.assistant_entry_title),
-            supporting = stringResource(Res.string.assistant_entry_supporting),
-            icon = Icons.Filled.AutoAwesome,
-            onClick = onOpen
-        )
-    }
-}
 
 /**
  * The CoPlanly assistant: a conversation about the family's calendar (`AssistantViewModel`).
@@ -102,13 +95,17 @@ fun AssistantEntry(onOpen: () -> Unit) {
  * selection or the event form for the parent to check — the assistant sends nothing itself, and
  * the line under the conversation says so.
  *
- * @param onNavigateUp Leaves the screen
+ * A tab since 9 December 2026 (owner decision), between the Calendar and the Chat, and drawn so it
+ * cannot be taken for the chat with the co-parent: its own title and sparkles, a line that says
+ * only this parent sees it, and questions to start from.
+ *
+ * @param onOpenSettings Opens Settings, from the gear every tab carries
  * @param onReviewSwap Opens the calendar with [AssistantAction.DaySwap]'s days chosen
  * @param onReviewEvent Opens the event form filled with [AssistantAction.NewEvent]
  */
 @Composable
 fun AssistantScreen(
-    onNavigateUp: () -> Unit,
+    onOpenSettings: () -> Unit,
     onReviewSwap: (AssistantAction.DaySwap) -> Unit,
     onReviewEvent: (AssistantAction.NewEvent) -> Unit,
     viewModel: AssistantViewModel = koinViewModel()
@@ -120,11 +117,16 @@ fun AssistantScreen(
     Scaffold(
         containerColor = ScreenContainerColor,
         topBar = {
-            PushedTopBar(
-                title = stringResource(Res.string.assistant_title),
-                backLabel = stringResource(Res.string.common_back),
-                onBack = onNavigateUp,
-                actions = clearAction(visible = messages.isNotEmpty(), onClear = viewModel::clear)
+            AppTopBar(
+                ScreenBar(
+                    title = stringResource(Res.string.assistant_title),
+                    largeTitle = true,
+                    actions = barActions(
+                        canClear = messages.isNotEmpty(),
+                        onClear = viewModel::clear,
+                        onOpenSettings = onOpenSettings
+                    )
+                )
             )
         }
     ) { padding ->
@@ -132,8 +134,8 @@ fun AssistantScreen(
             AssistantConversation(
                 messages = messages,
                 working = state == AiAssistState.Working,
-                onReviewSwap = onReviewSwap,
-                onReviewEvent = onReviewEvent,
+                onAsk = { text -> viewModel.ask(text, locale) },
+                reviews = ReviewActions(onReviewSwap, onReviewEvent),
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
             (state as? AiAssistState.Failed)?.let { failed ->
@@ -145,7 +147,8 @@ fun AssistantScreen(
                 )
             }
             Text(
-                text = stringResource(Res.string.assistant_disclaimer),
+                text = stringResource(Res.string.assistant_private) + " " +
+                    stringResource(Res.string.assistant_disclaimer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.L)
@@ -162,29 +165,37 @@ fun AssistantScreen(
     }
 }
 
-/** "New conversation" in the bar, once something has been said. */
+/** "New conversation" once something has been said, and the gear every tab carries. */
 @Composable
-private fun clearAction(visible: Boolean, onClear: () -> Unit): List<BarAction> =
-    if (visible) {
-        listOf(
-            BarAction(
-                label = stringResource(Res.string.assistant_clear),
-                icon = Icons.Filled.Refresh,
-                sfSymbol = "arrow.clockwise",
-                onClick = onClear
-            )
+private fun barActions(canClear: Boolean, onClear: () -> Unit, onOpenSettings: () -> Unit): List<BarAction> =
+    listOfNotNull(
+        BarAction(
+            label = stringResource(Res.string.assistant_clear),
+            icon = Icons.Filled.Refresh,
+            sfSymbol = "arrow.clockwise",
+            onClick = onClear
+        ).takeIf { canClear },
+        BarAction(
+            label = stringResource(Res.string.nav_settings),
+            icon = Icons.Filled.Settings,
+            sfSymbol = "gearshape",
+            onClick = onOpenSettings
         )
-    } else {
-        emptyList()
-    }
+    )
+
+/** Where a prepared action goes for the parent to review: the calendar's swap or the event form. */
+private class ReviewActions(
+    val onSwap: (AssistantAction.DaySwap) -> Unit,
+    val onEvent: (AssistantAction.NewEvent) -> Unit
+)
 
 /** The conversation, or what to ask before there is one; it follows the newest line. */
 @Composable
 private fun AssistantConversation(
     messages: List<AssistantMessage>,
     working: Boolean,
-    onReviewSwap: (AssistantAction.DaySwap) -> Unit,
-    onReviewEvent: (AssistantAction.NewEvent) -> Unit,
+    onAsk: (String) -> Boolean,
+    reviews: ReviewActions,
     modifier: Modifier
 ) {
     val listState = rememberLazyListState()
@@ -194,24 +205,61 @@ private fun AssistantConversation(
     }
     Box(modifier = modifier) {
         if (messages.isEmpty() && !working) {
-            EmptyState(
-                icon = Icons.Filled.AutoAwesome,
-                title = stringResource(Res.string.assistant_empty_title),
-                description = stringResource(Res.string.assistant_empty_description),
-                modifier = Modifier.fillMaxSize()
-            )
+            AssistantStarters(onAsk = onAsk, modifier = Modifier.fillMaxSize())
         } else {
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(Spacing.L),
                 verticalArrangement = Arrangement.spacedBy(Spacing.M)
             ) {
-                items(messages) { message -> AssistantBubble(message, onReviewSwap, onReviewEvent) }
+                items(messages) { message -> AssistantBubble(message, reviews.onSwap, reviews.onEvent) }
                 if (working) item { Thinking() }
             }
         }
     }
 }
+
+/**
+ * What the assistant is for, before anything has been asked: questions from the parents' own week,
+ * each sent with one tap — the clearest way to show what it can do.
+ */
+@Composable
+private fun AssistantStarters(onAsk: (String) -> Boolean, modifier: Modifier) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(Spacing.L),
+        verticalArrangement = Arrangement.spacedBy(Spacing.M)
+    ) {
+        HeroIcon(Icons.Filled.AutoAwesome)
+        Text(
+            text = stringResource(Res.string.assistant_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            text = stringResource(Res.string.assistant_private),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        GroupLabel(stringResource(Res.string.assistant_starters))
+        STARTERS.forEach { starter ->
+            val question = stringResource(starter)
+            SuggestionChip(
+                onClick = { onAsk(question) },
+                label = { Text(question, modifier = Modifier.padding(vertical = Spacing.XS)) },
+                shape = MaterialTheme.shapes.large
+            )
+        }
+    }
+}
+
+/** The questions [AssistantStarters] offers, in the order a parent's week asks them. */
+private val STARTERS = listOf(
+    Res.string.assistant_starter_1,
+    Res.string.assistant_starter_2,
+    Res.string.assistant_starter_3,
+    Res.string.assistant_starter_4,
+    Res.string.assistant_starter_5
+)
 
 /**
  * The question field: typed, or dictated on the phone only, as in the chat's composer. The words

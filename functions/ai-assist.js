@@ -54,7 +54,7 @@ const AI_USAGE_COLLECTION = 'ai_usage';
 const REPLY_CONTEXT_MESSAGES = 20;
 
 /** The daily quota when `AI_DAILY_LIMIT` is unset. */
-const DEFAULT_DAILY_LIMIT = 30;
+const DEFAULT_DAILY_LIMIT = 10;
 
 /** The Vertex region when `AI_VERTEX_REGION` is unset. It must be an EU region either way. */
 const DEFAULT_VERTEX_REGION = 'europe-west1';
@@ -143,6 +143,9 @@ function aiConfig(env) {
     switchedOn,
     problems,
     model,
+    // The assistant's own model (`AI_AGENT_MODEL`, owner decision, December 2026: a cheaper model
+    // for drafts and summaries, a stronger one for the assistant's tool use); the drafts' when unset.
+    agentModel: trimmed(e.AI_AGENT_MODEL) || model,
     region,
     project,
     dailyLimit,

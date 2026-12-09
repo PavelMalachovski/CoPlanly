@@ -297,7 +297,7 @@ only what is specific to it.
 | Recipients | Google Cloud Vertex AI (processor), running Claude by Anthropic in the configured EU region. Nothing is sent to the co-parent: the draft goes back to the requester only |
 | Retention | Prompt and output: **not stored by the company** — held in the function's memory for one call; never logged (logs: uid, task, outcome, token counts, latency, HTTP status). `ai_usage/{uid}`: overwritten daily, deleted with the account. **Google's side — to verify and configure before enabling:** Vertex AI's prompt caching and abuse-monitoring logging for partner models, and whether the project qualifies for zero data retention; record the answer here and in the policy's `{{AI_PROVIDER_RETENTION}}` |
 | Where | `functions/ai-assist.js` (`aiAssist` callable, `europe-west3`); Vertex AI `rawPredict` in `AI_VERTEX_REGION` (EU only — the code refuses any other region); `ai_usage` (closed to every client) |
-| Note | Off until `AI_ENABLED=true` with a model and an EU region is configured, and behind a client feature flag until billing (MON-11). A per-account daily limit (`AI_DAILY_LIMIT`, default 30) bounds cost and misuse. Receipt OCR stays on-device and never reaches this processing |
+| Note | Off until `AI_ENABLED=true` with a model and an EU region is configured, and behind a client feature flag until billing (MON-11). A per-account daily limit (`AI_DAILY_LIMIT`, default 10) bounds cost and misuse. Receipt OCR stays on-device and never reaches this processing |
 
 ### P15a. The CoPlanly assistant (optional, December 2026)
 

@@ -15,6 +15,12 @@ internal const val CALENDAR_SHARING_KEY = "CoplanlyCalendarSharing"
 internal const val CALENDAR_SHARING_GOOGLE_KEY = "CoplanlyCalendarSharingGoogle"
 
 /**
+ * The Info.plist key that turns AI on — the drafts, the summary and the assistant's tab: YES in
+ * Debug, NO in Release until the owner has configured Vertex AI, Android's `AI_ASSIST_ENABLED`.
+ */
+internal const val AI_ASSIST_KEY = "CoplanlyAiAssist"
+
+/**
  * Whether the app's bundle turns the flag under [key] on, read as [appleSignInFrom] reads its own
  * key (a plist boolean, or a substituted `YES`/`true`); off when the key is missing.
  */

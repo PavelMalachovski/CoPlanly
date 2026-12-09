@@ -207,16 +207,21 @@ targets:
         # reads (`CalendarSharingFlags.kt`), on in Debug and off in Release, as Android's
         # `CALENDAR_SHARING` and `CALENDAR_SHARING_GOOGLE` build flags: the feature until the legal
         # texts are in, Google's events in it until the owner settles Google's Limited Use wording.
+        # AI (the drafts, the summary and the assistant's tab, December 2026): the `CoplanlyAiAssist`
+        # key, on in Debug and off in Release until the owner has configured Vertex AI, as Android's
+        # `AI_ASSIST_ENABLED`.
       configs:
         Debug:
           ONLY_ACTIVE_ARCH: YES
           COPLANLY_APPLE_SIGN_IN: "YES"
           COPLANLY_CALENDAR_SHARING: "YES"
           COPLANLY_CALENDAR_SHARING_GOOGLE: "YES"
+          COPLANLY_AI_ASSIST: "YES"
         Release:
           COPLANLY_APPLE_SIGN_IN: "NO"
           COPLANLY_CALENDAR_SHARING: "NO"
           COPLANLY_CALENDAR_SHARING_GOOGLE: "NO"
+          COPLANLY_AI_ASSIST: "NO"
     scheme:
       testTargets:
         - CoPlanlyUITests

@@ -411,8 +411,11 @@ The request contract, which the app mirrors — change both together:
    the `eu` multi-region rather than a single EU region: set `AI_VERTEX_REGION=eu`, which the code
    reaches at `aiplatform.eu.rep.googleapis.com` — **check that address against Model Garden's own
    sample request** before switching it on, since it could not be checked from the session that
-   wrote it. The recommended model is `claude-opus-5-5` (the id needs no date there). Note the model id Model Garden shows (for example `claude-sonnet-5`, or a
-   dated `claude-…@YYYYMMDD` form); that string goes into `AI_MODEL` exactly.
+   wrote it. Two models (owner decision, December 2026): a small, cheap one for the drafts and the
+   month summary in `AI_MODEL` (a Claude Haiku), and `claude-sonnet-5-5` for the assistant in
+   `AI_AGENT_MODEL`, whose tool use needs the stronger model (unset, it uses `AI_MODEL`). Note the
+   model ids Model Garden shows (for example `claude-sonnet-5-5`, or a dated `claude-…@YYYYMMDD`
+   form); each string goes into its variable exactly.
 3. **Grant the functions' service account `roles/aiplatform.user`** (1st-gen functions run as
    `<project-id>@appspot.gserviceaccount.com` unless configured otherwise):
    `gcloud projects add-iam-policy-binding <project> --member=serviceAccount:<project-id>@appspot.gserviceaccount.com --role=roles/aiplatform.user`.
@@ -421,7 +424,9 @@ The request contract, which the app mirrors — change both together:
    models — and zero data retention if the project is eligible. Write the answer into
    `docs/legal/PRIVACY-POLICY.md` (`{{AI_PROVIDER_RETENTION}}`) and `RECORDS-OF-PROCESSING.md` P15.
 5. **Set the variables** in `functions/.env` (see `.env.example`): `AI_ENABLED=true`, `AI_MODEL`,
-   and optionally `AI_VERTEX_REGION` (default `europe-west1`), `AI_DAILY_LIMIT` (default 30),
+   and optionally `AI_AGENT_MODEL` (the assistant's; default `AI_MODEL`), `AI_VERTEX_REGION`
+   (default `europe-west1`), `AI_DAILY_LIMIT` (default 10 questions a parent a day, drafts,
+   summaries and the assistant together),
    `AI_MAX_TOKENS` (default 1024; the assistant uses 4096 a call whatever this says), `AI_TIMEOUT_MS` (default 25000), `AI_TEMPERATURE` (unset by
    default — the newest Claude models refuse the parameter; set it only for a model that takes
    it), `AI_VERTEX_PROJECT` (defaults to the functions' own project).

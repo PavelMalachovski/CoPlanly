@@ -1,6 +1,8 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.data.ai.AiConsentManager
+import com.coparently.app.data.ai.CallableAiAssistRepository
+import com.coparently.app.data.ai.CallableAssistantRepository
 import com.coparently.app.data.availability.AvailabilityFlags
 import com.coparently.app.data.availability.AvailabilityPublisher
 import com.coparently.app.data.availability.AvailabilityRefresh
@@ -106,6 +108,8 @@ import com.coparently.app.data.sync.GoogleCalendarAutoImport
 import com.coparently.app.data.sync.SyncService
 import com.coparently.app.data.versions.EventVersionRecorder
 import com.coparently.app.domain.activity.ActivityAnnouncer
+import com.coparently.app.domain.ai.AiAssistRepository
+import com.coparently.app.domain.ai.AssistantRepository
 import com.coparently.app.domain.billing.Entitlement
 import com.coparently.app.domain.chat.AttachmentUploadGate
 import com.coparently.app.domain.error.ErrorHandler
@@ -466,6 +470,9 @@ val useCaseDataModule: Module = module {
  */
 val aiDataModule: Module = module {
     singleOf(::AiConsentManager)
+    // The two AI callables' clients, on the iPhone as on Android (December 2026, the assistant).
+    single<AiAssistRepository> { CallableAiAssistRepository(get(), get()) }
+    single<AssistantRepository> { CallableAssistantRepository(get()) }
 }
 
 /**
