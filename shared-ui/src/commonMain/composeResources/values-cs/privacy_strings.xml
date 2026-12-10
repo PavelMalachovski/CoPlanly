@@ -7,6 +7,11 @@
   consent screen that leaves a parent guessing what refusing costs them is not one.
 -->
 <resources>
+    <string name="consent_data_title">Co se děje s vašimi údaji</string>
+    <string name="consent_data_shared">Co přidáte — události, zprávy, výdaje a záznamy dětí — se po propojení sdílí s druhým rodičem. Soukromé události zůstávají soukromé.</string>
+    <string name="consent_data_health">Zdravotní údaje dětí se ukládají jen s vaším souhlasem, o který vás aplikace požádá, když je poprvé přidáte.</string>
+    <string name="consent_data_where">Záznamy vaší rodiny jsou uloženy v Evropské unii. Údaje nikdy neprodáváme a nezobrazujeme reklamy.</string>
+    <string name="consent_data_control">Své záznamy můžete kdykoli v aplikaci exportovat nebo smazat účet i se vším, co obsahuje.</string>
     <string name="consent_title">Pomůžete vylepšit CoPlanly?</string>
     <string name="consent_body">CoPlanly může odesílat statistiky používání a hlášení o pádech do služby Google Firebase. Nesou náhodný identifikátor této instalace, ne vaše jméno ani e-mail, a říkají nám, které obrazovky jsou pomalé a které pády jsou skutečné – nic víc.</string>
     <string name="consent_never">Nikdy neobsahují: jména ani zdravotní údaje vašich dětí, vaše zprávy, události, výdaje ani účtenky. Ty nejsou nikdy součástí statistik ani hlášení o pádech.</string>

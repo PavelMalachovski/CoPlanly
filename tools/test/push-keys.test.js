@@ -24,6 +24,7 @@ const WORDING_FILES = [
   path.join(WORDING_DIR, 'PushWording.kt'),
   path.join(WORDING_DIR, 'CardWording.kt'),
   path.join(WORDING_DIR, 'ReminderWording.kt'),
+  path.join(WORDING_DIR, 'ReminderHints.kt'),
   path.join(WIDGET_DIR, 'TodayWidgetText.kt'),
   path.join(WIDGET_DIR, 'WidgetSnapshotBuilder.kt'),
 ];

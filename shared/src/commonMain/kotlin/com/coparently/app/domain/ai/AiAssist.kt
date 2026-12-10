@@ -1,5 +1,7 @@
 package com.coparently.app.domain.ai
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
 
 /**
@@ -73,4 +75,55 @@ interface AiAssistRepository {
      * @param stats The figures, as plain maps, numbers and strings
      */
     suspend fun summarizeMonth(month: YearMonth, locale: String, stats: Map<String, Any>): AiAssistResult
+}
+
+/**
+ * One turn of a conversation with the CoPlanly assistant (`aiAgent`), kept in the screen's memory
+ * only and sent back with each question.
+ *
+ * @property fromParent True for the parent's question, false for the assistant's answer
+ * @property text What was said
+ */
+data class AssistantTurn(val fromParent: Boolean, val text: String)
+
+/**
+ * Something the assistant prepared for the parent to check: never sent by itself (`ai-agent.js`).
+ */
+sealed interface AssistantAction {
+
+    /** A day swap over [dates], opened in the calendar's swap selection. */
+    data class DaySwap(val dates: List<LocalDate>) : AssistantAction
+
+    /** A new shared event, opened in the event form. */
+    data class NewEvent(
+        val title: String,
+        val date: LocalDate,
+        val startTime: LocalTime?,
+        val endTime: LocalTime?,
+        val description: String?
+    ) : AssistantAction
+}
+
+/** How one question to the assistant ended. */
+sealed interface AssistantAnswer {
+
+    /** The answer, possibly blank when it only prepared [actions]. */
+    data class Reply(val text: String, val actions: List<AssistantAction>) : AssistantAnswer
+
+    /** No answer; [reason] says why, as for the other AI requests. */
+    data class Refused(val reason: AiAssistResult) : AssistantAnswer
+}
+
+/**
+ * The client half of the `aiAgent` callable: the assistant over the family's calendar.
+ */
+interface AssistantRepository {
+
+    /**
+     * Asks the assistant [turns]' last question about [familyId], with the conversation so far.
+     *
+     * @param locale The reader's language tag; the answer is written in it
+     * @param today The parent's today, so "last Christmas" and "next month" are the parent's
+     */
+    suspend fun ask(familyId: String, locale: String, today: LocalDate, turns: List<AssistantTurn>): AssistantAnswer
 }

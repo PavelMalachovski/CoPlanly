@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.coparently.app.data.billing.BillingRepository
 import com.coparently.app.data.billing.FamilyEntitlementSource
 import com.coparently.app.data.billing.VerifyOutcome
+import com.coparently.app.data.billing.WithdrawOutcome
 import com.coparently.app.data.family.FamilyViewSource
 import com.coparently.app.data.platform.Analytics
 import com.coparently.app.data.remote.firebase.SignedInUser
@@ -24,6 +25,10 @@ import com.coparently.app.resources.billing_error_store
 import com.coparently.app.resources.billing_error_unconfirmed
 import com.coparently.app.resources.billing_error_wrong_account
 import com.coparently.app.resources.billing_payment_pending
+import com.coparently.app.resources.billing_withdraw_failed
+import com.coparently.app.resources.billing_withdraw_nothing
+import com.coparently.app.resources.billing_withdraw_period_over
+import com.coparently.app.resources.billing_withdrawn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +51,18 @@ sealed interface PurchaseUiState {
 
     /** It did not go through, for [message]. */
     data class Failed(val message: UiText) : PurchaseUiState
+}
+
+/** Where a withdrawal within 14 days stands. */
+sealed interface WithdrawUiState {
+    /** Nothing asked. */
+    data object Idle : WithdrawUiState
+
+    /** The server and Google Play are working on it. */
+    data object Working : WithdrawUiState
+
+    /** Answered: [withdrawn] or not, and the sentence that says so. */
+    data class Answered(val withdrawn: Boolean, val message: UiText) : WithdrawUiState
 }
 
 /** The plans as the store priced them: null while loading, empty when the store could not answer. */
@@ -86,6 +103,35 @@ class BillingViewModel(
     /** The store's plans for the paywall. */
     val plans: StateFlow<StorePlans> = _plans.asStateFlow()
 
+    private val _withdrawal = MutableStateFlow<WithdrawUiState>(WithdrawUiState.Idle)
+
+    /** Where a withdrawal within 14 days stands. */
+    val withdrawal: StateFlow<WithdrawUiState> = _withdrawal.asStateFlow()
+
+    /**
+     * Withdraws from this parent's subscription within 14 days of buying it (terms §3a): the server
+     * has Google Play end it and refund the unused part, or says why it cannot.
+     */
+    fun withdraw() {
+        if (_withdrawal.value == WithdrawUiState.Working) return
+        _withdrawal.value = WithdrawUiState.Working
+        viewModelScope.launch {
+            val outcome = repository.withdraw()
+            analytics.log(EVENT_WITHDRAWAL, mapOf(PARAM_REASON to outcome.name.lowercase()))
+            _withdrawal.value = WithdrawUiState.Answered(
+                withdrawn = outcome == WithdrawOutcome.WITHDRAWN,
+                message = UiText.Res(
+                    when (outcome) {
+                        WithdrawOutcome.WITHDRAWN -> Res.string.billing_withdrawn
+                        WithdrawOutcome.PERIOD_OVER -> Res.string.billing_withdraw_period_over
+                        WithdrawOutcome.NOTHING_TO_WITHDRAW -> Res.string.billing_withdraw_nothing
+                        WithdrawOutcome.UNAVAILABLE -> Res.string.billing_withdraw_failed
+                    }
+                )
+            )
+        }
+    }
+
     /** Asks the store for its plans, once per paywall. */
     fun loadPlans(store: StoreBilling) {
         if (!store.available) {
@@ -108,6 +154,7 @@ class BillingViewModel(
         analytics.log(EVENT_PURCHASE_STARTED, mapOf(PARAM_PLAN to plan.basePlanId))
         viewModelScope.launch {
             when (val result = store.purchase(plan, accountHash(uid))) {
+                // The buttons stay disabled until the parent ticks "start at once" (Plans).
                 is PurchaseResult.Purchased -> verify(result.purchaseToken, plan)
                 PurchaseResult.Cancelled -> _purchaseState.value = PurchaseUiState.Idle
                 PurchaseResult.AlreadyOwned -> restoreTokens(store)
@@ -150,7 +197,7 @@ class BillingViewModel(
     }
 
     private suspend fun verify(token: String, plan: StorePlanId) {
-        val outcome = repository.verifyPlay(token)
+        val outcome = repository.verifyPlay(token, immediateStartConsent = true)
         if (outcome is VerifyOutcome.Verified) {
             analytics.log(EVENT_PURCHASE_COMPLETED, mapOf(PARAM_PLAN to plan.basePlanId))
             _purchaseState.value = doneOrPending(outcome.state)
@@ -196,6 +243,7 @@ class BillingViewModel(
         private const val EVENT_PURCHASE_STARTED = "purchase_started"
         private const val EVENT_PURCHASE_COMPLETED = "purchase_completed"
         private const val EVENT_PURCHASE_FAILED = "purchase_failed"
+        private const val EVENT_WITHDRAWAL = "subscription_withdrawal"
         private const val PARAM_FEATURE = "feature"
         private const val PARAM_PLAN = "plan"
         private const val PARAM_REASON = "reason"

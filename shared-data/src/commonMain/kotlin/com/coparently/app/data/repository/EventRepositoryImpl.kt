@@ -10,8 +10,6 @@ import com.coparently.app.data.local.dao.UserDao
 import com.coparently.app.data.local.entity.EventEntity
 import com.coparently.app.data.platform.logger
 import com.coparently.app.data.remote.firebase.FirestoreEventDataSource
-import com.coparently.app.data.remote.firebase.PushPayload
-import com.coparently.app.data.remote.firebase.PushQueue
 import com.coparently.app.data.remote.firebase.SignedInUser
 import com.coparently.app.data.sync.EventDocument
 import com.coparently.app.data.sync.Tombstone
@@ -29,7 +27,6 @@ import com.coparently.app.domain.events.EventTimestamp
 import com.coparently.app.domain.family.FamilyAudience
 import com.coparently.app.domain.family.FamilyKey
 import com.coparently.app.domain.family.FamilyMemberRef
-import com.coparently.app.domain.family.FamilySlotsSource
 import com.coparently.app.domain.model.Event
 import com.coparently.app.domain.repository.EventRepository
 import com.coparently.app.domain.serialization.StoredJson
@@ -61,8 +58,6 @@ class EventRepositoryImpl(
     private val firestoreEventDataSource: FirestoreEventDataSource,
     private val activityAnnouncer: ActivityAnnouncer,
     private val eventVersionRecorder: EventVersionRecorder,
-    private val fcmService: PushQueue,
-    private val familySlots: FamilySlotsSource = FamilySlotsSource.None,
     // After every write, so the owner's calendar share is published again (debounced by the
     // graph's binding). A default, because the e2e parents and the R8 probe build this by hand.
     private val availabilityRefresh: AvailabilityRefresh = AvailabilityRefresh { }
@@ -216,7 +211,7 @@ class EventRepositoryImpl(
             )
         } else {
             event
-        }.let { withAcceptance(it, signedInUid) }
+        }.let { if (announce) withAcceptance(it, signedInUid) else it }
         eventDao.insertEvent(stamped.toEntity())
         refreshAvailability()
 
@@ -245,15 +240,10 @@ class EventRepositoryImpl(
             }
         }
 
-        if (announce) {
-            val told = announceToCoParent(stamped, ActivityKind.EVENT_CREATED)
-            if (told != null && stamped.isImportant) pushImportant(stamped, told)
-        }
+        if (announce) announceToCoParent(stamped, ActivityKind.EVENT_CREATED)
     }
 
-    override suspend fun updateEvent(event: Event, announce: Boolean) =
-        // An edit that marks a waiting event important lands it (`landedIfImportant`).
-        writeUpdate(EventAcceptanceTransition.landedIfImportant(event), announce)
+    override suspend fun updateEvent(event: Event, announce: Boolean) = writeUpdate(event, announce)
 
     private suspend fun writeUpdate(event: Event, announce: Boolean) {
         // A shared edit is not on the server until the write below lands, so it goes into Room
@@ -473,25 +463,6 @@ class EventRepositoryImpl(
     }
 
     /**
-     * Tells the co-parent that an event they are expected at is on their calendar (21 October
-     * 2026, Zuzana's test). An important event is not asked about (`EventAcceptanceTransition.
-     * required`), so this push is how they learn their presence is required; the chat card says
-     * what was added, as for any event. Best-effort, like the card: a save never fails on a push.
-     */
-    private suspend fun pushImportant(event: Event, coParent: String) {
-        val me = firebaseAuthService.getCurrentUid()?.let { userDao.getUserById(it) }
-        fcmService.queueNotificationForUser(
-            coParent,
-            mapOf(
-                PushPayload.TYPE to PushPayload.EVENT_IMPORTANT,
-                PushPayload.EVENT_ID to event.id,
-                PushPayload.SUBJECT to event.title.take(PushPayload.SUBJECT_MAX),
-                PushPayload.ACTOR to me?.name.orEmpty().take(ACTOR_MAX)
-            )
-        )
-    }
-
-    /**
      * Queues a revision of [event] for `event_versions` and starts its upload (MON-4).
      *
      * Called with the very map this save uploads, so a revision is the event document as it was
@@ -524,18 +495,22 @@ class EventRepositoryImpl(
         EventAcceptance.NOT_REQUIRED, EventAcceptance.PENDING -> null
     }
 
+    /**
+     * [event] as it is stored: waiting for the co-parent's answer when a parent's own save of a
+     * shared event asks for one (`EventAcceptanceTransition.required`, owner decision of 9 December
+     * 2026: every shared event). Called only for an announced save, so a quiet import (the school's)
+     * is never a question. The co-parent is the one of the event's own family.
+     */
     private suspend fun withAcceptance(event: Event, currentUid: String?): Event {
         if (currentUid == null || event.acceptance != EventAcceptance.NOT_REQUIRED) return event
         val me = userDao.getUserById(currentUid)
-        // The creator's slot in the event's own family, which may differ from the profile's
-        // (per-family slots, 25 October 2026).
-        val family = event.familyId?.takeIf { it.isNotBlank() } ?: FamilyKey.orNull(currentUid, me?.partnerId)
-        val slot = family?.let { familySlots.get(it)?.of(currentUid) } ?: me?.role
-        val required = EventAcceptanceTransition.required(
-            event = event,
-            creatorSlot = slot,
-            partnerUid = me?.partnerId
+        val coParent = FamilyAudience.partnerFor(
+            familyId = event.familyId,
+            myUid = currentUid,
+            livePartners = EventVersionDocument.decodeAudience(me?.partnerIdsJson ?: "[]"),
+            selectedPartner = me?.partnerId
         )
+        val required = EventAcceptanceTransition.required(event = event, partnerUid = coParent)
         return if (required) event.copy(acceptance = EventAcceptance.PENDING) else event
     }
 
@@ -654,8 +629,5 @@ class EventRepositoryImpl(
 
     private companion object {
         const val TAG = "EventRepository"
-
-        /** The longest actor name a push carries, as the expense push bounds it. */
-        const val ACTOR_MAX = 100
     }
 }

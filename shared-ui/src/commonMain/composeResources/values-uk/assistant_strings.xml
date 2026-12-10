@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The CoPlanly assistant (December 2026): functions/ai-agent.js and presentation/assistant/. -->
+<resources>
+    <string name="assistant_title">Помічник</string>
+    <string name="assistant_empty_title">Запитайте про календар вашої родини</string>
+    <string name="assistant_input_hint">Поставте запитання</string>
+    <string name="assistant_thinking">Дивлюся календар…</string>
+    <string name="assistant_action_swap">Перевірити обмін: %1$s</string>
+    <string name="assistant_action_event">Перевірити подію: %1$s</string>
+    <string name="assistant_disclaimer">Відповіді пише ШІ, і він може помилятися. Другому з батьків нічого не надійде, доки ви самі не надішлете.</string>
+    <string name="assistant_clear">Нова розмова</string>
+    <string name="assistant_prepared">Я підготував це для перевірки.</string>
+    <string name="nav_assistant">Помічник</string>
+    <string name="assistant_private">Цю розмову бачите лише ви, другий з батьків — ні.</string>
+    <string name="assistant_starters">Спробуйте запитати</string>
+    <string name="assistant_starter_1">У кого діти цими вихідними?</string>
+    <string name="assistant_starter_2">Знайди день, яким я можу помінятися наступного місяця</string>
+    <string name="assistant_starter_3">З ким були діти минулого Різдва?</string>
+    <string name="assistant_starter_4">Що чекає на мою відповідь?</string>
+    <string name="assistant_starter_5">Додай лікаря в четвер о 15:00</string>
+</resources>

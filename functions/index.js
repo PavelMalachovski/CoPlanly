@@ -23,6 +23,7 @@ const redeemGuard = require('./redeem-guard');
 const appleAuth = require('./apple-auth');
 const billing = require('./billing');
 const trialNotices = require('./trial-notices');
+const inactiveAccounts = require('./inactive-accounts');
 const playApi = require('./play-api');
 
 /**
@@ -4032,7 +4033,7 @@ exports.assertFamilyEntitledImpl = assertFamilyEntitledImpl;
 
 /**
  * Launch backfill (operator only): every family formed before billing went live starts its
- * fourteen-day trial now. Idempotent: a family with a billing document keeps it.
+ * thirty-day trial now. Idempotent: a family with a billing document keeps it.
  */
 exports.backfillFamilyBilling = regional.runWith({timeoutSeconds: 540}).https
     .onCall(async (data, context) => {
@@ -4137,8 +4138,8 @@ function billingError(code, reason) {
  * What a `subscriptionsv2` resource says, in the words `billing_purchases` stores.
  *
  * @param {!Object} resource The Play resource.
- * @return {!Object} `{productId, basePlanId, state, expiresAtMillis, autoRenewing, acknowledged,
- *     latestOrderId, linkedPurchaseToken, accountHash}`.
+ * @return {!Object} `{productId, basePlanId, state, expiresAtMillis, startedAtMillis, autoRenewing,
+ *     acknowledged, latestOrderId, linkedPurchaseToken, accountHash}`.
  */
 function purchaseFromPlay(resource) {
   const r = resource || {};
@@ -4147,11 +4148,13 @@ function purchaseFromPlay(resource) {
   const item = items.slice().sort((a, b) =>
     (Date.parse(b.expiryTime) || 0) - (Date.parse(a.expiryTime) || 0))[0] || {};
   const expires = Date.parse(item.expiryTime);
+  const started = Date.parse(r.startTime);
   return {
     productId: typeof item.productId === 'string' ? item.productId : '',
     basePlanId: (item.offerDetails && item.offerDetails.basePlanId) || '',
     state: billing.stateFromPlay(r.subscriptionState),
     expiresAtMillis: Number.isFinite(expires) ? expires : 0,
+    startedAtMillis: Number.isFinite(started) ? started : 0,
     autoRenewing: Boolean(item.autoRenewingPlan && item.autoRenewingPlan.autoRenewEnabled),
     acknowledged: r.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
     latestOrderId: typeof r.latestOrderId === 'string' ? r.latestOrderId : '',
@@ -4183,16 +4186,19 @@ async function readPlayPurchase(play, token) {
 
 /**
  * Writes `billing_purchases/{sha256hex(token)}` from Play's answer, keeping what was there
- * (`createdAt`, `supersededBy`), and marks the purchase it replaced superseded.
+ * (`createdAt`, `supersededBy`, the consent to start at once and a withdrawal), and marks the
+ * purchase it replaced superseded.
  *
  * @param {!Object} db Firestore.
  * @param {string} token The purchase token.
  * @param {!Object} fromPlay [purchaseFromPlay]'s answer.
  * @param {string} purchaserUid The payer, or '' while unknown.
  * @param {!Object} deps `{nowMillis}`.
+ * @param {{immediateStartConsent: (boolean|undefined)}=} options Whether the buyer asked, before
+ *     buying, for the subscription to start at once (terms §3a, Civil Code § 1823).
  * @return {!Promise<string>} The document id.
  */
-async function recordPurchase(db, token, fromPlay, purchaserUid, deps) {
+async function recordPurchase(db, token, fromPlay, purchaserUid, deps, options) {
   const id = billing.sha256hex(token);
   const ref = db.collection('billing_purchases').doc(id);
   const before = await ref.get();
@@ -4213,6 +4219,11 @@ async function recordPurchase(db, token, fromPlay, purchaserUid, deps) {
     latestOrderId: fromPlay.latestOrderId,
     linkedPurchaseToken: fromPlay.linkedPurchaseToken,
     supersededBy: old.supersededBy || null,
+    startedAt: fromPlay.startedAtMillis ? Timestamp.fromMillis(fromPlay.startedAtMillis) :
+        (old.startedAt || null),
+    immediateStartConsentAt: old.immediateStartConsentAt ||
+        (options && options.immediateStartConsent === true ? now : null),
+    withdrawnAt: old.withdrawnAt || null,
     createdAt: old.createdAt || now,
     updatedAt: now,
   });
@@ -4250,7 +4261,8 @@ async function acknowledgeIfNeeded(play, db, id, token, fromPlay) {
  *
  * @param {!Object} db Firestore.
  * @param {string} uid The caller.
- * @param {{purchaseToken: string}} data The call's data.
+ * @param {{purchaseToken: string, immediateStartConsent: (boolean|undefined)}} data The call's
+ *     data; `immediateStartConsent` is the box the buyer ticked before the store's sheet opened.
  * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
  * @return {!Promise<{state: string}>} The purchase's state.
  */
@@ -4267,13 +4279,63 @@ async function verifyPlaySubscriptionImpl(db, uid, data, deps) {
   const holder = existing.exists ? (existing.data() || {}).purchaserUid : '';
   if (holder && holder !== uid) throw billingError('already-exists', 'already-bound');
 
-  const id = await recordPurchase(db, token, fromPlay, uid, deps);
+  const id = await recordPurchase(db, token, fromPlay, uid, deps,
+      {immediateStartConsent: data.immediateStartConsent === true});
   await acknowledgeIfNeeded(deps.play, db, id, token, fromPlay);
   await recomputePayerFamiliesImpl(db, uid, deps);
   return {state: fromPlay.state};
 }
 
 exports.verifyPlaySubscriptionImpl = verifyPlaySubscriptionImpl;
+
+/** A consumer may withdraw within 14 days of buying (Civil Code § 1829, terms §3a). */
+const WITHDRAWAL_PERIOD_MILLIS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * The withdrawal function (Directive 2011/83/EU art. 11a, as amended by 2023/2673): the buyer ends
+ * their subscription within 14 days of buying it, and Google Play refunds the part of the period
+ * not yet provided. Only the purchaser's own, live, unsuperseded purchase bought within the last
+ * 14 days qualifies; anything else is `failed-precondition`, `withdrawal-period-over` or
+ * `nothing-to-withdraw`, which the phone words. The purchase is then read again from Play and
+ * every family of the payer worked out again.
+ *
+ * @param {!Object} db Firestore.
+ * @param {string} uid The caller.
+ * @param {!Object} deps `{nowMillis, getUser, getUserByEmail, play}`.
+ * @return {!Promise<{state: string}>} The purchase's state after the withdrawal.
+ */
+async function withdrawPlaySubscriptionImpl(db, uid, deps) {
+  const found = await db.collection('billing_purchases').where('purchaserUid', '==', uid).get();
+  const live = found.docs
+      .map((doc) => doc.data() || {})
+      .filter((d) => !d.supersededBy && !d.withdrawnAt && PURCHASE_ENTITLING_STATES.includes(d.state) &&
+          typeof d.purchaseToken === 'string' && d.purchaseToken);
+  if (live.length === 0) throw billingError('failed-precondition', 'nothing-to-withdraw');
+  const boughtAt = (d) => billing.millisOf(d.startedAt) || billing.millisOf(d.createdAt) || 0;
+  const latest = live.sort((a, b) => boughtAt(b) - boughtAt(a))[0];
+  if (deps.nowMillis - boughtAt(latest) > WITHDRAWAL_PERIOD_MILLIS) {
+    throw billingError('failed-precondition', 'withdrawal-period-over');
+  }
+  try {
+    await deps.play.revokeWithProratedRefund(latest.purchaseToken);
+  } catch (err) {
+    console.error('withdrawPlaySubscription: revoking failed', err && err.message);
+    throw billingError('unavailable', 'store-unavailable');
+  }
+  const id = billing.sha256hex(latest.purchaseToken);
+  await db.collection('billing_purchases').doc(id)
+      .update({withdrawnAt: Timestamp.fromMillis(deps.nowMillis)});
+  try {
+    await refreshPurchase(db, latest.purchaseToken, deps);
+  } catch (err) {
+    // The notification Play sends for the revocation, or the daily sweep, records the end.
+    console.error('withdrawPlaySubscription: re-reading failed', err && err.message);
+  }
+  const after = await db.collection('billing_purchases').doc(id).get();
+  return {state: (after.data() || {}).state || 'expired'};
+}
+
+exports.withdrawPlaySubscriptionImpl = withdrawPlaySubscriptionImpl;
 
 /**
  * The payer a purchase's account hash names: a member of a family billing document whose hash
@@ -4370,6 +4432,13 @@ exports.refreshLapsedPurchasesImpl = refreshLapsedPurchasesImpl;
 exports.verifyPlaySubscription = regional.https.onCall(async (data, context) => {
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
   return verifyPlaySubscriptionImpl(admin.firestore(), context.auth.uid, data,
+      Object.assign(billingDeps(), {play: livePlayApi()}));
+});
+
+/** The buyer withdraws from the subscription within 14 days of buying it. */
+exports.withdrawPlaySubscription = regional.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  return withdrawPlaySubscriptionImpl(admin.firestore(), context.auth.uid,
       Object.assign(billingDeps(), {play: livePlayApi()}));
 });
 
@@ -4695,8 +4764,16 @@ function familyBoundAudience(collection, data, members) {
  * Idempotent: a second run finds every audience already inside its family and writes nothing.
  *
  * @param {FirebaseFirestore.Firestore} db Firestore instance.
- * @param {{dryRun: (boolean|undefined)}=} options `dryRun` counts what would change and writes
- *     nothing — the scope of the leak, for the breach assessment, before anything is touched.
+ * **Who was exposed** (breach response, December 2026): with `report: true` the summary also
+ * carries `affectedFamilies`, one entry per family whose child or pet record named somebody outside
+ * the family — `{familyId, childRecords, petRecords, outsiders}`, `outsiders` the uids that were
+ * (or would be) taken out of `sharedWith` or `guests`. It is what an Art. 33 notification and the
+ * Art. 34 messages to the families need, and it is returned to the operator only: the callable
+ * never logs it, and it is never computed without `report`.
+ *
+ * @param {{dryRun: (boolean|undefined), report: (boolean|undefined)}=} options `dryRun` counts
+ *     what would change and writes nothing — the scope of the leak, for the breach assessment,
+ *     before anything is touched; `report` adds `affectedFamilies`.
  * @return {!Promise<{scanned: number, repaired: number, removed: number, readded: number,
  *     guestsDropped: number, dryRun: boolean, perCollection: !Object<string, number>,
  *     skipped: {blankFamily: number, malformedFamily: number, creatorOutsideFamily: number}}>}
@@ -4706,6 +4783,9 @@ function familyBoundAudience(collection, data, members) {
  */
 async function repairChildAndPetAudiencesImpl(db, options) {
   const dryRun = Boolean(options && options.dryRun === true);
+  const report = Boolean(options && options.report === true);
+  /** @type {!Map<string, {childRecords: number, petRecords: number, outsiders: !Set<string>}>} */
+  const exposed = new Map();
   const summary = {
     scanned: 0,
     repaired: 0,
@@ -4764,6 +4844,19 @@ async function repairChildAndPetAudiencesImpl(db, options) {
       const audienceKept = next.length === stored.length && next.every((uid, i) => uid === stored[i]);
       if (audienceKept && guestsDropped === 0) continue;
 
+      if (report && (removed > 0 || guestsDropped > 0)) {
+        if (!exposed.has(data.familyId)) {
+          exposed.set(data.familyId, {childRecords: 0, petRecords: 0, outsiders: new Set()});
+        }
+        const entry = exposed.get(data.familyId);
+        if (collection === 'child_info') entry.childRecords++;
+        else entry.petRecords++;
+        stored.filter((uid) => !next.includes(uid)).forEach((uid) => entry.outsiders.add(uid));
+        if (storedGuests) {
+          Object.keys(storedGuests).filter((uid) => !keptGuests.includes(uid))
+              .forEach((uid) => entry.outsiders.add(uid));
+        }
+      }
       summary.repaired++;
       summary.perCollection[collection]++;
       summary.removed += removed;
@@ -4785,10 +4878,36 @@ async function repairChildAndPetAudiencesImpl(db, options) {
     }
     if (pending > 0) await batch.commit();
   }
+  if (report) {
+    summary.affectedFamilies = Array.from(exposed.keys()).sort().map((familyId) => {
+      const entry = exposed.get(familyId);
+      return {
+        familyId,
+        childRecords: entry.childRecords,
+        petRecords: entry.petRecords,
+        outsiders: Array.from(entry.outsiders).sort(),
+      };
+    });
+  }
   return summary;
 }
 
 exports.repairChildAndPetAudiencesImpl = repairChildAndPetAudiencesImpl;
+
+/**
+ * What [repairChildAndPetAudiences] may log: the summary without `affectedFamilies`, whose family
+ * ids and uids go back to the operator alone.
+ *
+ * @param {!Object} summary What [repairChildAndPetAudiencesImpl] returned.
+ * @return {!Object} The counts.
+ */
+function audienceRepairCounts(summary) {
+  // eslint-disable-next-line no-unused-vars
+  const {affectedFamilies, ...counts} = summary;
+  return counts;
+}
+
+exports.audienceRepairCounts = audienceRepairCounts;
 
 /**
  * Takes another family's parent out of every child's and pet's record — the server half of the
@@ -4798,7 +4917,8 @@ exports.repairChildAndPetAudiencesImpl = repairChildAndPetAudiencesImpl;
  * one pass over two bounded collections. Run it with `{dryRun: true}` first — the counts are the
  * scope of the leak — then without, once `firestore.rules` with the family bound on `child_info` and
  * `pets` is deployed (from then on no client can write the leak again). Idempotent, so a second run
- * is harmless. Logs the counts and nothing else: never a uid, a name or a record id.
+ * is harmless. Logs the counts and nothing else: never a uid, a name or a record id. With
+ * `{report: true}` it also returns, never logs, the affected families for the breach response.
  *
  * @return {!Promise<!Object>} See [repairChildAndPetAudiencesImpl].
  */
@@ -4808,9 +4928,11 @@ exports.repairChildAndPetAudiences = regional.runWith({timeoutSeconds: 540}).htt
         throw new functions.https.HttpsError(
             'permission-denied', 'Operator access only', {reason: 'not-operator'});
       }
-      const summary = await repairChildAndPetAudiencesImpl(
-          admin.firestore(), {dryRun: Boolean(data && data.dryRun === true)});
-      console.log(`repairChildAndPetAudiences: ${JSON.stringify(summary)}`);
+      const summary = await repairChildAndPetAudiencesImpl(admin.firestore(), {
+        dryRun: Boolean(data && data.dryRun === true),
+        report: Boolean(data && data.report === true),
+      });
+      console.log(`repairChildAndPetAudiences: ${JSON.stringify(audienceRepairCounts(summary))}`);
       return summary;
     },
 );
@@ -5699,6 +5821,9 @@ async function deleteAccountDataImpl(db, uid, bucket, nowMillis, apple) {
   // The count of wrong invitation codes (redeem-guard.js): a window and a number, keyed by uid.
   await db.collection(redeemGuard.REDEEM_ATTEMPTS_COLLECTION).doc(uid).delete();
 
+  // An inactivity warning (inactive-accounts.js): two times and the last activity, keyed by uid.
+  await db.collection(inactiveAccounts.NOTICES_COLLECTION).doc(uid).delete();
+
   // Files first: the documents deleted next are the only record of which files exist.
   removed.storage = await deleteAuthoredFiles(db, bucket || null, uid);
 
@@ -5879,6 +6004,38 @@ async function keepAcceptedCoParentInvitations(db, uid) {
   }
   return result;
 }
+
+/**
+ * Erases an account's data and then its Auth user — the order [deleteAccount] keeps, for the
+ * inactive-account sweep, which deletes an account nobody signed in to.
+ *
+ * @param {string} uid The account.
+ * @return {!Promise<void>} Resolves once the Auth user is gone; rejects, with the data deleted,
+ *     when it could not be removed (the next run tries again).
+ */
+async function deleteInactiveAccount(uid) {
+  await deleteAccountDataImpl(admin.firestore(), uid, admin.storage().bucket());
+  await admin.auth().deleteUser(uid);
+}
+
+/**
+ * The daily inactive-account sweep (GDPR Art. 5(1)(e), LEGAL-REVIEW L-16; inactive-accounts.js):
+ * a warning after 24 months without use, deletion 60 days later unless the account is used.
+ * At 09:00 UTC, an hour after the trial notices. Nothing runs until `INACTIVE_ACCOUNTS_ENABLED`
+ * is `true`; the log carries counts, never a uid but a failed account's.
+ */
+exports.sweepInactiveAccounts = regional.runWith({timeoutSeconds: 540}).pubsub
+    .schedule('0 9 * * *').timeZone('UTC')
+    .onRun(async () => {
+      if (!inactiveAccounts.inactiveSweepEnabled()) return null;
+      const out = await inactiveAccounts.sweepInactiveAccountsImpl(admin.firestore(), Date.now(), {
+        listUsers: async (pageToken) => admin.auth().listUsers(1000, pageToken),
+        getUser: (uid) => admin.auth().getUser(uid),
+        deleteAccount: deleteInactiveAccount,
+      });
+      console.log(`sweepInactiveAccounts: ${JSON.stringify(out)}`);
+      return null;
+    });
 
 /**
  * Erases the caller's account and everything it holds.
@@ -7126,6 +7283,43 @@ exports.aiAssist = regional
           config,
           provider: aiProvider,
           partnersOf,
+          assertEntitled: (familyId) => assertFamilyEntitledImpl(admin.firestore(), familyId, Date.now()),
+        });
+      } catch (err) {
+        if (err instanceof aiAssist.AiAssistError) {
+          throw new functions.https.HttpsError(err.code, err.message, {reason: err.reason});
+        }
+        throw err;
+      }
+    });
+
+const aiAgent = require('./ai-agent');
+
+exports.aiAgentImpl = aiAgent.aiAgentImpl;
+
+/**
+ * The CoPlanly assistant: answers a parent's question about their family's calendar from the
+ * family's own records, read through narrow read-only tools, and prepares swaps and events for the
+ * parent to send themselves. Same consent, quota and logging rules as [exports.aiAssist]; its
+ * model is `AI_AGENT_MODEL`, else `AI_MODEL`.
+ * See `ai-agent.js`.
+ */
+/** The assistant's provider, on its own model ([aiAssist.aiConfig]'s `agentModel`), made once. */
+let aiAgentProvider = null;
+
+exports.aiAgent = regional
+    .runWith({timeoutSeconds: 120, maxInstances: 10})
+    .https.onCall(async (data, context) => {
+      const config = aiAssist.aiConfig(process.env);
+      if (config.enabled && !aiAgentProvider) {
+        aiAgentProvider = aiAssist.vertexProvider(Object.assign({}, config, {model: config.agentModel}));
+      }
+      try {
+        return await aiAgent.aiAgentImpl(context.auth ? context.auth.uid : null, data, {
+          db: admin.firestore(),
+          config,
+          provider: aiAgentProvider,
+          liveFamily,
           assertEntitled: (familyId) => assertFamilyEntitledImpl(admin.firestore(), familyId, Date.now()),
         });
       } catch (err) {

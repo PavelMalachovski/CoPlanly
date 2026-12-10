@@ -4,4 +4,8 @@
     <string name="auth_legal_notice_with_terms">CoPlanly richtet sich an Eltern und Sorgeberechtigte ab 18 Jahren. Wenn du fortfährst, bestätigst du, dass du mindestens 18 Jahre alt bist, und akzeptierst die Nutzungsbedingungen.</string>
     <string name="terms_of_service_title">Nutzungsbedingungen</string>
     <string name="terms_of_service_description">Was du und CoPlanly vereinbaren</string>
+    <string name="terms_accept_message">Um CoPlanly weiter zu nutzen, lesen Sie bitte die Nutzungsbedingungen und stimmen Sie ihnen zu. Sie sagen, was der Dienst leistet, was das Abo kostet und wie Sie widerrufen oder den Vertrag beenden können.</string>
+    <string name="terms_accept_read">Bedingungen lesen</string>
+    <string name="terms_accept_confirm">Ich stimme zu</string>
+    <string name="terms_accept_failed">Ihre Antwort konnte nicht gespeichert werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.</string>
 </resources>

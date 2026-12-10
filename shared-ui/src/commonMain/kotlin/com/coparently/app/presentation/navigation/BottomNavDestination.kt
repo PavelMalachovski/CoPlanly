@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
@@ -33,6 +35,7 @@ import com.coparently.app.resources.Res
 import com.coparently.app.resources.chat_unread_count_overflow
 import com.coparently.app.resources.chat_unread_messages_badge
 import com.coparently.app.resources.home_requests_badge
+import com.coparently.app.resources.nav_assistant
 import com.coparently.app.resources.nav_calendar
 import com.coparently.app.resources.nav_chat
 import com.coparently.app.resources.nav_family
@@ -85,6 +88,18 @@ enum class BottomNavDestination(
         selectedIcon = Icons.Filled.CalendarMonth,
         unselectedIcon = Icons.Outlined.CalendarMonth
     ),
+
+    /**
+     * The CoPlanly assistant (December 2026, owner decision): between the calendar it answers about
+     * and the chat it must never be mistaken for. Drawn only where the build offers AI ([shown]).
+     */
+    ASSISTANT(
+        route = Screen.Assistant.route,
+        labelRes = Res.string.nav_assistant,
+        selectedIcon = Icons.Filled.AutoAwesome,
+        unselectedIcon = Icons.Outlined.AutoAwesome
+    ),
+
     CHAT(
         route = Screen.Conversations.route,
         labelRes = Res.string.nav_chat,
@@ -112,6 +127,13 @@ enum class BottomNavDestination(
     companion object {
         /** Routes on which the bottom bar is visible. */
         val topLevelRoutes: Set<String> = entries.mapTo(mutableSetOf()) { it.route }
+
+        /**
+         * The tabs drawn: every one, but the assistant only where this build offers AI — a tab that
+         * opened onto "not available" would promise a feature that is not there (design item 8).
+         */
+        fun shown(aiOffered: Boolean): List<BottomNavDestination> =
+            entries.filter { aiOffered || it != ASSISTANT }
     }
 }
 
@@ -193,16 +215,18 @@ const val NAVIGATION_RAIL_TEST_TAG = "navigation_rail"
  *   it is not decorative, so nothing is rendered when there is nothing to report.
  * @param homeBadgeCount Requests waiting for this parent's answer, badged on the Home tab the
  *   same way (the app opens on the Calendar, so the bar carries what Home used to show first).
+ * @param tabs The tabs drawn, [BottomNavDestination.shown]
  */
 @Composable
 fun CoPlanlyBottomBar(
     currentRoute: String?,
     onNavigate: (BottomNavDestination) -> Unit,
     chatUnreadCount: Int = 0,
-    homeBadgeCount: Int = 0
+    homeBadgeCount: Int = 0,
+    tabs: List<BottomNavDestination> = BottomNavDestination.entries
 ) {
     NavigationBar(modifier = Modifier.testTag(BOTTOM_BAR_TEST_TAG)) {
-        BottomNavDestination.entries.forEach { destination ->
+        tabs.forEach { destination ->
             val selected = currentRoute == destination.route
             NavigationBarItem(
                 selected = selected,
@@ -223,19 +247,21 @@ fun CoPlanlyBottomBar(
  * @param onNavigate Callback invoked with the destination the user tapped
  * @param chatUnreadCount Unread messages from the co-parent, badged as on the bar
  * @param homeBadgeCount Requests waiting for this parent's answer, badged on Home
+ * @param tabs The tabs drawn, as on the bar
  */
 @Composable
 fun CoPlanlyNavigationRail(
     currentRoute: String?,
     onNavigate: (BottomNavDestination) -> Unit,
     chatUnreadCount: Int = 0,
-    homeBadgeCount: Int = 0
+    homeBadgeCount: Int = 0,
+    tabs: List<BottomNavDestination> = BottomNavDestination.entries
 ) {
     NavigationRail(
         modifier = Modifier.testTag(NAVIGATION_RAIL_TEST_TAG),
         windowInsets = WindowInsets(0, 0, 0, 0)
     ) {
-        BottomNavDestination.entries.forEach { destination ->
+        tabs.forEach { destination ->
             val selected = currentRoute == destination.route
             NavigationRailItem(
                 selected = selected,

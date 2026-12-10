@@ -8,6 +8,7 @@
 //
 //   npx marked docs/legal/PRIVACY-POLICY.md   | node tools/wrap-legal-page.js privacy > web/privacy/index.html
 //   npx marked docs/legal/TERMS-OF-SERVICE.md | node tools/wrap-legal-page.js terms   > web/terms/index.html
+//   npx marked docs/legal/TERMS-OF-SERVICE.cs.md | node tools/wrap-legal-page.js terms-cs > web/terms/cs/index.html
 //
 // The markdown is the source of truth; edit it, not the generated page, and regenerate both
 // pages in the same commit. A page whose body still carries a `{{PLACEHOLDER}}` gets a banner
@@ -25,6 +26,11 @@ const PAGES = {
   terms: {
     title: 'CoPlanly — Terms of Service',
     description: 'The terms under which CoPlanly, a shared calendar for co-parents, is offered.',
+  },
+  'terms-cs': {
+    title: 'CoPlanly — Podmínky používání',
+    description: 'Podmínky, za kterých je CoPlanly, sdílený kalendář pro rodiče, poskytován.',
+    lang: 'cs',
   },
 };
 
@@ -61,7 +67,7 @@ function render(meta, body, placeholders) {
 </div>
 `;
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${page.lang || 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

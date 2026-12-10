@@ -183,15 +183,14 @@ internal class GatePhone private constructor(
         remote = eventVersionDataSource
     )
 
-    /** Events, with their revisions and the important event's push. */
+    /** Events, with their revisions. */
     val eventRepository = EventRepositoryImpl(
         eventDao = database.eventDao(),
         userDao = database.userDao(),
         firebaseAuthService = signedIn,
         firestoreEventDataSource = eventDataSource,
         activityAnnouncer = announcer,
-        eventVersionRecorder = eventVersionRecorder,
-        fcmService = pushQueue
+        eventVersionRecorder = eventVersionRecorder
     )
 
     /** Expenses. */

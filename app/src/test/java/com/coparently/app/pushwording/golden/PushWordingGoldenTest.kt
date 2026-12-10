@@ -177,6 +177,17 @@ class PushWordingGoldenTest {
                     push.compose(PushPayload.TRIAL_ENDS_TODAY, data),
                     "$label: within a day, ending $millis"
                 )
+                assertEquals(
+                    PushText(
+                        context.getString(R.string.push_account_inactive_warning_title),
+                        context.getString(R.string.push_account_inactive_warning_body, ends)
+                    ),
+                    push.compose(
+                        PushPayload.ACCOUNT_INACTIVE_WARNING,
+                        mapOf(PushPayload.ENDS_AT to "$millis")
+                    ),
+                    "$label: an unused account, deleted $millis"
+                )
             }
         }
     }
@@ -546,6 +557,7 @@ class PushWordingGoldenTest {
             PushPayload.REQUEST_REMINDER,
             PushPayload.TRIAL_ENDING_SOON,
             PushPayload.TRIAL_ENDS_TODAY,
+            PushPayload.ACCOUNT_INACTIVE_WARNING,
             PushPayload.CALENDAR_SHARE_REQUESTED,
             PushPayload.CALENDAR_SHARE_ANSWERED
         )

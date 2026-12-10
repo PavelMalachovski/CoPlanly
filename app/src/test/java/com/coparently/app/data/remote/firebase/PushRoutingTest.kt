@@ -108,6 +108,15 @@ class PushRoutingTest {
     }
 
     @Test
+    fun `the inactivity warning opens Home, on the family channel`() {
+        val type = PushPayload.ACCOUNT_INACTIVE_WARNING
+        assertEquals(PushDestination.HOME, PushRouting.destinationOf(type))
+        assertEquals(PushChannel.FAMILY, PushRouting.channelOf(type))
+        assertTrue(type in PushWording.PUSH_TEXT, "the warning is worded")
+        assertTrue(type !in PushPayload.CLIENT_TYPES, "no client may queue it")
+    }
+
+    @Test
     fun `a calendar share's ask opens Home and its answer Settings, on the schedule channel`() {
         assertEquals(PushDestination.HOME, PushRouting.destinationOf(PushPayload.CALENDAR_SHARE_REQUESTED))
         assertEquals(

@@ -191,8 +191,8 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    Onest Bold on both. **Every icon is drawn through `AppIcon`** (`common/AppIcon.kt`, an `expect`
    with material3 `Icon`'s parameters; on Android exactly that `Icon` call): `AppIconGuardTest`
    refuses Material's `Icon` called or imported in `commonMain`. On the iPhone `AppIcon` looks the
-   vector's `ImageVector.name` up in `SF_SYMBOLS` (`common/SfSymbolTable.kt`: 119 symbols, 122
-   mapped rows of the 134 in the owner-approved
+   vector's `ImageVector.name` up in `SF_SYMBOLS` (`common/SfSymbolTable.kt`: 119 symbols, 123
+   mapped rows of the 135 in the owner-approved
    `docs/superpowers/plans/2026-11-16-iphone-phase-3d-sf-symbols.json`, where `Default` and `Filled`
    share a key; 12 keep Material) and draws that SF Symbol rasterised inside Compose, in the call site's tint, size and semantics, never a
    native view; an icon with no row, or whose symbol the running iOS cannot load, draws its
@@ -306,18 +306,19 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
    ends in "…" only where the bar's days in that row are too short for it; a later day's slice is
    hidden from TalkBack, the cell's description naming the event. Bars come first in a cell, by first day, so a bar keeps its place
    (`orderedForCell`). The tiles' 3 dp gap stays between segments; an event ending at midnight is
-   not on that day (`lastDay`). **An event's title carries its type's icon** (owner: from the type,
-   and a parent picks the icon of a type they add): an emoji in front of the title on month pills
-   and Day and Week blocks (`EventTypeIcons`; "general" has none), the built-in types' in code, a
-   parent's own in this phone's preferences (`CustomEventTypes`, `CUSTOM_EVENT_TYPE_ICONS`, read
-   through `LocalCustomEventTypeIcons`; the co-parent's phone draws a type it does not know without
-   one). A type is added, named and given an icon in one dialog, `NewEventTypeDialog`, from the
-   event form's "New type" chip and the filter sheet alike — the filter sheet behind "?" was the only
+   not on that day (`lastDay`). **An event's title carries no icon** (owner, 9 December 2026, after the
+   meeting with Zuzana: "remove the icons altogether"; the type's emoji in front of the title lived
+   from 2 to 9 December): a pill, a bar and a block draw the title alone, and a type is a name. Don't
+   bring an icon back, and don't read `CUSTOM_EVENT_TYPE_ICONS`, which older installs may still hold.
+   A type of the parent's own is added and named in one dialog, `NewEventTypeDialog`
+   (`CustomEventTypes`, this phone's preferences), from the event form's "New type" chip and the
+   filter sheet alike — the filter sheet behind "?" was the only
    way in, and testers did not find it. **An event that waits for the co-parent's answer is drawn
    hatched on the parents' own grid** (tester notes and owner decision, 2 December 2026, reversing
    "absent from every calendar view"): diagonal stripes in its own colour (`drawWaitingHatch`) on its
    pill, bar or block, on both phones, "Waiting for an answer" in its description, "Waiting for you"
-   or "Waiting for {name}" in its preview, and neither parent can drag or resize it. Only the grid
+   or "Waiting for {name}" in its preview, and only the parent who asked can drag or resize it
+   (`movableBy`, owner, 9 December 2026, once every shared event began to wait; neither could before). Only the grid
    reads it: `EventRepository.getCalendarEventsByDateRange` (`CalendarVisibility.drawnForParents`),
    which `EventViewModel`'s range query takes; Home, the widget, reminders, the month review and a
    friend's or a professional's calendar keep `getEventsByDateRange` (`CalendarVisibility.visible`),
@@ -514,7 +515,7 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
     `MONTH_PAGING_MS` is an alias of `LONG_MS`. Detail screens push (`slideInFromRight` …, also
     the `NavHost` default so a route that names nothing does not get Navigation's own 700 ms
     fade) — **forms included**: seven form routes zoomed in from 0.8 until the October 2026 audit
-    (D-25), and now name no transition at all. **The four tabs fade-through between each other**
+    (D-25), and now name no transition at all. **The tabs fade-through between each other**
     (`tabEnter`/`tabExit` in `NavGraph.kt`), because peers have no direction. Nothing springs
     (the one bouncy spring went in D-25), and decoration that loops — the sign-in logo's pulse,
     the skeleton shimmer — stands still under `rememberReducedMotion()`. **There is one splash,
@@ -756,7 +757,7 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
     architecture map.
 19. **Every screen that is not a tab is one readable column** (October 2026 audit, week 6). A
     destination is declared with `pane()` (`navigation/ReadablePane.kt`), which is `composable()`
-    with the screen laid out at most 640 dp wide, centred, top bar included. Only the four tabs
+    with the screen laid out at most 640 dp wide, centred, top bar included. Only the tabs
     and the loading screen use `composable()` directly; a new detail screen uses `pane()`. **Since
     MON-24 phase 3 a destination is data**: an `AppDestination` in `rememberAppDestinations`
     (`navigation/AppDestination.kt`), its kind in `AppDestinationCatalog` (`TAB_ROOT`, `PUSH`,
@@ -892,8 +893,9 @@ replace) the July 2026 overhaul below — those invariants still hold except whe
 Direction agreed after a live walkthrough and shipped on `feature/ux-overhaul`.
 When touching the UI, keep these invariants:
 
-1. **Bottom navigation bar** (Home / Calendar / Chat / Family) is the top-level
-   navigation — see `presentation/navigation/BottomNavDestination.kt`. **On a window 600 dp wide
+1. **Bottom navigation bar** (Home / Calendar / Assistant / Chat / Family) is the top-level
+   navigation — the Assistant tab only where the build offers AI (`BottomNavDestination.shown`,
+   `AiAssistAvailability`; owner decision, December 2026; item 36), on both platforms — see `presentation/navigation/BottomNavDestination.kt`. **On a window 600 dp wide
    or more it is a rail instead** (`NavigationLayout`: a tablet, an unfolded foldable, a phone on
    its side; October 2026 audit, week 5), with the same destinations and badge. It shows only on
    those routes (`BottomNavDestination.topLevelRoutes`); detail screens hide it and keep
@@ -1069,11 +1071,14 @@ When touching the UI, keep these invariants:
    title and its 3 dp mark are held against the surface (`ParentColorsTest`), and the mini month's
    event dot sits in a ring of the day's base so it keeps 3:1 on its own parent's wash. `ParentColorsTest` holds what sits on the wash to AA — don't
    raise an alpha without it.
-   **A private event wears its author's colour, not that of whoever's day it falls on**
-   (`calendar/EventColourSlot.kt`'s `eventColourSlot`, tester feedback, 8 December 2026): the custody
-   wash already says whose day it is, and the event is the author's alone. The month pills, Day and
-   Week blocks, the preview and the Today widget read it; `parentOwner` itself is not changed, it
-   stays the custody fact the event keeps if it is ever shared. Its preview names no parent: the
+   **Every event wears its author's colour, not that of whoever's day it falls on**
+   (`calendar/EventColourSlot.kt`'s `eventColourSlot`: a private event since tester feedback of
+   8 December 2026, every event since the owner's decision of 9 December 2026 after the meeting with
+   Zuzana): the custody wash already says whose day it is. An author who is neither parent keeps the
+   owner's slot; a private event with no author stamp is the reader's. The month pills (display
+   copies, `inAuthorColour`), Day and Week blocks, the banner's mark, the preview, the Today widget
+   and the calendar's parent filter read it; `parentOwner` itself is not changed, it stays the
+   custody fact of whose day the event is. Its preview names no parent: the
    "Only me" mark says whose it is.
 7. **Notification permission** is requested contextually via
    `rememberNotificationPermissionRequester()` (push toggle, reminder selection, and once in
@@ -2875,7 +2880,7 @@ the microphone and speech recognition for dictation; the camera is asked by `Ios
 scanner themselves), and deleted `NoRequestClockNotices` with the phones'
 request reminders, which the server sends now (item 42). Still stand-ins on the iPhone:
 `NoRequestClockJobs` (`RequestClockScheduler` keeps only `cancelAll`, and the iPhone never queued
-a clock's job), and in `:shared-ui` `NoAiAssist` (`NoAiAssist.kt`) and the platform interface's
+a clock's job), and in `:shared-ui` the platform interface's
 `NoAppLanguages` (`IosPlatform.kt`); phase 4's part E1 replaced `NoSpeechDictation`,
 `NoInviteQrCodes`, `NoQrScanner`, `NoDictation`, `NoOpenUrl` and `NoClipboard`.
 ROADMAP MON-24 lists what still stands in. Every `data/…`
@@ -2911,7 +2916,7 @@ root changed. Three exceptions:
   `utils/ReaderDateText.kt` and `utils/ReaderMoneyText.kt`, `expenses/CurrencyFormat.kt`, and
   `di/koin/PlatformUiModule.android.kt`.
 - **`shared-ui/src/iosMain/`**: the iPhone's `actual`s, `platform/IosPlatform.kt`
-  (`iosPlatformServices`, `ProvideIosShell` and their stand-ins) and `di/koin/NoAiAssist.kt`.
+  (`iosPlatformServices`, `ProvideIosShell` and their stand-ins).
 - **`app/src/main/java/com/coparently/app/presentation/`**: what the thin shell keeps
   (`ShellBoundaryTest` refuses any other `@Composable` there, and any `ViewModel`) — `MainActivity.kt`, `widget/`, the previews (`*Previews.kt`),
   and the Android halves of the platform interfaces: `platform/AndroidPlatform.kt` and
@@ -3350,9 +3355,11 @@ and `FamilyDocumentsScreen` open as `File(path.toString())`), `ChatEventCardView
 code stays with the screen; since November 2026 in `presentation/payments/` and `paymentsUiModule`,
 beside `SettleUpPanel`, and `SettleUpPayment.kt` is gone), in `chatUiModule`; `sharedFileError` left `SharedFileViewer.kt` for
 `SharedFileErrors.kt`, and `data/ai/AiConsentManager` moved to `:shared-data` (`aiDataModule`).
-On the iPhone `platformUiModule` binds the chat's AI assist seam as unavailable
-(`AiAssistAvailability(false)`, `NoAiAssist` answering `Disabled`, `di/koin/NoAiAssist.kt`);
-dictation is `IosSpeechDictation` since phase 4's part E1. `coParentOnScreen`,
+The AI seams are common since December 2026: `aiDataModule` binds `CallableAiAssistRepository`
+and `CallableAssistantRepository` over `CallableFunctions` on both platforms, and
+`AiAssistAvailability` follows `BuildConfig.AI_ASSIST_ENABLED` on Android and the
+`CoplanlyAiAssist` Info.plist key (`COPLANLY_AI_ASSIST`: YES in Debug, NO in Release) on the
+iPhone (`NoAiAssist` is gone); dictation is `IosSpeechDictation` since phase 4's part E1. `coParentOnScreen`,
 `observeSignedInUser` and `projectedCoParentUid` were public behind `@InternalSharedApi` while
 ViewModels in the app called them, and are `internal` again since slice 10f moved the last
 (`ParentingPlanViewModel`). Slice 10b moved **the calendar**: `CalendarViewModel` (its
@@ -3714,12 +3721,16 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
    the parent the family's schedule gives its start date to, an accepted swap first, else the
    creator (`autoEventOwner`, `EventOwnerViewModel`); an edit keeps its owner. The two owner cards
    survive only as the escape for an account whose own slot never resolves
-   (`showParentOwnerSelector`). An event on the co-parent's day waits for their answer unless it is
-   **important**, which lands on both calendars at once and pushes `event_important` (`Event.
-   isImportant`, `EventAcceptanceTransition.required`). **An edit that marks a waiting event important
-   lands it too** (`EventAcceptanceTransition.landedIfImportant`, run by `EventRepositoryImpl.
-   updateEvent`; tester notes, 2 December 2026): the rule decided only at create, so such an event
-   stayed a request on the co-parent's Home.
+   (`showParentOwnerSelector`). **Every shared event a parent adds waits for the other parent's
+   answer, on any day** (owner decision, 9 December 2026, after the meeting with Zuzana;
+   `EventAcceptanceTransition.required`: paired and not private). It reverses two earlier rules:
+   only an event on the co-parent's day used to wait, and an event marked **important** landed at
+   once and pushed `event_important`. The important switch left the form; `Event.isImportant` is
+   carried for older builds, which may still send it and its push, and nothing in this build writes
+   or acts on it (`landedIfImportant` is gone). A quiet write (`announce = false`, the school import)
+   never asks: the repository calls `required` only for an announced save. The co-parent is told by
+   the event's chat card, whose push the server no longer mutes, since this build's events are never
+   important (`announcedByItsOwnPush`).
    An all-day event is saved from the start date's midnight to the end date's 23:59
    (`formStartDateTime`, `formEndDateTime`, `AllDayEvent.LAST_MINUTE`): the shape the Google and
    school imports write and `AllDayEvent` reads. The schema has no all-day flag and needs none, so
@@ -3730,6 +3741,15 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
 4. **Recurring events** are stored once and expanded to occurrences at query time via
    `RecurrenceExpander` (wired in `EventRepositoryImpl.getEventsByDateRange`).
    Occurrences share the master event id — don't use the id as a unique list key.
+   **A custom recurrence is an RFC 5545 rule in the same field** (owner, 9 December 2026, after the
+   meeting with Zuzana; `domain/usecase/RecurrenceRule.kt`, the form's "Custom…",
+   `presentation/event/CustomRepeat.kt`): `RRULE:FREQ=…;INTERVAL=…;BYDAY=…;COUNT=…` in
+   `recurrencePattern`, every N days, weeks or months, chosen weekdays, "the n-th (or last) weekday
+   of the month", and an end after N times; the end date stays `recurrenceEndDate`, never `UNTIL`.
+   Only that grammar parses, so a rule this build writes is one it expands and the calendar feed
+   hands on unchanged (`customRrule` in `functions/calendar-feed.js`, which mirrors it: change
+   both). The start always counts as the first occurrence, as RFC 5545 says. An older build reads
+   the text as an unknown pattern: the first occurrence alone, no schema or wire change.
 5. **The Firestore document schema for events** is defined in one place, `data/sync/EventDocument.kt`:
    `fromEvent` (what `EventRepositoryImpl.toFirestoreMap()` delegates to), `uploadDocument`
    (`SyncService`'s `set()` of a queued row — which dropped `reminderMinutes` until the wire contracts
@@ -3911,6 +3931,13 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
    call; the reminder and its channel are worded through `inAppLanguage()`, as before. The text
    itself is `:push-wording`'s `ReminderWording` since iPhone phase 4 part C, byte for byte what it
    was (`PushWordingGoldenTest`).
+   **A reminder says what to bring when the event names it** (owner, 9 December 2026, after the
+   meeting with Zuzana: "doctor — the insurance card; skates — the helmet"): `ReminderHints`
+   (`:push-wording`) reads the event's type ("medical") and the stems of its title's words in the
+   five languages, and `ReminderWording.eventAt(title, time, eventType)` puts the sentence
+   (`reminder_hint_*`) under the time. A fixed table, recognised on the phone and sent nowhere; a
+   title it does not know gets the plain reminder. Android's `DueReminders` and the iPhone's
+   `IosEventReminders` both pass the type; the two-argument `eventAt` is unchanged for the golden test.
    **On the iPhone a reminder is a local notification** (phase 4 part C; `data/notification/` in
    `shared-data`'s `iosMain`). `IosEventReminders` (the `ReminderScheduler`) and
    `IosSupportReminders` (the `SupportReminderScheduler`, item 49) share one book,
@@ -4885,8 +4912,10 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       "|" + kind + "|" + key`), kinds `event`, `hours`, `dayoff`. Two parents connecting the same
       school account de-duplicate instead of doubling up.
     - **Nothing is deleted by absence and nothing is resurrected.** A school's summer purge empties
-      its responses; an import that deleted what it no longer saw would erase the term. The one
-      deletion is a school-hours event for a day that became a day off. A pending tombstone, or a
+      its responses; an import that deleted what it no longer saw would erase the term. A school-hours
+      event for a day that became a day off is deleted, and **disconnecting a school deletes the
+      events its ledger names for today or later** (owner, 9 December 2026, after the meeting with
+      Zuzana; `SchoolAccounts.disconnect`), quietly, through the ordinary delete; past ones stay. A pending tombstone, or a
       ledger id Room no longer holds, is never re-created — the parent deleted it. An event is
       rewritten only when the school's fingerprint (title, description, start, end) changed, and
       only those fields, through `copy()`, so a parent's edit survives until the school changes
@@ -5005,6 +5034,24 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       latency, HTTP status. Never a prompt, a message, the hint, the figures or the output — not
       even in an error. `ai_usage/{uid}` (a UTC date and a count, closed to clients, deleted with the
       account) is the only thing written. `test/ai-assist.test.js` pins each of these.
+    **The CoPlanly assistant is the same rules with tools** (December 2026, owner decision after the
+    meeting of 9 December; `functions/ai-agent.js`, the `aiAgent` callable, `presentation/assistant/`,
+    the **Assistant tab**, the fifth, between Calendar and Chat, drawn only where AI is offered).
+    The tab opens on starter questions and says the conversation stays on the phone; its prepared
+    swap switches to the Calendar tab, its event opens the form. A parent asks about the family's calendar; the server answers through
+    six tools, four that **read** (`custody_schedule`, `family_events`, `open_requests`,
+    `coparent_busy`) and two that **prepare** (`suggest_day_swap`, `suggest_event`), which return an
+    action the app opens in the calendar's swap selection or the event form (`AssistantHandoffs`) for
+    the parent to send. Six things not to undo: **nothing it does writes** — no tool writes, and a
+    prepared action is sent only by the parent's own Send or Save; **one live family**, the caller's,
+    checked by `liveFamily`, every read keyed on its id; **the co-parent's own calendar only under
+    their share** (item 53), titles only in titles mode; **no chat, health records, documents,
+    expenses or another family** — a new tool is a new assessment (ROPA P15a, DPIA R17a); records go
+    to the model as inert JSON, which says they are data; and **the conversation lives on the phone
+    only**, sent with each question and kept nowhere, one daily count per question. The AI consent is
+    version 2 since then, its wording naming the assistant. The `eu` multi-region is accepted beside
+    `europe-…` regions (`aiplatform.eu.rep.googleapis.com`), since newer Claude models are offered
+    there rather than in single EU regions — the owner checks the address in Model Garden.
     Not AI, and not to be confused with it: `ToneCheck` (item 28), on-device receipt OCR (item 10)
     and on-device voice-to-text — none of them may start calling this function.
 
@@ -5053,8 +5100,8 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       the rewrite serves it at `/pair/CODE/`.
 
     - **The invitation's facts are true today and worded narrowly.** "A schedule change or a day
-      swap waits for your yes" — never "nothing changes without your yes", because an event marked
-      important lands without an answer (item 2). Change a fact when the rule under it changes.
+      swap waits for your yes" — never "nothing changes without your yes", because an older build's
+      event marked important still lands without an answer (item 2). Change a fact when the rule under it changes.
     - **The Play link carries the code as the install referrer** (`playStoreUrlFor`,
       `pair=<code>`; `web/pair/`'s Play fallback too), and `PlayInstallReferrerSource` offers it to
       `MainActivity`'s pending code on every launch **until it is handed off** to a signed-in
@@ -5098,10 +5145,12 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
       record, a guest its `guests` map names, and puts the family's other parent back only while
       the family is live (both profiles name each other) — an unpair's narrowing is never undone.
       It writes `sharedWith`, and `guests` where a grant was given by anyone outside the family
-      (counted as `guestsDropped`), skips a blank family, and logs counts only. **It has not been
-      run on the live project, by the owner's decision of 20 October 2026** (`docs/legal/DPIA.md`
-      R20): what the leak already wrote stays until its own parent saves the record again. Don't
-      run it, or describe it as pending, without a new decision.
+      (counted as `guestsDropped`), skips a blank family, and logs counts only
+      (`audienceRepairCounts`). **It was not run by the owner's decision of 20 October 2026,
+      reversed on 5 December 2026**: the leak is a breach of a child's health data, assessed,
+      notified and repaired by `docs/legal/incidents/2026-10-cross-family-leak.md`. Its
+      `{report: true}` returns the affected families to the operator alone; never put them in the
+      repository, a log or a ticket.
 
 39. **A pairing transition is a change of the co-parent set** (October 2026, tester report #4).
     `PairingRepositoryImpl.onPairingStateObserved` keys its applied marker (`AppliedPairing`) on the
@@ -5690,7 +5739,7 @@ Data flow: UI → ViewModel → UseCase → Repository → Room (source of truth
 
 52. **A family is paid for once, by its server-written document, and reading stays free** (MON-11,
     December 2026; spec `docs/superpowers/specs/2026-12-03-family-subscription-design.md`, owner
-    decisions of 3 December 2026). A linked family has 14 days free from the pairing, then needs a
+    decisions of 3 December 2026). A linked family has 30 days free from the pairing (14 until 9 December 2026; a trial already started keeps its end), then needs a
     subscription to create or change (149 CZK a month, 1,490 CZK a year, on Google Play). Seven
     things not to undo.
     - **Three documents, all the server's.** `family_billing/{familyId}` (members, the trial, `comped`,
@@ -5866,6 +5915,12 @@ below hold what it fixed in place.
    - Invitations never accepted: **30 days** after expiry, **90** after creation if they have no
      expiry. Accepted co-parent invitations are never swept: `hadAnotherCoParent` and the
      `familyId` stamping read them.
+   - **An account unused for 24 months** (Firebase Auth's last sign-in or token refresh) is warned
+     by push and email and deleted **60 days** later unless used (`sweepInactiveAccounts`,
+     `functions/inactive-accounts.js`, L-16, owner decision 5 December 2026), through
+     `deleteAccountDataImpl` as "Delete account" does. Three guards not to drop: never on
+     unreadable metadata, the account re-read before each deletion, at most 50 a run. Off until
+     `INACTIVE_ACCOUNTS_ENABLED=true`, which waits for the email provider's DPA.
    - The table in the privacy policy is the list. A new collection arrives with its period and its
      sweep.
 7. **What signing in agrees to is on the sign-in screen** (`AuthLegalNotice`).
@@ -5875,6 +5930,18 @@ below hold what it fixed in place.
      and Settings links both.
    - Telemetry is never described as "anonymous". It carries a pseudonymous installation
      identifier (L-13).
+7a. **The first screen says what happens to a parent's data, and asks only one thing** (GDPR Art.
+   13, owner decision of 5 December 2026). `TelemetryConsentScreen` (the `PrivacyConsent` route,
+   before sign-in) opens with four facts (`consent_data_*`): what the co-parent sees, that a
+   child's health details wait for their own consent, that records are kept in the EU, and that
+   everything can be exported or deleted. Then comes the telemetry question. Three things not to
+   undo.
+   - **The facts are a notice, not a consent**: no tick box. The core service rests on the contract
+     (Art. 6(1)(b)). A bundled "I agree to everything" would be invalid (Art. 7(4), EDPB 05/2020),
+     and a withdrawal would stop the calendar.
+   - **Each optional processing keeps its own consent at the point of use**: health details,
+     telemetry, AI help, and event names shown to the co-parent.
+   - **A fact changes with the rule under it**, in all five languages.
 8. **A record's photo is stored under its family's path, read only by the family's two parents,
    and never reached by a download URL** (L-4, September 2026; MON-23's shape, item 31). Medical,
    a child's portrait, pet, receipt and event photos live at `{prefix}/{owner}/{recordId}/{random}.jpg`
@@ -5966,6 +6033,24 @@ below hold what it fixed in place.
     - **The home page is `web/index.html`.** It says what the app does and what it does with Google
       data, in five languages, and links the policy on the same host. Whether Google accepts the
       `*.web.app` host is the owner's open question (`web/README.md`).
+
+11. **A purchase is made, kept and undone the way consumer law requires** (legal review, December
+    2026; terms §1, §3a and §12, Czech text `TERMS-OF-SERVICE.cs.md` beside the English one —
+    change both together). Three things not to undo.
+    - **No plan can be bought before the "start at once" tick** (`ImmediateStartConsent` in
+      `PaywallSheet.kt`, Civil Code § 1823 and § 1834): a new purchase reports
+      `immediateStartConsent: true` and `recordPurchase` keeps `immediateStartConsentAt` (a restore
+      records none) and Play's `startedAt`.
+    - **The withdrawal function** (Directive 2011/83/EU art. 11a): the purchaser's "Withdraw from
+      the subscription" on the Subscription screen calls `withdrawPlaySubscription`, which revokes
+      only the caller's own live purchase, only within 14 days of `startedAt`, through Play's
+      `subscriptionsv2.revoke` with a prorated refund, and records `withdrawnAt`. Don't send it to an
+      email address or Google Play's page instead.
+    - **The terms are accepted, and recorded** (`users/{uid}.termsAccepted {version, acceptedAt}`,
+      `TermsAcceptances`, `TermsAcceptanceGate` in `AppProviders`): asked once by a dialog no tap
+      outside closes, while the build hosts the terms, and again after a `TERMS_VERSION` bump —
+      which is how a change of the terms is put to every parent (§12). Bump it with every change a
+      parent must accept, never for a typo.
 
 ## Known issues / do not "fix" silently
 

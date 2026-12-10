@@ -41,73 +41,28 @@ class EventAcceptanceTransitionTest {
     )
 
     @Test
-    fun `an event created for the co-parent needs their word`() {
-        assertTrue(
-            EventAcceptanceTransition.required(
-                event = event(parentOwner = "dad"),
-                creatorSlot = "mom",
-                partnerUid = them
-            )
-        )
+    fun `every shared event needs the other parent's word - on any day`() {
+        // Owner, 9 December 2026: whoever's day it is, the other parent accepts or declines.
+        assertTrue(EventAcceptanceTransition.required(event(parentOwner = "dad"), partnerUid = them))
+        assertTrue(EventAcceptanceTransition.required(event(parentOwner = "mom"), partnerUid = them))
     }
 
     @Test
-    fun `an important event on the co-parent's day lands at once instead of asking`() {
-        // 21 October 2026: "important" says their presence is required, so it is not a question.
-        assertFalse(
-            EventAcceptanceTransition.required(
-                event = event(parentOwner = "dad").copy(isImportant = true),
-                creatorSlot = "mom",
-                partnerUid = them
-            )
-        )
-    }
-
-    @Test
-    fun `an event a parent creates for themselves does not`() {
-        assertFalse(
-            EventAcceptanceTransition.required(
-                event = event(parentOwner = "mom"),
-                creatorSlot = "mom",
-                partnerUid = them
-            )
-        )
+    fun `an event an older build marked important is asked about too`() {
+        assertTrue(EventAcceptanceTransition.required(event(parentOwner = "dad").copy(isImportant = true), them))
     }
 
     @Test
     fun `an event created while unpaired does not - because nobody could answer it`() {
-        assertFalse(
-            EventAcceptanceTransition.required(
-                event = event(parentOwner = "dad"),
-                creatorSlot = "mom",
-                partnerUid = null
-            )
-        )
+        assertFalse(EventAcceptanceTransition.required(event(parentOwner = "dad"), partnerUid = null))
+        assertFalse(EventAcceptanceTransition.required(event(parentOwner = "dad"), partnerUid = " "))
     }
 
     @Test
     fun `a private event never needs acceptance - because it never reaches the co-parent`() {
-        // A pending event is hidden from every calendar view and a private one never reaches
-        // Firestore, so marking one pending would delete it from its own creator's calendar with
-        // nobody able to give it back.
-        assertFalse(
-            EventAcceptanceTransition.required(
-                event = event(parentOwner = "dad", isPrivate = true),
-                creatorSlot = "mom",
-                partnerUid = them
-            )
-        )
-    }
-
-    @Test
-    fun `an unknown creator slot means no acceptance rather than a guess`() {
-        assertFalse(
-            EventAcceptanceTransition.required(
-                event = event(parentOwner = "dad"),
-                creatorSlot = null,
-                partnerUid = them
-            )
-        )
+        // A private event never reaches Firestore, so marking one pending would leave a question
+        // nobody could answer.
+        assertFalse(EventAcceptanceTransition.required(event(parentOwner = "dad", isPrivate = true), them))
     }
 
     @Test
@@ -167,21 +122,5 @@ class EventAcceptanceTransitionTest {
         val accepted = event(acceptance = EventAcceptance.ACCEPTED)
 
         assertTrue(EventAcceptanceTransition.cancel(accepted, me).isFailure)
-    }
-
-    @Test
-    fun `an edit that marks a waiting event important lands it`() {
-        val waiting = event(acceptance = EventAcceptance.PENDING).copy(isImportant = true)
-
-        assertEquals(EventAcceptance.NOT_REQUIRED, EventAcceptanceTransition.landedIfImportant(waiting).acceptance)
-    }
-
-    @Test
-    fun `landing leaves an answered or unimportant event alone`() {
-        val accepted = event(acceptance = EventAcceptance.ACCEPTED).copy(isImportant = true)
-        val waiting = event(acceptance = EventAcceptance.PENDING)
-
-        assertEquals(accepted, EventAcceptanceTransition.landedIfImportant(accepted))
-        assertEquals(waiting, EventAcceptanceTransition.landedIfImportant(waiting))
     }
 }

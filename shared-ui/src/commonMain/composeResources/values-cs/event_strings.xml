@@ -28,8 +28,6 @@
     <string name="event_type_new">Nový typ</string>
     <string name="event_type_new_title">Nový typ události</string>
     <string name="event_type_new_name">Název</string>
-    <string name="event_type_new_icon">Ikona</string>
-    <string name="event_type_icon_none">Bez ikony</string>
     <string name="event_form_cd_selected_icon">Vybráno</string>
     <string name="event_form_cd_event_type">Typ události: %1$s, %2$s</string>
     <string name="event_form_add_description">Přidat popis</string>
@@ -59,10 +57,6 @@
     <string name="event_reminder_1_hour">1 hodina</string>
     <string name="event_reminder_2_hours">2 hodiny</string>
     <string name="event_reminder_1_day">1 den</string>
-    <string name="event_form_important_title">Důležitá událost</string>
-    <string name="event_form_important_description">Označte, pokud je účast druhého rodiče nutná</string>
-    <string name="event_form_important_description_named">Označte, pokud musí přijít i %1$s</string>
-    <string name="event_form_important_helper">Objeví se hned v obou kalendářích, bez potvrzování, a druhý rodič dostane upozornění, že se s ním počítá.</string>
     <string name="event_important_mark_description">Důležité: očekává se účast druhého rodiče</string>
     <string name="event_form_private_title">Soukromá událost</string>
     <string name="event_form_private_description">Tuto událost vidíte jen vy</string>
@@ -104,5 +98,47 @@
         <item quantity="few">a ještě %1$d</item>
         <item quantity="many">a ještě %1$d</item>
         <item quantity="other">a ještě %1$d</item>
+    </plurals>
+    <string name="event_repeat_custom">Vlastní…</string>
+    <string name="event_repeat_custom_title">Vlastní opakování</string>
+    <string name="event_repeat_every">Každých</string>
+    <string name="event_repeat_unit_days">Dní</string>
+    <string name="event_repeat_unit_weeks">Týdnů</string>
+    <string name="event_repeat_unit_months">Měsíců</string>
+    <string name="event_repeat_on_days">V tyto dny</string>
+    <string name="event_repeat_monthly_same_day">%1$s. den v měsíci</string>
+    <string name="event_repeat_nth_1">1. %1$s v měsíci</string>
+    <string name="event_repeat_nth_2">2. %1$s v měsíci</string>
+    <string name="event_repeat_nth_3">3. %1$s v měsíci</string>
+    <string name="event_repeat_nth_4">4. %1$s v měsíci</string>
+    <string name="event_repeat_nth_last">Poslední %1$s v měsíci</string>
+    <string name="event_repeat_ends">Konec</string>
+    <string name="event_repeat_ends_never">Nikdy nebo k datu</string>
+    <string name="event_repeat_ends_after">Po určitém počtu opakování</string>
+    <string name="event_repeat_times_label">Počet</string>
+    <string name="event_repeat_done">Hotovo</string>
+    <plurals name="event_repeat_every_days">
+        <item quantity="one">Každý %1$d den</item>
+        <item quantity="few">Každé %1$d dny</item>
+        <item quantity="many">Každých %1$d dne</item>
+        <item quantity="other">Každých %1$d dní</item>
+    </plurals>
+    <plurals name="event_repeat_every_weeks">
+        <item quantity="one">Každý %1$d týden</item>
+        <item quantity="few">Každé %1$d týdny</item>
+        <item quantity="many">Každých %1$d týdne</item>
+        <item quantity="other">Každých %1$d týdnů</item>
+    </plurals>
+    <plurals name="event_repeat_every_months">
+        <item quantity="one">Každý %1$d měsíc</item>
+        <item quantity="few">Každé %1$d měsíce</item>
+        <item quantity="many">Každých %1$d měsíce</item>
+        <item quantity="other">Každých %1$d měsíců</item>
+    </plurals>
+    <plurals name="event_repeat_count">
+        <item quantity="one">%1$d×</item>
+        <item quantity="few">%1$d×</item>
+        <item quantity="many">%1$d×</item>
+        <item quantity="other">%1$d×</item>
     </plurals>
 </resources>

@@ -45,7 +45,6 @@ class EventRepositoryAvailabilityRefreshTest {
         firestoreEventDataSource = mockk<FirestoreEventDataSource>(relaxed = true),
         activityAnnouncer = mockk(relaxed = true),
         eventVersionRecorder = mockk(relaxed = true),
-        fcmService = mockk(relaxed = true),
         availabilityRefresh = refresh
     )
 

@@ -145,9 +145,9 @@ function fakeProvider(text) {
 function family(overrides) {
   const seed = {
     users: {
-      [ALICE]: {name: 'Alice', partnerIds: [BOB], partnerId: BOB, aiConsent: {version: 1, grantedAt: NOW - 1000}},
+      [ALICE]: {name: 'Alice', partnerIds: [BOB], partnerId: BOB, aiConsent: {version: 2, grantedAt: NOW - 1000}},
       [BOB]: {name: 'Bob', partnerIds: [ALICE], partnerId: ALICE},
-      [CAROL]: {name: 'Carol', partnerIds: [], aiConsent: {version: 1, grantedAt: NOW - 1000}},
+      [CAROL]: {name: 'Carol', partnerIds: [], aiConsent: {version: 2, grantedAt: NOW - 1000}},
     },
     conversations: {[THREAD]: {participants: [ALICE, BOB]}},
     messages: {},
@@ -254,7 +254,7 @@ describe('aiAssist — configuration', () => {
 
   it('defaults to europe-west1 and refuses a region outside the EU', () => {
     assert.strictEqual(ai.aiConfig({}).region, 'europe-west1');
-    for (const region of ['us-east5', 'global', 'us', 'eu', 'asia-southeast1']) {
+    for (const region of ['us-east5', 'global', 'us', 'asia-southeast1']) {
       const config = ai.aiConfig({AI_ENABLED: 'true', AI_MODEL: 'm', GCLOUD_PROJECT: 'p', AI_VERTEX_REGION: region});
       assert.strictEqual(config.enabled, false, region);
     }
@@ -266,10 +266,17 @@ describe('aiAssist — configuration', () => {
     assert.strictEqual(config.enabled, true);
   });
 
-  it('reads the daily limit, defaulting to 30', () => {
-    assert.strictEqual(ai.aiConfig({}).dailyLimit, 30);
+  it('reads the daily limit, defaulting to 10', () => {
+    assert.strictEqual(ai.aiConfig({}).dailyLimit, 10);
     assert.strictEqual(ai.aiConfig({AI_DAILY_LIMIT: '5'}).dailyLimit, 5);
-    assert.strictEqual(ai.aiConfig({AI_DAILY_LIMIT: 'lots'}).dailyLimit, 30);
+    assert.strictEqual(ai.aiConfig({AI_DAILY_LIMIT: 'lots'}).dailyLimit, 10);
+  });
+
+  it('gives the assistant its own model, else the drafts\' one', () => {
+    assert.strictEqual(ai.aiConfig({AI_MODEL: 'haiku'}).agentModel, 'haiku');
+    const both = ai.aiConfig({AI_MODEL: 'haiku', AI_AGENT_MODEL: ' sonnet '});
+    assert.strictEqual(both.model, 'haiku');
+    assert.strictEqual(both.agentModel, 'sonnet');
   });
 
   it('sends no temperature unless one is configured', () => {
@@ -281,6 +288,13 @@ describe('aiAssist — configuration', () => {
     assert.strictEqual(ai.vertexUrl(ENABLED),
         'https://europe-west1-aiplatform.googleapis.com/v1/projects/coparently-test/locations/europe-west1' +
         '/publishers/anthropic/models/test-model:rawPredict');
+  });
+
+  it('accepts the eu multi-region and reaches it on its own host', () => {
+    const config = ai.aiConfig({AI_ENABLED: 'true', AI_MODEL: 'm', GCLOUD_PROJECT: 'p', AI_VERTEX_REGION: 'eu'});
+    assert.strictEqual(config.enabled, true);
+    assert.strictEqual(ai.vertexUrl(config),
+        'https://aiplatform.eu.rep.googleapis.com/v1/projects/p/locations/eu/publishers/anthropic/models/m:rawPredict');
   });
 });
 
@@ -314,9 +328,10 @@ describe('aiAssist — gates', () => {
   });
 
   it('accepts a consent at or above the current version', () => {
-    assert.strictEqual(ai.AI_CONSENT_VERSION, 1);
-    assert.ok(ai.hasAiConsent({aiConsent: {version: 1, grantedAt: NOW}}));
+    assert.strictEqual(ai.AI_CONSENT_VERSION, 2);
+    assert.ok(!ai.hasAiConsent({aiConsent: {version: 1, grantedAt: NOW}}));
     assert.ok(ai.hasAiConsent({aiConsent: {version: 2, grantedAt: NOW}}));
+    assert.ok(ai.hasAiConsent({aiConsent: {version: 3, grantedAt: NOW}}));
     assert.ok(!ai.hasAiConsent({}));
   });
 
@@ -332,7 +347,7 @@ describe('aiAssist — gates', () => {
   });
 
   it('refuses a thread whose pairing has ended, on either side', async () => {
-    const aliceLeft = {[ALICE]: {name: 'Alice', partnerIds: [], aiConsent: {version: 1, grantedAt: NOW}}};
+    const aliceLeft = {[ALICE]: {name: 'Alice', partnerIds: [], aiConsent: {version: 2, grantedAt: NOW}}};
     assertRefused(await call(fakeDb(family({users: aliceLeft, messages: thread(2)})), ALICE, reply()),
         'permission-denied', 'ai-pairing-not-live');
     const bobLeft = {[BOB]: {name: 'Bob', partnerIds: []}};

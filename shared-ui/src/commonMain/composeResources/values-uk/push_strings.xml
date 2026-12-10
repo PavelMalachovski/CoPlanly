@@ -137,6 +137,8 @@
     <string name="push_trial_ending_soon_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними.</string>
     <string name="push_trial_ends_today_title">Безкоштовний період завершиться протягом доби</string>
     <string name="push_trial_ends_today_body">Безкоштовний період вашої родини завершиться %1$s. Перегляд, чат і відповіді залишаться безкоштовними; для створення і змін потрібна підписка.</string>
+    <string name="push_account_inactive_warning_title">Ваш обліковий запис буде видалено</string>
+    <string name="push_account_inactive_warning_body">Ви не користувалися CoPlanly два роки. Відкрийте застосунок до %1$s, щоб зберегти обліковий запис і свої записи.</string>
 
     <!-- A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and the
          other answers by its mode (busy times only, everything, or no). Client pushes; %1$s = the

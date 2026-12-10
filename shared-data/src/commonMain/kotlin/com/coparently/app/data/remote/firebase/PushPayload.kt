@@ -110,7 +110,8 @@ object PushPayload {
 
     /**
      * When a family's free period ends, as epoch millis in text: carried by [TRIAL_ENDING_SOON] and
-     * [TRIAL_ENDS_TODAY] (server-written only). The receiving phone says it on its reader's clock,
+     * [TRIAL_ENDS_TODAY] (server-written only), and when an unused account is deleted, by
+     * [ACCOUNT_INACTIVE_WARNING]. The receiving phone says it on its reader's clock,
      * as it says [ANSWER_BY]; a notice without a readable one is not shown.
      */
     const val ENDS_AT = "endsAt"
@@ -379,6 +380,14 @@ object PushPayload {
      * (at most a day left). Carries [FAMILY_ID] and [ENDS_AT]; the tap opens the subscription screen.
      */
     const val TRIAL_ENDS_TODAY = "trial_ends_today"
+
+    /**
+     * Queued by the scheduled `sweepInactiveAccounts` to an account nobody has used for 24 months
+     * (LEGAL-REVIEW L-16): it will be deleted at [ENDS_AT] unless it is used. Carries [ENDS_AT]
+     * alone, no family; the tap opens Home, and opening the app is what keeps the account.
+     * Server-only: the server reads the account's sign-in history, which no client may write.
+     */
+    const val ACCOUNT_INACTIVE_WARNING = "account_inactive_warning"
 
     /** Queued by `onChatMessageCreated`, which is the only thing that has seen the message. */
     const val CHAT_MESSAGE = "chat_message"

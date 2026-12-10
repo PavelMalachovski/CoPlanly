@@ -637,7 +637,10 @@ class TwoParentAccessTest : TwoParentTest() {
             updatedAt = now.toKotlinLocalDateTime(),
             isPrivate = isPrivate
         )
-        parent.eventRepository.insertEvent(event)
+        // An agreed event, written quietly as the school import writes one: since 9 December 2026
+        // every announced shared event waits for the co-parent's answer (CLAUDE.md item 2), and a
+        // waiting event reaches neither a friend, a professional, the feed nor the busy layer.
+        parent.eventRepository.insertEvent(event, announce = false)
         if (!isPrivate) {
             eventually("event ${event.id} to reach the server") {
                 EmulatorEnvironment.documentExists("events/${event.id}").takeIf { it }

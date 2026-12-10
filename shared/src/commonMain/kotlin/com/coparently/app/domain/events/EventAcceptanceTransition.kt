@@ -21,40 +21,26 @@ object EventAcceptanceTransition {
      * Whether [event] should be created [EventAcceptance.PENDING] rather than
      * [EventAcceptance.NOT_REQUIRED].
      *
-     * True only when all of these hold: the account is paired, the event is owned by the *other*
-     * parent's slot, the event is not private, and it is not marked important.
+     * True whenever the account is paired and the event is not private: **every shared event a
+     * parent adds waits for the other parent's yes or no, on any day** (owner decision, 9 December
+     * 2026, after the meeting with Zuzana, reversing two earlier rules: only an event on the other
+     * parent's day used to wait, and an event marked important never did). The important mark
+     * itself left the form the same day; [Event.isImportant] is only carried for older builds.
      *
-     * **An important event is never asked** (owner decision, 21 October 2026, after Zuzana's
-     * test): it says the co-parent's presence is required, so it lands on both calendars at once
-     * and the co-parent is told by its own push (`PushPayload.EVENT_IMPORTANT`) rather than asked.
-     * An event on the other parent's day without the mark still waits for their answer.
-     *
-     * The last two are not symmetry, they are safety. A pending event is hidden from every
-     * calendar view, so anything marked pending that the co-parent cannot actually answer is
-     * simply gone:
+     * The two exceptions are safety, not policy:
      *
      * - **A private event never reaches Firestore** — `EventRepositoryImpl` and `SyncService` both
-     *   filter it — so the co-parent could not answer it even in principle. Its creator would lose
-     *   it from their own calendar with nobody able to give it back.
-     * - **An unpaired account has nobody to ask.** Same outcome, different cause.
+     *   filter it — so the co-parent could not answer it even in principle.
+     * - **An unpaired account has nobody to ask.**
      *
-     * A null [creatorSlot] answers false rather than guessing. The slot decides whose event this
-     * is, and guessing it wrong in this direction hides an event; guessing it wrong in the other
-     * merely skips a question.
+     * An import (the school's, written quietly) is not asked about either; that is the
+     * repository's decision, which calls this only for a parent's own save.
      *
      * @param event The event about to be created.
-     * @param creatorSlot The creating parent's own slot — `"mom"` or `"dad"`. The uid cannot
-     *   answer this: [Event.parentOwner] is a slot, and only the creator's own slot says whether
-     *   the event is for them or for the other parent.
      * @param partnerUid The co-parent's uid, or null/blank when unpaired.
      */
-    fun required(event: Event, creatorSlot: String?, partnerUid: String?): Boolean {
-        if (partnerUid.isNullOrBlank()) return false
-        if (event.isPrivate) return false
-        if (event.isImportant) return false
-        if (creatorSlot.isNullOrBlank()) return false
-        return event.parentOwner != creatorSlot
-    }
+    fun required(event: Event, partnerUid: String?): Boolean =
+        !partnerUid.isNullOrBlank() && !event.isPrivate
 
     /**
      * Takes up an event created for this parent. From here it behaves like any other event.
@@ -117,25 +103,6 @@ object EventAcceptanceTransition {
             )
         }
     }
-
-    /**
-     * An edit that marks a waiting event important lands it at once (tester notes, 2 December
-     * 2026: "the other parent's required presence must not be a request").
-     *
-     * [required] never asks about an important event, but it decides only at create: an event
-     * created on the co-parent's day and marked important afterwards stayed
-     * [EventAcceptance.PENDING], so it sat in the co-parent's Requests waiting for a yes the mark
-     * says it does not need. Any edit of such an event, by either parent, now leaves it
-     * [EventAcceptance.NOT_REQUIRED]; an event that is not both important and waiting is returned
-     * unchanged, so an answer already given is never touched. The rules allow the move (a write
-     * back to NOT_REQUIRED is open, `answerWrittenByItsParent`).
-     */
-    fun landedIfImportant(event: Event): Event =
-        if (event.isImportant && event.acceptance.isPending) {
-            event.copy(acceptance = EventAcceptance.NOT_REQUIRED)
-        } else {
-            event
-        }
 
     /**
      * This event, if [uid] is entitled to answer it — which its creator never is, and which

@@ -33,7 +33,7 @@
 'use strict';
 
 const smoke = require('../e2e/pairing-smoke.js');
-const {toFields, signUp, writeInvitation, functionsHost, DOCS, PROJECT} = smoke;
+const {signUp, writeInvitation, functionsHost, DOCS, PROJECT} = smoke;
 
 /** How long a call waits before its one retry, in milliseconds. */
 const RETRY_AFTER_MS = 5000;
@@ -85,14 +85,18 @@ async function writeFinishedProfile(parent, role) {
   await call(`${DOCS}/users/${parent.uid}`, {
     method: 'PATCH',
     token: parent.token,
-    body: toFields({
+    // This file's own encoder, not the smoke's `toFields`, which writes a map as the text
+    // "[object Object]" and so had the rules refuse `termsAccepted`.
+    body: {fields: documentFields({
       name: parent.name,
       email: parent.email,
       id: parent.uid,
       firebaseUid: parent.uid,
       onboardingCompletedAt: '2026-11-01T09:00:00',
       parentRole: role,
-    }),
+      // Accepted, so the terms of service's question does not stand over the walk.
+      termsAccepted: {version: 1, acceptedAt: Date.parse('2026-11-01T09:00:00Z')},
+    })},
   });
 }
 

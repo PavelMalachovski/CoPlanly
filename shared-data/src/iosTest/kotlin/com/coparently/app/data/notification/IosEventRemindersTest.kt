@@ -76,12 +76,12 @@ class IosEventRemindersTest {
     @Test
     fun theReminderTextIsReminderWordingsInTheAppsLanguage() = runBlocking {
         val start = LocalDateTime(2026, 11, 18, 15, 0)
-        events = listOf(event("dentist", start, reminderMinutes = 60))
+        events = listOf(event("concert", start, reminderMinutes = 60))
 
         book.rearm()
 
-        val armed = center.requests.getValue("event-dentist")
-        val expected = echoWording().event("Title of dentist", millis(start))
+        val armed = center.requests.getValue("event-concert")
+        val expected = echoWording().event("Title of concert", millis(start))
         assertEquals(expected.title, armed.title)
         assertEquals(expected.body, armed.body)
         assertEquals("reminder_notification_text(start:${millis(start)})", armed.body)

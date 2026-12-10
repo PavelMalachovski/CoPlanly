@@ -50,6 +50,9 @@
     <string name="settings_custody_description">Betreuungsmuster festlegen (wochenweise, 2-2-3 usw.)</string>
     <string name="settings_about">Über CoPlanly</string>
     <string name="settings_about_tagline">Gemeinsamer Kalender für getrennt erziehende Eltern</string>
+    <string name="settings_contact_title">Haben Sie eine Frage?</string>
+    <string name="settings_contact_supporting">Schreiben Sie uns an %1$s</string>
+    <string name="settings_contact_subject">Frage zu CoPlanly</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_navigate">Öffnen</string>
 

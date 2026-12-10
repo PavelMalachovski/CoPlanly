@@ -46,4 +46,49 @@ class BillingRepositoryTest {
         val functions = Answering { throw IllegalStateException("offline") }
         assertEquals(VerifyOutcome.Unavailable, BillingRepository(functions).verifyPlay("t"))
     }
+
+    @Test
+    fun aNewPurchaseCarriesTheConsentToStartAtOnce() = runTest {
+        val functions = Answering { mapOf("state" to "active") }
+        BillingRepository(functions).verifyPlay("t", immediateStartConsent = true)
+        assertEquals(
+            "verifyPlaySubscription" to mapOf<String, Any>("purchaseToken" to "t", "immediateStartConsent" to true),
+            functions.calls.single()
+        )
+    }
+
+    @Test
+    fun aWithdrawalAnswersWithdrawn() = runTest {
+        val functions = Answering { mapOf("state" to "expired") }
+        assertEquals(WithdrawOutcome.WITHDRAWN, BillingRepository(functions).withdraw())
+        assertEquals("withdrawPlaySubscription", functions.calls.single().first)
+    }
+
+    @Test
+    fun aWithdrawalTooLateOrWithNothingToWithdrawSaysSo() = runTest {
+        val late = Answering {
+            throw CallableException(
+                CallableCode.FAILED_PRECONDITION,
+                mapOf("reason" to "withdrawal-period-over"),
+                "late",
+                null
+            )
+        }
+        assertEquals(WithdrawOutcome.PERIOD_OVER, BillingRepository(late).withdraw())
+        val nothing = Answering {
+            throw CallableException(
+                CallableCode.FAILED_PRECONDITION,
+                mapOf("reason" to "nothing-to-withdraw"),
+                "none",
+                null
+            )
+        }
+        assertEquals(WithdrawOutcome.NOTHING_TO_WITHDRAW, BillingRepository(nothing).withdraw())
+    }
+
+    @Test
+    fun aWithdrawalOfflineIsUnavailable() = runTest {
+        val functions = Answering { throw IllegalStateException("offline") }
+        assertEquals(WithdrawOutcome.UNAVAILABLE, BillingRepository(functions).withdraw())
+    }
 }

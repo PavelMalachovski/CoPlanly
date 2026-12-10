@@ -3,6 +3,7 @@ package com.coparently.app.presentation.billing
 import com.coparently.app.data.billing.BillingRepository
 import com.coparently.app.data.billing.FamilyEntitlementSource
 import com.coparently.app.data.billing.VerifyOutcome
+import com.coparently.app.data.billing.WithdrawOutcome
 import com.coparently.app.data.family.FamilyView
 import com.coparently.app.data.family.FamilyViewSource
 import com.coparently.app.data.platform.Analytics
@@ -17,6 +18,8 @@ import com.coparently.app.presentation.platform.StorePlanId
 import com.coparently.app.resources.Res
 import com.coparently.app.resources.billing_error_wrong_account
 import com.coparently.app.resources.billing_payment_pending
+import com.coparently.app.resources.billing_withdraw_period_over
+import com.coparently.app.resources.billing_withdrawn
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -103,12 +106,12 @@ class BillingViewModelTest {
 
     @Test
     fun aPurchaseVerifiesItsTokenOnce() = runTest(dispatcher) {
-        coEvery { repository.verifyPlay("t1") } returns VerifyOutcome.Verified(SubscriptionState.ACTIVE)
+        coEvery { repository.verifyPlay("t1", true) } returns VerifyOutcome.Verified(SubscriptionState.ACTIVE)
         val store = FakeStore()
         val vm = viewModel()
         vm.purchase(store, StorePlanId.YEARLY)
         advanceUntilIdle()
-        coVerify(exactly = 1) { repository.verifyPlay("t1") }
+        coVerify(exactly = 1) { repository.verifyPlay("t1", true) }
         assertEquals(PurchaseUiState.Done, vm.purchaseState.value)
         assertEquals(listOf(BillingViewModel.accountHash("alice")), store.hashes)
         assertEquals(
@@ -120,7 +123,7 @@ class BillingViewModelTest {
 
     @Test
     fun aRefusedVerificationIsShown() = runTest(dispatcher) {
-        coEvery { repository.verifyPlay("t1") } returns VerifyOutcome.Refused("wrong-account")
+        coEvery { repository.verifyPlay("t1", true) } returns VerifyOutcome.Refused("wrong-account")
         val vm = viewModel()
         vm.purchase(FakeStore(), StorePlanId.MONTHLY)
         advanceUntilIdle()
@@ -129,7 +132,7 @@ class BillingViewModelTest {
 
     @Test
     fun aPendingPaymentIsNotShownAsActive() = runTest(dispatcher) {
-        coEvery { repository.verifyPlay("t1") } returns VerifyOutcome.Verified(SubscriptionState.PENDING)
+        coEvery { repository.verifyPlay("t1", true) } returns VerifyOutcome.Verified(SubscriptionState.PENDING)
         val vm = viewModel()
         vm.purchase(FakeStore(), StorePlanId.MONTHLY)
         advanceUntilIdle()
@@ -154,6 +157,27 @@ class BillingViewModelTest {
         advanceUntilIdle()
         coVerify(exactly = 0) { repository.verifyPlay(any()) }
         assertEquals(PurchaseUiState.Idle, vm.purchaseState.value)
+    }
+
+    @Test
+    fun aWithdrawalWithinTheFourteenDaysSaysItIsDone() = runTest(dispatcher) {
+        coEvery { repository.withdraw() } returns WithdrawOutcome.WITHDRAWN
+        val vm = viewModel()
+        vm.withdraw()
+        advanceUntilIdle()
+        assertEquals(WithdrawUiState.Answered(true, UiText.Res(Res.string.billing_withdrawn)), vm.withdrawal.value)
+    }
+
+    @Test
+    fun aWithdrawalTooLateSaysSoAndChangesNothing() = runTest(dispatcher) {
+        coEvery { repository.withdraw() } returns WithdrawOutcome.PERIOD_OVER
+        val vm = viewModel()
+        vm.withdraw()
+        advanceUntilIdle()
+        assertEquals(
+            WithdrawUiState.Answered(false, UiText.Res(Res.string.billing_withdraw_period_over)),
+            vm.withdrawal.value
+        )
     }
 
     @Test

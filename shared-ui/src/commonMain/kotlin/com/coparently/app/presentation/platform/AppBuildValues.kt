@@ -26,6 +26,8 @@ package com.coparently.app.presentation.platform
  *   (`BuildConfig.CALENDAR_SHARING_GOOGLE`, `CoplanlyCalendarSharingGoogle`): on in debug builds, off in
  *   release until the owner settles Google's Limited Use wording; off, the answer sheet does not
  *   mention Google
+ * @property aiAssist Whether this build offers AI — the drafts, the summary and the assistant's tab
+ *   (`BuildConfig.AI_ASSIST_ENABLED`, the Info.plist key `CoplanlyAiAssist` on the iPhone)
  */
 data class AppBuildValues(
     val versionName: String,
@@ -38,4 +40,5 @@ data class AppBuildValues(
     val billing: Boolean = false,
     val calendarSharing: Boolean = false,
     val calendarSharingGoogle: Boolean = false,
+    val aiAssist: Boolean = false,
 )

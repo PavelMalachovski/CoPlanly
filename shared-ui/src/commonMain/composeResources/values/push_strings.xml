@@ -139,6 +139,8 @@
     <string name="push_trial_ending_soon_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free.</string>
     <string name="push_trial_ends_today_title">Free period ends within a day</string>
     <string name="push_trial_ends_today_body">Your family\u0027s free period ends on %1$s. Reading, the chat and answering stay free; creating and changing need a subscription.</string>
+    <string name="push_account_inactive_warning_title">Your account will be deleted</string>
+    <string name="push_account_inactive_warning_body">You haven\u0027t used CoPlanly for two years. Open the app by %1$s to keep your account and your records.</string>
 
     <!-- A calendar share (design 2026-12-04): one parent asks to see the other's calendar, and the
          other answers by its mode (busy times only, everything, or no). Client pushes; %1$s = the

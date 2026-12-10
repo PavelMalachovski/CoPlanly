@@ -75,7 +75,7 @@ class DueReminders(
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         // The title as it stands now, not as it stood when the reminder was armed; worded by
         // `:push-wording`, as the iPhone's local reminder is.
-        val text = words.reminderWording().eventAt(stored.title, startTime)
+        val text = words.reminderWording().eventAt(stored.title, startTime, stored.eventType)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text.title)

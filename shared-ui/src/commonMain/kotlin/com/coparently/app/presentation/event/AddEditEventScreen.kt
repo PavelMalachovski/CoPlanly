@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -90,6 +89,7 @@ import com.coparently.app.domain.files.RecordPhotoCodec
 import com.coparently.app.domain.files.RecordPhotoKind
 import com.coparently.app.domain.model.Event
 import com.coparently.app.domain.time.wallClockNow
+import com.coparently.app.domain.usecase.RecurrenceRule
 import com.coparently.app.presentation.calendar.CalendarViewModel
 import com.coparently.app.presentation.common.AdaptiveOptionRow
 import com.coparently.app.presentation.common.AdaptiveSwitch
@@ -99,7 +99,6 @@ import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.AppSnackbarHost
 import com.coparently.app.presentation.common.BarAction
 import com.coparently.app.presentation.common.CoParentHeaderViewModel
-import com.coparently.app.presentation.common.EventTypeIcons
 import com.coparently.app.presentation.common.FamilyMemberChips
 import com.coparently.app.presentation.common.FamilyMemberRefListSaver
 import com.coparently.app.presentation.common.FormSave
@@ -123,6 +122,8 @@ import com.coparently.app.presentation.common.rememberRecordPhoto
 import com.coparently.app.presentation.common.shellDrawsBars
 import com.coparently.app.presentation.common.toggling
 import com.coparently.app.presentation.components.TimePickerDialog
+import com.coparently.app.presentation.navigation.AssistantHandoffs
+import com.coparently.app.presentation.parentingplan.coParentLabel
 import com.coparently.app.presentation.platform.AppImage
 import com.coparently.app.presentation.platform.LocalFilePicker
 import com.coparently.app.presentation.platform.LocalPlatformImages
@@ -173,10 +174,6 @@ import com.coparently.app.resources.event_form_field_description_placeholder
 import com.coparently.app.resources.event_form_field_title_label
 import com.coparently.app.resources.event_form_field_title_placeholder
 import com.coparently.app.resources.event_form_for_members
-import com.coparently.app.resources.event_form_important_description
-import com.coparently.app.resources.event_form_important_description_named
-import com.coparently.app.resources.event_form_important_helper
-import com.coparently.app.resources.event_form_important_title
 import com.coparently.app.resources.event_form_not_found
 import com.coparently.app.resources.event_form_ok
 import com.coparently.app.resources.event_form_owner_unknown
@@ -207,6 +204,7 @@ import com.coparently.app.resources.event_reminder_2_hours
 import com.coparently.app.resources.event_reminder_30_min
 import com.coparently.app.resources.event_reminder_none
 import com.coparently.app.resources.event_repeat_biweekly
+import com.coparently.app.resources.event_repeat_custom
 import com.coparently.app.resources.event_repeat_daily
 import com.coparently.app.resources.event_repeat_monthly
 import com.coparently.app.resources.event_repeat_none
@@ -298,7 +296,7 @@ internal fun showParentOwnerSelector(
  * Whose day a new event falls on, chosen for the parent (21 October 2026): the parent the
  * family's schedule gives the start date to, swaps included, else the parent creating it.
  *
- * On the co-parent's day it waits for their answer unless it is marked important
+ * Whatever day it falls on, a shared event waits for the co-parent's answer
  * ([com.coparently.app.domain.events.EventAcceptanceTransition.required]).
  *
  * @param custodyParent The slot `CustodyResolver` answers for the start date, or null.
@@ -309,22 +307,16 @@ internal fun autoEventOwner(custodyParent: String?, mySlot: String?): String? = 
 /**
  * Whether a description typed now will be read by the co-parent when they answer (phase 2, spec
  * §5.2): the same rule as [com.coparently.app.domain.events.EventAcceptanceTransition.required], for
- * a new event — paired, not private, not important, and on the co-parent's days. An edit never asks
- * again, so it answers false; so does an owner or a slot not known yet.
+ * a new event — paired and not private, on any day (owner, 9 December 2026: every event a parent
+ * adds waits for the other's answer). An edit never asks again, so it answers false.
  *
  * @param isNewEvent Whether the form creates an event rather than editing one.
- * @param mySlot The signed-in parent's own slot.
  */
-@Suppress("LongParameterList") // the rule's own inputs, each pinned by a test
 internal fun descriptionReachesCoParent(
     isNewEvent: Boolean,
     isPaired: Boolean,
-    isPrivate: Boolean,
-    isImportant: Boolean,
-    parentOwner: String?,
-    mySlot: String?
-): Boolean = isNewEvent && isPaired && !isPrivate && !isImportant &&
-    !parentOwner.isNullOrBlank() && !mySlot.isNullOrBlank() && parentOwner != mySlot
+    isPrivate: Boolean
+): Boolean = isNewEvent && isPaired && !isPrivate
 
 /**
  * Screen for adding or editing an event.
@@ -383,6 +375,9 @@ fun AddEditEventScreen(
     // MVP1 fields: recurrence, reminder, privacy
     var recurrencePattern by rememberSaveable { mutableStateOf<String?>(null) }
     var recurrenceEndDate by rememberSaveable(stateSaver = NullableLocalDateSaver) { mutableStateOf<LocalDate?>(null) }
+    // The custom rule `recurrencePattern` holds, if it is one, and whether its dialog is open.
+    val customRule = remember(recurrencePattern) { RecurrenceRule.parse(recurrencePattern) }
+    var showCustomRepeat by rememberSaveable { mutableStateOf(false) }
     var showRecurrenceEndPicker by remember { mutableStateOf(false) }
     var reminderMinutes by rememberSaveable {
         mutableStateOf<Int?>(if (eventId == null) DEFAULT_REMINDER_MINUTES else null)
@@ -406,7 +401,6 @@ fun AddEditEventScreen(
     // Custom event types are read from encrypted prefs; load them off the main thread
     // so opening the screen isn't blocked by the (synchronous) decrypt on first composition.
     var customEventTypes by remember { mutableStateOf<List<String>>(emptyList()) }
-    var customEventTypeIcons by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var addingEventType by rememberSaveable { mutableStateOf(false) }
     // As ISO text (`DateTimeSavers.kt`), never by Java serialization, which R8 can break.
     var startDate by rememberSaveable(stateSaver = LocalDateSaver) { mutableStateOf(initialDate ?: systemToday()) }
@@ -544,7 +538,6 @@ fun AddEditEventScreen(
     // Load user-defined event types asynchronously (encrypted-prefs read off Main)
     LaunchedEffect(Unit) {
         customEventTypes = withContext(Dispatchers.IO) { viewModel.customEventTypes() }
-        customEventTypeIcons = withContext(Dispatchers.IO) { viewModel.customEventTypeIcons() }
     }
 
     // Seed the owner from the signed-in user's slot once ParentsSource resolves it, as long as
@@ -579,7 +572,20 @@ fun AddEditEventScreen(
     // what the parent typed, so the event is re-read only as the snapshot a save copies from.
     var seeded by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(eventId) {
-        if (eventId != null) {
+        // An event the assistant prepared (AssistantHandoffs): its fields, for the parent to check
+        // and save. Consumed once, so a rotation keeps what was typed over it.
+        val prepared = if (eventId == null && !seeded) AssistantHandoffs.consumeEvent() else null
+        if (prepared != null) {
+            seeded = true
+            title = prepared.title
+            description = prepared.description.orEmpty()
+            startDate = prepared.date
+            allDay = prepared.startTime == null
+            prepared.startTime?.let { start ->
+                startTime = start
+                endTime = prepared.endTime ?: start.plusHour()
+            }
+        } else if (eventId != null) {
             scope.launch {
                 val event = viewModel.getEventById(eventId)
                 event?.let {
@@ -718,7 +724,7 @@ fun AddEditEventScreen(
     // A new event on the co-parent's days waits for their answer (phase 3a): the parent is asked when
     // it should be answered by, under the same rule that tells them the description will be read.
     val waitsForCoParent =
-        descriptionReachesCoParent(eventId == null, isPaired, isPrivate, isImportant, parentOwner, currentUser?.slot)
+        descriptionReachesCoParent(eventId == null, isPaired, isPrivate)
     var answerBy by rememberSaveable(stateSaver = AnswerByPickSaver) { mutableStateOf(AnswerByPick.DEFAULT) }
     val leave = rememberDiscardGuard(dirty = editsUnsaved && !isSaving && !isDeleting, onLeave = onCancel)
 
@@ -1039,16 +1045,14 @@ fun AddEditEventScreen(
                         descriptionReachesCoParent(
                             isNewEvent = eventId == null,
                             isPaired = isPaired,
-                            isPrivate = isPrivate,
-                            isImportant = isImportant,
-                            parentOwner = parentOwner,
-                            mySlot = currentUser?.slot
+                            isPrivate = isPrivate
                         ) -> {
                             {
                                 Text(
                                     stringResource(
                                         Res.string.event_form_description_coparent_hint,
-                                        parentNames.labelFor(parentOwner)
+                                        // The co-parent who answers, whoever's day it is.
+                                        parentNames.coParentLabel()
                                     )
                                 )
                             }
@@ -1224,10 +1228,7 @@ fun AddEditEventScreen(
             ) {
                 val allTypes = (CalendarViewModel.DEFAULT_EVENT_TYPES + customEventTypes)
                     .map { type ->
-                        type to EventTypeIcons.withIcon(
-                            EventTypeIcons.iconFor(type, customEventTypeIcons),
-                            eventTypeLabel(type)
-                        )
+                        type to eventTypeLabel(type)
                     }
                 val selectedWord = stringResource(Res.string.event_form_cd_selected)
                 val notSelectedWord = stringResource(Res.string.event_form_cd_not_selected)
@@ -1276,13 +1277,12 @@ fun AddEditEventScreen(
             if (addingEventType) {
                 NewEventTypeDialog(
                     onDismiss = { addingEventType = false },
-                    onAdd = { name, icon ->
+                    onAdd = { name ->
                         addingEventType = false
                         scope.launch {
-                            val added = withContext(Dispatchers.IO) { viewModel.addCustomEventType(name, icon) }
+                            val added = withContext(Dispatchers.IO) { viewModel.addCustomEventType(name) }
                             if (added != null) {
                                 customEventTypes = withContext(Dispatchers.IO) { viewModel.customEventTypes() }
-                                customEventTypeIcons = withContext(Dispatchers.IO) { viewModel.customEventTypeIcons() }
                                 eventType = added
                             }
                         }
@@ -1397,6 +1397,11 @@ fun AddEditEventScreen(
                 "weekly" to stringResource(Res.string.event_repeat_weekly),
                 "biweekly" to stringResource(Res.string.event_repeat_biweekly),
                 "monthly" to stringResource(Res.string.event_repeat_monthly)
+            ) + listOfNotNull(
+                // A custom rule (owner, 9 December 2026) is offered as itself, then "Custom…" to
+                // build one (`CustomRepeatDialog`).
+                customRule?.let { rule -> rule.encode() to recurrenceRuleText(rule, startDate) },
+                CUSTOM_REPEAT to stringResource(Res.string.event_repeat_custom)
             )
             val reminderOptions = REMINDER_OPTIONS.map { (value, labelRes) -> value to stringResource(labelRes) }
             // Picking a reminder is the moment notifications become relevant —
@@ -1406,15 +1411,19 @@ fun AddEditEventScreen(
             SectionGroup {
                 val repeatTitle = stringResource(Res.string.event_form_repeat)
                 val onRepeat: (String?) -> Unit = { value ->
-                    recurrencePattern = value
-                    if (value == null) recurrenceEndDate = null
+                    if (value == CUSTOM_REPEAT) {
+                        showCustomRepeat = true
+                    } else {
+                        recurrencePattern = value
+                        if (value == null) recurrenceEndDate = null
+                    }
                 }
                 // A dialog of radio rows on Android, the system's menu from the row on the iPhone.
                 AdaptiveOptionRow(
                     title = repeatTitle,
                     icon = Icons.Default.Repeat,
                     options = repeatOptions,
-                    selected = recurrencePattern,
+                    selected = customRule?.encode() ?: recurrencePattern,
                     onSelect = onRepeat,
                     row = { open ->
                         SectionRow(
@@ -1422,7 +1431,8 @@ fun AddEditEventScreen(
                             icon = Icons.Default.Repeat,
                             onClick = open,
                             trailing = {
-                                OptionValue(repeatOptions.firstOrNull { it.first == recurrencePattern }?.second)
+                                val shown = customRule?.encode() ?: recurrencePattern
+                                OptionValue(repeatOptions.firstOrNull { it.first == shown }?.second)
                             }
                         )
                     },
@@ -1430,7 +1440,7 @@ fun AddEditEventScreen(
                         EventOptionDialog(
                             title = repeatTitle,
                             options = repeatOptions,
-                            selected = recurrencePattern,
+                            selected = customRule?.encode() ?: recurrencePattern,
                             onSelect = { value ->
                                 onRepeat(value)
                                 dismiss()
@@ -1439,8 +1449,8 @@ fun AddEditEventScreen(
                         )
                     }
                 )
-                // Recurrence end date (optional, only for recurring events)
-                if (recurrencePattern != null) {
+                // Recurrence end date (optional, only for recurring events; a counted rule ends itself)
+                if (recurrencePattern != null && customRule?.count == null) {
                     Divider()
                     SectionRow(
                         title = stringResource(Res.string.event_form_repeat_until),
@@ -1497,88 +1507,12 @@ fun AddEditEventScreen(
                 )
             }
 
-            // Important Section. Deliberately a statement and not an obligation: the switch
-            // says the co-parent is expected, and nothing here blocks saving or chases them.
-            // The stronger reading — the co-parent must confirm attendance — is the event
-            // acceptance machinery pointed at a different question, and lives there.
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(dims.paddingMedium),
-                    verticalArrangement = Arrangement.spacedBy(dims.paddingSmall)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(dims.paddingSmall * 1.5f),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            AppIcon(
-                                imageVector = Icons.Default.PriorityHigh,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = stringResource(Res.string.event_form_important_title),
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                // Names the co-parent of the family on screen, whose presence the
-                                // mark requires (21 October 2026), and stays generic while unpaired.
-                                val expected = parentNames.parents.coParent
-                                Text(
-                                    text = if (expected != null) {
-                                        stringResource(
-                                            Res.string.event_form_important_description_named,
-                                            parentNames.labelForUid(expected.uid)
-                                        )
-                                    } else {
-                                        stringResource(Res.string.event_form_important_description)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        val importantLabel = stringResource(Res.string.event_form_important_title)
-                        AdaptiveSwitch(
-                            checked = isImportant,
-                            // Named for TalkBack: a bare switch beside its label reads as
-                            // "Switch, off" with nothing to say what it toggles.
-                            modifier = Modifier.semantics { contentDescription = importantLabel },
-                            onCheckedChange = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                isImportant = it
-                            },
-                            accessibilityLabel = importantLabel
-                        )
-                    }
-                    // Only once the switch is on: the helper says what the mark will mean, and
-                    // printing it while the flag is off would explain a state the event is not in.
-                    if (isImportant) {
-                        Text(
-                            text = stringResource(Res.string.event_form_important_helper),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            // While the event is important: whether the co-parent's shared calendar shows them busy
-            // then, ends before the event does, or has not been shared yet. Never a block on Save.
+            // While the event waits for the co-parent's answer: whether their shared calendar shows
+            // them busy then, ends before the event does, or has not been shared yet. Never a block
+            // on Save.
             ImportantEventCoParentWarning(
                 calendar = coParentForm,
-                isImportant = isImportant,
+                isImportant = waitsForCoParent,
                 start = formStartDateTime(startDate, startTime, allDay),
                 end = formEndDateTime(startDate, endTime, endDaySpan, keepNoEnd, allDay),
                 eventDay = startDate
@@ -1791,7 +1725,7 @@ fun AddEditEventScreen(
             if (waitsForCoParent) {
                 EventDeadline(
                     start = formStartDateTime(startDate, startTime, allDay),
-                    coParentName = parentNames.labelFor(parentOwner),
+                    coParentName = parentNames.coParentLabel(),
                     selected = answerBy,
                     onSelect = { answerBy = it }
                 )
@@ -1806,6 +1740,19 @@ fun AddEditEventScreen(
     }
 
     // Recurrence end date picker
+    if (showCustomRepeat) {
+        CustomRepeatDialog(
+            start = startDate,
+            initial = customRule,
+            onDismiss = { showCustomRepeat = false },
+            onDone = { rule ->
+                recurrencePattern = rule.encode()
+                // A counted rule ends itself; a calendar holds a count or an end date, not both.
+                if (rule.count != null) recurrenceEndDate = null
+                showCustomRepeat = false
+            }
+        )
+    }
     if (showRecurrenceEndPicker) {
         LocalDatePickerDialog(
             initialDate = recurrenceEndDate ?: startDate.plus(3, DateTimeUnit.MONTH),

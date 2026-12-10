@@ -70,6 +70,12 @@
     "google_oauth": {
       "exempt": "Server-only (closed to every client) and needs a real Google OAuth exchange; functions/test covers the hash check, firestore-tests the closed rule."
     },
+    "inactive_notices": {
+      "exempt": "Closed to every client; written only by the scheduled sweepInactiveAccounts for an account unused for 24 months, which no emulator run can age (functions/test/inactive-accounts.test.js); firestore-tests pins the closed rule."
+    },
+    "mail": {
+      "exempt": "Closed to every client; the e-mail extension's queue, written only by sweepInactiveAccounts (functions/test/inactive-accounts.test.js); firestore-tests pins the closed rule."
+    },
     "billing_comps": {
       "exempt": "Closed to every client; the operator writes the comp list (setBillingComp, tools/billing/seed-comps.js), and functions/test/billing-family.test.js covers what a comp changes."
     },
@@ -362,9 +368,7 @@
       "exempt": "Nothing produces it since the notification audit of 9 November 2026: an event is announced by its chat card, and SyncService no longer queues a push for the rows it carries up (TwoParentRequestsAndEventPushesTest#anEventTheSyncUploadsQueuesNoPushOfItsOwn pins the absence). It survives in PushPayload, PUSH_TEXT and the rules allow-list for older builds."
     },
     "event_important": {
-      "e2e": [
-        "TwoParentRequestsAndEventPushesTest#anImportantEventOnBobsDayLandsAtOnceAndTellsHimHeIsExpected"
-      ]
+      "exempt": "Nothing in this build produces it: since 9 December 2026 every shared event waits for the other parent's answer and the important mark left the form (TwoParentRequestsAndEventPushesTest#anEventOnAlicesOwnDayWaitsForBobsAnswer pins that none is queued). It survives in PushPayload, PUSH_TEXT and the rules allow-list for older builds."
     },
     "event_updated": {
       "exempt": "Nothing produces it: no client path queues it since SyncService.notifyEventUpdate was deleted (notification audit, 9 November 2026), and no function writes event pushes any more. It survives in PushPayload, PUSH_TEXT and the rules allow-list for older builds."
@@ -484,6 +488,9 @@
       ],
       "checklist": ["3.50"]
     },
+    "account_inactive_warning": {
+      "exempt": "Queued only by the scheduled sweepInactiveAccounts for an account unused for 24 months, which no emulator run can age; functions/test/inactive-accounts.test.js reads the queued push back, and firestore-tests refuses a client queuing it."
+    },
     "request_reminder": {
       "e2e": [
         "TwoParentServerClocksTest#theAnsweringParentIsRemindedByTheServer"
@@ -546,8 +553,14 @@
     "aiAssist": {
       "exempt": "Calls a paid external model (Claude on Vertex AI) that no Firebase emulator provides, and is off until the owner configures it; one parent asks for a draft only they see, so no second phone is involved. functions/test/ai-assist.test.js covers the consent gate, the thread and pairing checks, the 20-message cap, the numbers-only summary, the quota and the no-text logging."
     },
+    "aiAgent": {
+      "exempt": "Calls a paid external model (Claude on Vertex AI) that no Firebase emulator provides, and is off until the owner configures it; it only reads, and what it prepares goes through the swap sheet and event form, whose two-parent tests already run. functions/test/ai-agent.test.js covers the consent and family gates, the one-family reads, the co-parent's consent for busy time, the prepared actions, the round limit and the no-text logging."
+    },
     "verifyPlaySubscription": {
       "exempt": "Needs a real Google Play purchase token and the Play Developer API, which no emulator provides; functions/test/billing-play.test.js covers it against a fake Play API, and device check covers a real purchase."
+    },
+    "withdrawPlaySubscription": {
+      "exempt": "Revokes a real Google Play purchase through the Play Developer API, which no emulator provides; functions/test/billing-play.test.js covers the 14-day rule, the purchaser check and an outage against a fake Play API, and device check §3.52 covers a real withdrawal."
     },
     "setBillingComp": {
       "exempt": "Operator-only: puts an address on the family subscription's comp list; functions/test/billing-family.test.js covers what a comp changes."

@@ -13,6 +13,7 @@ internal object SfSymbols {
     fun forTab(tab: BottomNavDestination): String = when (tab) {
         BottomNavDestination.HOME -> "house"
         BottomNavDestination.CALENDAR -> "calendar"
+        BottomNavDestination.ASSISTANT -> "sparkles"
         BottomNavDestination.CHAT -> "bubble.left.and.bubble.right"
         BottomNavDestination.FAMILY -> "person.2"
     }

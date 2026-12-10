@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 /**
  * Pins [AppDestinationCatalog], the data half of the destinations both shells read (MON-24 phase
  * 3): every route of [Screen] the graph declares is in it exactly once, and each has the kind a
- * shell builds it as — the four tabs as tab roots, Expenses full width (design item 19's
+ * shell builds it as — the tabs as tab roots, Expenses full width (design item 19's
  * exception), the forms as forms and the screens before the app proper as the root flow.
  */
 class AppDestinationsTest {
@@ -18,11 +18,11 @@ class AppDestinationsTest {
         val routes = AppDestinationCatalog.all.map { it.first }
         assertEquals(routes.size, routes.toSet().size, "a route appears twice")
         assertEquals(SCREEN_ROUTES.toSet(), routes.toSet())
-        assertEquals(54, routes.size)
+        assertEquals(55, routes.size)
     }
 
     @Test
-    fun `the four tabs are tab roots`() {
+    fun `the tabs are tab roots`() {
         BottomNavDestination.entries.forEach { tab ->
             assertEquals(DestinationKind.TAB_ROOT, kinds[tab.route], tab.name)
         }
@@ -101,6 +101,7 @@ class AppDestinationsTest {
             Screen.Onboarding.route,
             Screen.Home.route,
             Screen.Calendar.route,
+            Screen.Assistant.route,
             Screen.AddEvent.route,
             Screen.Settings.route,
             Screen.ChildInfo.route,

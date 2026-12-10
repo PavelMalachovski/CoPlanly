@@ -29,6 +29,21 @@ class ReminderWording(private val strings: WordingStrings, private val clock: Re
         PushText(title, strings.string("reminder_notification_text", startTime))
 
     /**
+     * [eventAt] with what to bring under the time, when the event's [eventType] or [title] names
+     * something ([ReminderHints], owner, 9 December 2026): "Starts at 15:00" over "Don't forget the
+     * insurance card." An event that names nothing reads as [eventAt] does.
+     */
+    fun eventAt(title: String, startTime: String, eventType: String?): PushText {
+        val plain = eventAt(title, startTime)
+        val hint = ReminderHints.of(title, eventType) ?: return plain
+        return PushText(plain.title, plain.body + "\n" + strings.string(hint.key))
+    }
+
+    /** [event] with what to bring, as [eventAt] with a type words it. */
+    fun event(title: String, startMillis: Long, eventType: String?): PushText =
+        eventAt(title, clock.eventStart(startMillis), eventType)
+
+    /**
      * The payer's reminder of this month's child support: the due day, epoch [dueMillis] (the start
      * of that day in the reader's zone), in the medium date style, and [amount] (plain decimal text)
      * in [currency], to be paid to [payeeName].

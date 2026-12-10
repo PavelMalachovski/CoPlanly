@@ -55,7 +55,13 @@ Then decide the risk to the people concerned — not to the company:
 | High risk | **Any health data of a child**; messages; vault documents; data reached by an ex-partner | **Yes, within 72 h** | **Yes, without undue delay** (Art. 34) |
 
 Health data about children is high risk by default. Assume notification to both unless counsel
-concludes otherwise in writing.
+concludes otherwise in writing. **Fixing the code is not a reason not to notify**: a decision not
+to notify a breach that touched a child's health data is recorded in the register (§6) with
+counsel's written conclusion, or it is not a decision. The October 2026 cross-family leak was left
+unnotified for six weeks on exactly that reasoning (`incidents/2026-10-cross-family-leak.md`).
+
+An incident's assessment, runbook and draft notices go in `incidents/`, without any uid, name or
+family id: the repository is public, and those facts belong in the register.
 
 ## 4. Within 72 hours: notify the ÚOOÚ (Art. 33)
 

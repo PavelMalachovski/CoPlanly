@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
  *
  * What it proves:
  * - **The trial starts when the pair forms**: `onFamilyCreated` writes `family_billing/{familyId}`
- *   with both parents as members and a trial of exactly fourteen days, not comped and unpaid.
+ *   with both parents as members and a trial of exactly thirty days, not comped and unpaid.
  * - **Both parents read it, by id**, as the rules allow a member.
  * - **A third account reads nothing.**
  * - **Both parents are told before the trial ends** (design 2026-12-04): the daily sweep queues

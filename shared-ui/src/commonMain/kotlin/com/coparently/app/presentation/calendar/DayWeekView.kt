@@ -99,9 +99,8 @@ import com.coparently.app.domain.time.minus
 import com.coparently.app.domain.time.plus
 import com.coparently.app.domain.time.wallClockNow
 import com.coparently.app.presentation.common.AppIcon
-import com.coparently.app.presentation.common.EventTypeIcons
 import com.coparently.app.presentation.common.FamilyMember
-import com.coparently.app.presentation.common.LocalCustomEventTypeIcons
+import com.coparently.app.presentation.common.LocalFamilyView
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.common.displayName
 import com.coparently.app.presentation.common.placeDescription
@@ -337,6 +336,8 @@ private fun DayWeekPage(
     familyMembers: List<FamilyMember> = emptyList(),
     coParentBusy: CoParentBusyLayer? = null
 ) {
+    // Who is looking, for `movableBy`: a waiting event is moved only by the parent who asked.
+    val viewerUid = LocalFamilyView.current.me
     val dims = dimensions()
     // The reader's clock (L-7): a 12-hour label carries its day-period marker, and only then is
     // the gutter wider — a 24-hour layout is exactly what it was.
@@ -791,10 +792,15 @@ private fun DayWeekPage(
                                         // A recurring event is drawn once per occurrence
                                         // but stored once: a move or resize would write
                                         // this occurrence's times onto the whole series.
-                                        // A waiting event is moved by neither parent until it is
-                                        // answered: it is a question, not yet a plan.
-                                        resizable = !seg.clamped && !seg.event.isRecurring && !seg.event.isWaiting(),
-                                        draggable = !seg.clamped && !seg.event.isRecurring && !seg.event.isWaiting(),
+                                        // A waiting event is moved only by the parent who asked
+                                        // (`movableBy`): to the other it is a question to answer.
+                                        resizable = !seg.clamped && !seg.event.isRecurring &&
+                                            seg.event.movableBy(viewerUid),
+                                        // A slice of a multi-day or overnight event moves the whole
+                                        // event by the same days and minutes, its length kept (owner,
+                                        // 9 December 2026: "a large event cannot be moved"); only its
+                                        // resize stays off, since a slice's edges are not the event's.
+                                        draggable = !seg.event.isRecurring && seg.event.movableBy(viewerUid),
                                         showTime = daysCount == 1,
                                         // FAM-5: who it is about, at two members and not at one.
                                         memberMark = remember(seg.event.forMembers, familyMembers) {
@@ -970,7 +976,7 @@ private fun EventChip(
     // times for multi-day / overnight events, which are clamped to each day).
     displayStart: LocalDateTime = event.startDateTime,
     displayEnd: LocalDateTime = event.endDateTime ?: event.startDateTime.plus(1, DateTimeUnit.HOUR),
-    // Continuation segments of multi-day events are not resizable/movable (ambiguous).
+    // A slice of a multi-day event is moved as the whole event, never resized (its edges are the day's).
     resizable: Boolean = true,
     draggable: Boolean = true,
     // Day view spells the time out under the title; week view leaves it to the block's
@@ -998,7 +1004,7 @@ private fun EventChip(
     // Where the event stands for the family on screen: an earlier family's event is drawn
     // neutral, because its slot colour would now name the wrong person (design refresh item 12).
     val place = placeOf(event.placementFamilyId, event.createdByFirebaseUid)
-    // A private event wears its author's own colour (eventColourSlot).
+    // Its author's colour (eventColourSlot), neutral for an earlier family's.
     val colourOwner = if (place == RecordPlace.EARLIER_FAMILY) "" else eventColourSlot(event, parentNames)
 
     // The owner's colour at the block alpha `ParentColorsTest` holds the title to AA on, over
@@ -1325,13 +1331,20 @@ private fun EventChip(
                                         val rawMinuteShift = (totalDrag.y / hourHeightPx * 60f).roundToInt()
                                         val snapSteps = (rawMinuteShift / MOVE_SNAP_MINUTES.toFloat()).roundToInt()
                                         val minuteShift = snapSteps * MOVE_SNAP_MINUTES
-                                        if (dayOffset != 0 || minuteShift != 0) {
-                                            val newStart = resizedTime(
-                                                event.startDateTime.plus(dayOffset, DateTimeUnit.DAY),
-                                                minuteShift.toFloat() / 60f * hourHeightPx,
-                                                hourHeightPx,
-                                                MOVE_SNAP_MINUTES
-                                            )
+                                        // An all-day event moves by whole days: its time of day
+                                        // is midnight to the last minute, never a dragged hour.
+                                        val allDay = AllDayEvent.isAllDay(event)
+                                        if (dayOffset != 0 || (minuteShift != 0 && !allDay)) {
+                                            val newStart = if (allDay) {
+                                                event.startDateTime.plus(dayOffset, DateTimeUnit.DAY)
+                                            } else {
+                                                resizedTime(
+                                                    event.startDateTime.plus(dayOffset, DateTimeUnit.DAY),
+                                                    minuteShift.toFloat() / 60f * hourHeightPx,
+                                                    hourHeightPx,
+                                                    MOVE_SNAP_MINUTES
+                                                )
+                                            }
                                             val targetMinuteOfDay = newStart.hour * 60 + newStart.minute
                                             onDragDrop(event.id, newStart.date, targetMinuteOfDay)
                                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1403,11 +1416,8 @@ private fun EventChip(
                     )
                 }
                 Text(
-                    // The type's icon first, as on a month pill (December 2026).
-                    text = EventTypeIcons.withIcon(
-                        EventTypeIcons.iconFor(event.eventType, LocalCustomEventTypeIcons.current),
-                        event.title
-                    ),
+                    // The title alone, as on a month pill (no type icon since 9 December 2026).
+                    text = event.title,
                     // Hyphenated in the reader's language rather than cut ("Pla-/vá-/ní", not
                     // "Plaván" over "í"), on as many lines as the block is tall (UX audit H2).
                     // A week column fits about seven characters a line; the one-line fallback this

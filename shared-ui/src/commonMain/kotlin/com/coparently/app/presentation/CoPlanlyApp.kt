@@ -27,6 +27,7 @@ import com.coparently.app.presentation.common.LocalFamilyView
 import com.coparently.app.presentation.common.LocalPhotoViewerUid
 import com.coparently.app.presentation.common.ParentPaletteViewModel
 import com.coparently.app.presentation.common.rememberAppMessages
+import com.coparently.app.presentation.legal.TermsAcceptanceGate
 import com.coparently.app.presentation.navigation.NavGraph
 import com.coparently.app.presentation.platform.LocalAppBuildValues
 import com.coparently.app.presentation.platform.LocalStoreBilling
@@ -171,6 +172,8 @@ fun AppProviders(darkTheme: Boolean?, content: @Composable () -> Unit) {
                 LocalPhotoViewerUid provides photoViewerUid
             ) {
                 content()
+                // The terms of service, asked once of an account that has not accepted them.
+                TermsAcceptanceGate()
             }
         }
     }

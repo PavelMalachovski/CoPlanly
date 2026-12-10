@@ -68,7 +68,11 @@ class EventReminderPlanner(
         val words = wording()
         return candidates.mapNotNull { event ->
             val plan = ReminderPlanner.nextReminder(event, now) ?: return@mapNotNull null
-            val text = words.event(event.title, plan.occurrenceStart.toInstant(zone).toEpochMilliseconds())
+            val text = words.event(
+                event.title,
+                plan.occurrenceStart.toInstant(zone).toEpochMilliseconds(),
+                event.eventType
+            )
             LocalReminder(
                 id = idOf(event.id),
                 atMillis = plan.remindAt.toInstant(zone).toEpochMilliseconds(),

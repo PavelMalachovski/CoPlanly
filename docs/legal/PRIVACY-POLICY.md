@@ -12,16 +12,12 @@
 >
 > ### Owner must fill
 >
-> Everything else in this document was filled from the code (September 2026). These are the
+> Everything else in this document was filled from the code (September 2026) and the controller from
+> the commercial register (Alamar P.M., s.r.o., December 2026). These are the
 > facts only the owner can supply; each is a `{{PLACEHOLDER}}` in the text below.
 >
 > | Placeholder | What goes in |
 > | --- | --- |
-> | `{{DATE}}` (twice) | The publication date, and the date the policy takes effect |
-> | `{{LEGAL_ENTITY_NAME}}`, `{{REGISTERED_ADDRESS}}`, `{{COMPANY_ID}}` | The controller: a person or a company, its address, and its registration number (IČO) |
-> | `{{PRIVACY_CONTACT_EMAIL}}` | An address somebody actually reads — it is the only route for a person who has uninstalled the app |
-> | `{{FIRESTORE_REGION}}` | The Firestore and Cloud Storage location of the production project, from the Firebase console (Firestore → Settings). It must be an EU location — see `LEGAL-REVIEW-2026-09.md` L-3. The functions' region is already stated (`europe-west3`) |
-> | `{{AI_VERTEX_REGION}}` | The Vertex AI region the writing help runs in (`AI_VERTEX_REGION` in `functions/.env`, an EU region such as `europe-west1`) — see "Writing help (AI)". Remove the section instead if the feature is not offered at publication |
 > | `{{AI_PROVIDER_RETENTION}}` | What Google keeps of a writing-help request on its side (prompt caching, abuse monitoring) under the project's Vertex AI settings, once the owner has checked and configured them — see `functions/README.md`, "AI assist" |
 >
 > The controller is a Czech *s.r.o.* (owner decision, September 2026). No DPO is appointed at
@@ -30,15 +26,15 @@
 > Delete this whole box before publishing; `tools/wrap-legal-page.js` keeps a draft banner on
 > the page until the last placeholder is gone.
 
-**Last updated:** {{DATE}}
-**Effective:** {{DATE}}
+**Last updated:** 16 December 2026
+**Effective:** 16 December 2026
 
 ## Who we are
 
-CoPlanly ("the app") is operated by {{LEGAL_ENTITY_NAME}}, {{REGISTERED_ADDRESS}}
-({{COMPANY_ID}}). We are the **data controller** for the personal data described here.
+CoPlanly ("the app") is operated by Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic
+(IČO 28391845, registered in the commercial register kept by the Municipal Court in Prague, file C 138282). We are the **data controller** for the personal data described here.
 
-Contact for any privacy question, including the rights listed below: {{PRIVACY_CONTACT_EMAIL}}.
+Contact for any privacy question, including the rights listed below: coplanly@gmail.com.
 
 We have not appointed a Data Protection Officer; the privacy contact above is read by a named
 person at the company, who handles every request.
@@ -78,6 +74,9 @@ Where something is *not* shared, we say so below.
 - If you agreed to it, when you gave consent to showing your co-parent the names of your events,
   and to which version of the wording (see "Your calendar, shown to your co-parent, only if you
   agree"). Your co-parent can read this record, as they read the rest of your profile.
+- Which version of the terms of service you accepted, and when — the record of our contract
+  (Art. 6(1)(b) and (f)). The app asks once, and again when the terms change. Your co-parent can
+  read it, as they read the rest of your profile.
 - How the stickers you receive address you — "dad", "mom" or a neutral "parent" — which the app
   asks once. It is used only to word your stickers (everywhere else the app uses your name), and
   your co-parent can see it.
@@ -256,7 +255,7 @@ We rely on the parents' authority to act for their child, not on the child's own
 **The child's own rights.** The information is about the child, so the rights below are the
 child's. While the child is a minor, their parents exercise them. A young person who wants to see
 or have deleted what was recorded about them — or an adult who was that child — can write to
-{{PRIVACY_CONTACT_EMAIL}}; we will verify who they are and answer within one month.
+coplanly@gmail.com; we will verify who they are and answer within one month.
 
 ### People you invite
 
@@ -355,14 +354,16 @@ was lawful before (Art. 7(3)).
 
 ### The family subscription
 
-Once two parents are linked, their family has a free period of 14 days, after which creating and
+Once two parents are linked, their family has a free period of 30 days, after which creating and
 changing shared records needs a subscription (the terms, §3a). For this we keep, on our servers:
 
 - **The family's subscription record** — its two members, when its free period started and ends,
   whether the family has free access, and which subscription pays for it (plan, state, the end of
   the paid period, whether it renews, and which parent bought it). Both parents can read it.
 - **The purchase record** — when you buy on Android: the Google Play purchase token and order
-  number, the plan, its state and dates, and your account. Nobody but our servers reads it. Google
+  number, the plan, its state and dates, your account, when you ticked that the subscription
+  should start at once, and when you withdrew from it, if you did — the evidence of your
+  withdrawal rights (Civil Code § 1823 and § 1834). Nobody but our servers reads it. Google
   Play also receives a one-way fingerprint (SHA-256) of your account identifier with the purchase,
   so a restored purchase can be matched to you; never your name or address.
 
@@ -370,6 +371,9 @@ Three days before the free period ends, and on its last day, our server sends bo
 notification that says so (unless the family already has a subscription or free access). It names
 nobody, is sent only if you have notifications switched on, and the record notes that it was sent so
 it is never sent twice.
+
+If you withdraw within 14 days of buying (the terms, §3a), our server asks Google Play to end the
+subscription and refund the part of the period you have not used, and notes when.
 
 We process both to perform the contract you made by subscribing, and to give the family the access
 it paid for (Art. 6(1)(b)). **Google Play takes the payment**, as a controller in its own right
@@ -385,7 +389,7 @@ when we end that access or when its owner asks.
 
 If a message from your co-parent is abusive, you can **report** it: press and hold it in the chat
 and choose *Report message*. The app then opens **your own email app** with a message to
-{{PRIVACY_CONTACT_EMAIL}} that contains the message's ID, the conversation's ID and when it was
+coplanly@gmail.com that contains the message's ID, the conversation's ID and when it was
 sent — **not the message's text**, which you may paste in yourself if you want us to read it.
 Nothing is sent until you send that email, and the app itself sends us nothing. We use what you
 send only to look into the report. **Blocking** your co-parent is unlinking from them (the
@@ -535,7 +539,7 @@ processing of your child's data in EduPage is the school's, under its own privac
 
 ### Writing help (AI), if you turn it on
 
-CoPlanly can offer two kinds of **writing help** from an AI model. Both are **optional and off
+CoPlanly can offer three kinds of **help** from an AI model. All are **optional and off
 until you agree**: the first time you use one, the app explains what is sent and asks for your
 consent, and you can withdraw it in Settings at any time. Nothing is sent before that, and nothing
 is sent unless you tap the button for it.
@@ -549,9 +553,20 @@ is sent unless you tap the button for it.
   name), handovers, swaps, the number of events, expenses and balances per currency — and our
   server asks the model to put **only those numbers** into a few neutral sentences. No message
   text, no event titles and nothing about your child's records is sent for this.
+- **The CoPlanly assistant.** You ask a question about your family's calendar in your own words
+  — "who were the children with last Christmas?", "find a day I could swap next month". Your
+  question and the conversation so far go to our server, which lets the model look up, **for the
+  family on screen only**: the custody schedule (who has the children on which days, agreed swaps
+  included), the family's shared events (title, time, type, note, who added it, whether it was
+  agreed), what is waiting for an answer, and your children's first names. It reads your
+  co-parent's busy times **only if they have chosen to share their calendar with you**, and their
+  event names only if they chose to share those too. It never reads the chat, a child's health
+  details, documents, expenses, private events or another family's records. When it suggests a
+  day swap or an event, the app opens it for you to check: **nothing is sent or saved unless you
+  do it yourself**. The conversation is kept only on your phone while the screen is open.
 
 **Who processes it.** The model is **Claude, made by Anthropic, run by Google on Google Cloud's
-Vertex AI** in the European Union ({{AI_VERTEX_REGION}}), under the same Google Cloud Data
+Vertex AI** in the European Union (Vertex AI's `eu` multi-region, which keeps processing inside the EU), under the same Google Cloud Data
 Processing Addendum as the rest of our infrastructure. Our server calls it as itself; your phone
 never talks to the model and holds no key for it. {{AI_PROVIDER_RETENTION}}
 
@@ -612,17 +627,17 @@ We do not sell personal data, and we do not use it for advertising.
 | **A professional both parents admit** | The calendar, custody schedule and parenting plan of that one family, read-only, until the grant expires | Because both of you consented |
 | **Your co-parent, after you delete your account** | The message thread, read-only, for 30 days | So they keep their own correspondence (see "Deleting your account") |
 | Google (Firebase), **our processor** | Account data, all synced content, files, push tokens, crash and usage data | Our hosting, database, file storage and messaging provider, acting only on our instructions |
-| Google (Vertex AI), **our processor**, running Anthropic's Claude model | Only if you use writing help: the last 20 messages of the thread and your note (reply suggestion), or the month's figures (summary) | To draft the text you asked for — see "Writing help (AI)" |
+| Google (Vertex AI), **our processor**, running Anthropic's Claude model | Only if you use AI help: the last 20 messages of the thread and your note (reply suggestion), the month's figures (summary), or your question with the calendar facts it looks up (assistant) | To draft the text you asked for — see "Writing help (AI)" |
 | Google (Calendar API) | Only your calendar, only if you connect it | The integration you enabled — for your Google Calendar, Google is responsible under its own privacy policy |
 | Apple, if you sign in with Apple | The authorisation code to exchange and, when you remove Apple or delete your account, the token to revoke | Sign in with Apple, which you chose — for your Apple ID, Apple is responsible under its own privacy policy |
 | Google Play, **a controller in its own right**, if you subscribe | The purchase and its payment, and a fingerprint of your account identifier | Selling the subscription and taking payment, under Google Play's terms — we never see your card |
 | Apple (Apple Push Notification service), **our processor**, if you use an iPhone | Your iPhone's push token and each notification sent to it, with the facts it carries (who, what, a title, an amount, a child's first name, the start of a message) | Delivering notifications to an iPhone, which only Apple's service can do |
 
 **Where your data is processed.** Our database and file storage are located in
-{{FIRESTORE_REGION}}. Our server functions — which link co-parents, send notifications, renew
+the European Union. Our server functions — which link co-parents, send notifications, renew
 Google Calendar access, register exports and delete accounts — run in Google's `europe-west3`
-region in Frankfurt, Germany. Writing help, if you use it, runs on Google Cloud's Vertex AI in
-{{AI_VERTEX_REGION}}, also in the European Union.
+region in Frankfurt, Germany. Writing help and the assistant, if you use them, run on Google Cloud's Vertex AI in its
+`eu` multi-region, also in the European Union.
 
 Some Google services we use run on Google's global infrastructure and may process data outside
 the European Economic Area: delivering push notifications (Firebase Cloud Messaging, and on an
@@ -647,7 +662,8 @@ daily on our servers, not by hand.
 
 | What | How long |
 | --- | --- |
-| Your account and everything you entered | Until you delete it, or delete the record |
+| Your account and everything you entered | Until you delete it, or delete the record. **An account nobody has opened for 24 months** is warned by a notification, and deleted **60 days** later as if you had deleted it yourself — unless you open the app in that time, which cancels it |
+| The record that we warned an unused account | Deleted when the account is used again or deleted |
 | A sticker | Until the two of you unlink, or either of you deletes their account |
 | A payment one of you recorded, and its confirmation | Until either parent deletes their account — it stays after the two of you unlink, as part of what you recorded |
 | A child support agreement and its proposal | Until the two of you unlink, or either of you deletes their account |
@@ -747,7 +763,7 @@ you delete from.** A copy your co-parent's phone had already downloaded stays on
 until they delete it or uninstall the app, and the same is true of any other phone you were
 signed in on.
 
-If you no longer have the app installed, write to {{PRIVACY_CONTACT_EMAIL}} from the address
+If you no longer have the app installed, write to coplanly@gmail.com from the address
 your account uses and we will delete the account for you within 30 days. The same steps are on
 our account-deletion page: https://coparently-a39c9.web.app/delete-account/.
 
@@ -771,7 +787,7 @@ Under the GDPR you have the right to:
 
 Most of these you can exercise directly in the app — everything you entered is visible and
 editable, and deletion is one screen away. For anything else, write to
-{{PRIVACY_CONTACT_EMAIL}}. We answer within one month (Art. 12(3)); we may ask you to confirm the
+coplanly@gmail.com. We answer within one month (Art. 12(3)); we may ask you to confirm the
 request from your account's email address, so that nobody else can ask for your data.
 
 Two limits come from the nature of the app and are not a refusal of your rights. **Messages cannot

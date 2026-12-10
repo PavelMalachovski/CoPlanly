@@ -9,8 +9,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A private event is drawn in its author's own colour, not in the colour of whoever's day it falls
- * on (tester feedback, 8 December 2026: the custody wash already says whose day it is).
+ * An event is drawn in its author's own colour, not in the colour of whoever's day it falls on: a
+ * private event since tester feedback of 8 December 2026, every event since the owner's decision of
+ * 9 December 2026 (the custody wash already says whose day it is).
  */
 class EventColourSlotTest {
 
@@ -48,8 +49,18 @@ class EventColourSlotTest {
     }
 
     @Test
-    fun `a shared event keeps the colour of whose day it falls on`() {
-        assertEquals("dad", eventColourSlot(event(isPrivate = false, createdBy = "u1"), names))
+    fun `a shared event takes its author's colour too`() {
+        assertEquals("mom", eventColourSlot(event(isPrivate = false, createdBy = "u1"), names))
+        assertEquals(
+            "dad",
+            eventColourSlot(event(isPrivate = false, createdBy = "u2").copy(parentOwner = "mom"), names)
+        )
+    }
+
+    @Test
+    fun `a shared event by somebody who is neither parent keeps the colour of whose day it is`() {
+        assertEquals("dad", eventColourSlot(event(isPrivate = false, createdBy = "friend"), names))
+        assertEquals("dad", eventColourSlot(event(isPrivate = false, createdBy = null), names))
     }
 
     @Test
@@ -59,10 +70,10 @@ class EventColourSlotTest {
     }
 
     @Test
-    fun `a private event's display copy wears its author's slot and a shared event is left as it is`() {
-        val own = event(isPrivate = true, createdBy = "u1")
-        assertEquals("mom", own.inAuthorColour(names).parentOwner)
-        val shared = event(isPrivate = false, createdBy = "u1")
-        assertEquals(shared, shared.inAuthorColour(names))
+    fun `a display copy wears its author's slot and an event already in it is left as it is`() {
+        assertEquals("mom", event(isPrivate = true, createdBy = "u1").inAuthorColour(names).parentOwner)
+        assertEquals("mom", event(isPrivate = false, createdBy = "u1").inAuthorColour(names).parentOwner)
+        val theirs = event(isPrivate = false, createdBy = "u2")
+        assertEquals(theirs, theirs.inAuthorColour(names))
     }
 }

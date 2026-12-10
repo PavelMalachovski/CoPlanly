@@ -758,6 +758,31 @@ service cloud.firestore {
              calendarTitlesConsentShapeValid(request.resource.data);
     }
 
+    // `termsAccepted` records which version of the terms of service the parent accepted, and when
+    // (the acceptance screen, `TermsAcceptance`): exactly `{version, acceptedAt}`, shaped and
+    // checked as `aiConsent` is, for the same reasons. It is evidence of the contract, so it sits on
+    // the owner's own profile and only the owner writes it. Pinned in
+    // `firestore-tests/rules/terms-accepted.test.js`.
+    function termsAcceptedShapeValid(data) {
+      return data.termsAccepted is map &&
+        data.termsAccepted.keys().hasOnly(['version', 'acceptedAt']) &&
+        data.termsAccepted.keys().hasAll(['version', 'acceptedAt']) &&
+        data.termsAccepted.version is int &&
+        data.termsAccepted.version >= 1 &&
+        ((data.termsAccepted.acceptedAt is int && data.termsAccepted.acceptedAt > 0) ||
+         (data.termsAccepted.acceptedAt is timestamp && data.termsAccepted.acceptedAt == request.time));
+    }
+
+    function termsAcceptedCreateValid() {
+      return !('termsAccepted' in request.resource.data) || termsAcceptedShapeValid(request.resource.data);
+    }
+
+    function termsAcceptedUpdateValid() {
+      return !('termsAccepted' in request.resource.data) ||
+             !('termsAccepted' in request.resource.data.diff(resource.data).affectedKeys()) ||
+             termsAcceptedShapeValid(request.resource.data);
+    }
+
     // `paymentIban`: the account this parent receives a settle-up payment on, which the co-parent's
     // phone turns into a payment code (`PaymentAccounts`). Written by its owner alone, like the
     // rest of the profile, and only as something an IBAN can be — the client checks the digits.
@@ -811,6 +836,7 @@ service cloud.firestore {
                       parentHealthKeyAbsent('allergies') &&
                       healthConsentValid(request.resource.data) &&
                       aiConsentCreateValid() &&
+                      termsAcceptedCreateValid() &&
                       calendarTitlesConsentCreateValid() &&
                       paymentIbanValid(request.resource.data) &&
                       parentRoleValid(request.resource.data) &&
@@ -854,6 +880,7 @@ service cloud.firestore {
                       parentHealthKeyNotWritten('allergies') &&
                       healthConsentValid(request.resource.data) &&
                       aiConsentUpdateValid() &&
+                      termsAcceptedUpdateValid() &&
                       calendarTitlesConsentUpdateValid() &&
                       paymentIbanValid(request.resource.data) &&
                       parentRoleValid(request.resource.data) &&
@@ -903,6 +930,24 @@ service cloud.firestore {
     // could make the server revoke somebody else's authorization. `exchangeAppleAuthCode`,
     // `unlinkApple` and `deleteAccount` run on Admin credentials and are its only door.
     match /apple_tokens/{userId} {
+      allow read, write: if false;
+    }
+
+    // ---- Inactive accounts (LEGAL-REVIEW L-16, December 2026) --------------------
+    // `inactive_notices/{uid}` is `{warnedAtMillis, deleteAfterMillis, lastActiveMillis}`: when the
+    // daily sweep warned an account idle for 24 months, and when it will delete it. **Closed to
+    // every client**: a parent who could delete their notice would only delay a warning, but one
+    // who could write a past `warnedAtMillis` would make the sweep delete a co-parent's account.
+    // `sweepInactiveAccounts` runs on Admin credentials and is its only reader and writer.
+    match /inactive_notices/{userId} {
+      allow read, write: if false;
+    }
+
+    // `mail/{id}` is what Firebase's "Trigger Email from Firestore" extension sends: today only the
+    // inactivity warning, written by `sweepInactiveAccounts`. **Closed to every client**: a writable
+    // queue would let anybody send mail from the project's address, and a readable one would show
+    // the recipients' addresses.
+    match /mail/{mailId} {
       allow read, write: if false;
     }
 

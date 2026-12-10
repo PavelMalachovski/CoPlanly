@@ -920,6 +920,14 @@
   "area": "Chat"
  },
  {
+  "material": "Outlined.AutoAwesome",
+  "sfSymbol": "sparkles",
+  "minIos": "13.0",
+  "keepMaterial": false,
+  "reason": null,
+  "area": "Navigation"
+ },
+ {
   "material": "AutoMirrored.Filled.Chat",
   "sfSymbol": "bubble.left.fill",
   "minIos": "13.0",

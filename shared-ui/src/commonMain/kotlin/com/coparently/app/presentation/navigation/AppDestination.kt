@@ -162,6 +162,7 @@ object AppDestinationCatalog {
         Screen.Auth.route to DestinationKind.ROOT_FLOW,
         Screen.Home.route to DestinationKind.TAB_ROOT,
         Screen.Calendar.route to DestinationKind.TAB_ROOT,
+        Screen.Assistant.route to DestinationKind.TAB_ROOT,
         Screen.AddEvent.route to DestinationKind.FORM,
         Screen.EditEvent.route to DestinationKind.FORM,
         Screen.Contacts.route to DestinationKind.PUSH,
@@ -446,6 +447,30 @@ internal fun appDestinations(
             },
             onSettingsClick = {
                 navController.navigate(Screen.Settings.route)
+            }
+        )
+    },
+
+    // The CoPlanly assistant (December 2026), a tab where the build offers AI: what it prepares
+    // opens where the parent checks and sends it — the calendar's swap selection, or the event
+    // form — never sent from here.
+    destination(
+        route = Screen.Assistant.route,
+        transitions = DestinationTransitions.TAB
+    ) {
+        val tabSwitcher = LocalTabSwitcher.current
+        val gate = LocalPaidActionGate.current
+        com.coparently.app.presentation.assistant.AssistantScreen(
+            onOpenSettings = { navController.navigate(Screen.Settings.route) },
+            onReviewSwap = { swap ->
+                AssistantHandoffs.offerSwap(swap)
+                tabSwitcher.select(BottomNavDestination.CALENDAR)
+            },
+            onReviewEvent = { event ->
+                gate.guard(PaidFeature.EVENTS) {
+                    AssistantHandoffs.offerEvent(event)
+                    navController.navigate(Screen.AddEvent.createRoute(event.date, event.startTime?.hour))
+                }
             }
         )
     },

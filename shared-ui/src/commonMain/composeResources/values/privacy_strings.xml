@@ -10,6 +10,11 @@
   wrong description is not informed (GDPR Art. 4(11); LEGAL-REVIEW-2026-09 L-13).
 -->
 <resources>
+    <string name="consent_data_title">What happens to your data</string>
+    <string name="consent_data_shared">What you add — events, messages, expenses and your children\u0027s records — is shared with your co-parent once you link. Private events stay private.</string>
+    <string name="consent_data_health">Your children\u0027s health details are kept only with your consent, which the app asks for when you first add them.</string>
+    <string name="consent_data_where">Your family\u0027s records are stored in the European Union. We never sell data and show no ads.</string>
+    <string name="consent_data_control">You can export your records, or delete your account and everything in it, at any time in the app.</string>
     <string name="consent_title">Help improve CoPlanly?</string>
     <string name="consent_body">CoPlanly can send usage statistics and crash reports to Google Firebase. They carry a random identifier of this installation, not your name or email, and tell us which screens are slow and which crashes are real — nothing else.</string>
     <string name="consent_never">Never included: your children\u0027s names or health details, your messages, your events, your expenses, or your receipts. Those are never part of statistics or crash reports.</string>

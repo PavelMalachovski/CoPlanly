@@ -13,9 +13,9 @@
 
 | | |
 | --- | --- |
-| Controller | {{LEGAL_ENTITY_NAME}}, {{REGISTERED_ADDRESS}}, IČO {{COMPANY_ID}} |
+| Controller | Alamar P.M., s.r.o., Jaurisova 515/4, Michle, 140 00 Praha 4, Czech Republic, IČO 28391845 |
 | Representative (Art. 27) | Not needed: established in the EU |
-| Privacy contact | {{PRIVACY_CONTACT_EMAIL}} — read by {{NAMED_PERSON}} |
+| Privacy contact | coplanly@gmail.com — read by {{NAMED_PERSON}} |
 | DPO | Not appointed (LEGAL-REVIEW L-14); reassess at ~10,000 families |
 | Joint controllers | None. Parents using the app for their own family are within the household exemption (Art. 2(2)(c)) for their own use; the company remains controller for the service (Recital 18). A professional admitted by both parents is an **independent** controller of what they read, under their own professional duties. |
 
@@ -23,12 +23,14 @@
 
 | Processor | Services | Terms | Location |
 | --- | --- | --- | --- |
-| Google Ireland Ltd / Google LLC (Firebase, Google Cloud) | Firestore, Cloud Storage, Cloud Functions, Authentication, Cloud Messaging, Analytics, Crashlytics, Cloud Logging; **Vertex AI** (Anthropic's Claude model, served by Google) for P15 once enabled | Google Cloud Data Processing Addendum; Firebase Data Processing and Security Terms; SCCs incorporated; for Vertex AI also Google's Service Specific Terms for generative AI / partner models (**to verify**, see P15) | Functions: `europe-west3`. Vertex AI: `AI_VERTEX_REGION`, an EU region (default `europe-west1`). Firestore/Storage: {{FIRESTORE_REGION}}. FCM, Auth, Analytics, Crashlytics: global |
+| Google Ireland Ltd / Google LLC (Firebase, Google Cloud) | Firestore, Cloud Storage, Cloud Functions, Authentication, Cloud Messaging, Analytics, Crashlytics, Cloud Logging; **Vertex AI** (Anthropic's Claude model, served by Google) for P15 once enabled | Google Cloud Data Processing Addendum; Firebase Data Processing and Security Terms; SCCs incorporated; for Vertex AI also Google's Service Specific Terms for generative AI / partner models (**to verify**, see P15) | Functions: `europe-west3`. Vertex AI: `AI_VERTEX_REGION`, an EU region (default `europe-west1`). Firestore/Storage: the European Union. FCM, Auth, Analytics, Crashlytics: global |
+| {{EMAIL_PROVIDER}}, through Firebase's "Trigger Email from Firestore" extension (December 2026) | Sends the inactivity warning (P1): the account address and the email's text, nothing else | The provider's DPA (**to sign** before `INACTIVE_ACCOUNTS_ENABLED` is switched on); SCCs if outside the EEA | **to confirm**: prefer an EU region |
 | Apple Inc. (Apple Push Notification service, APNs), from iPhone phase 4 part C (November 2026) | Delivers each push to an iPhone: Firebase Cloud Messaging hands it over with the iPhone's APNs token | Apple Developer Program License Agreement (APNs used only to deliver the app's notifications); transfer basis **to confirm** with counsel (Apple's Data Privacy Framework certification, see "Transfers") | Global |
 
 Google's sub-processors are listed by Google and accepted under the Addendum; whether Anthropic
 appears among them for Claude on Vertex AI is for counsel to confirm (P15). No other processor
-is used but Apple's push service for an iPhone (above): no email service, no support desk, no
+is used but Apple's push service for an iPhone and the email provider for the inactivity warning
+(above): no other email service, no support desk, no
 advertising or attribution SDK, and no AI service other than the one in P15, which the company
 reaches only through Google Cloud.
 
@@ -48,10 +50,10 @@ only what is specific to it.
 | --- | --- |
 | Purpose | Provide an account; link two co-parents; decide who may read what |
 | Data subjects | Parents |
-| Data | Name, email (from an Apple sign-in, possibly Apple's private relay address; Apple shares the name only at the first sign-in, and it fills only a blank profile name), the linked sign-in methods (email and password, Google, Apple — Firebase Auth's providers; the last cannot be removed), optional profile photo (Google), optional date of birth and phone, auth identifier, parent slot (and, for a moment after a pairing that moved it, the time it moved, `slotMovedAt`, removed by the parent's phone at its next sync), partner uids, FCM token (one per account: the phone that registered last, Android or iPhone), the phone's time zone (`timeZone`, an IANA name of at most 64 characters, written by the app with the profile, iPhone phase 4 part C: the server plans a request's reminders and keeps their quiet hours in it, P2), country and region, onboarding state, whether the family cares for children, pets or both (`caresFor`), health-data consent record `{version, atMillis}`, AI-assist consent record `{version, grantedAt}` (P15), consent to showing event names to the co-parent `calendarTitlesConsent` `{version, grantedAt}` (P16), optional IBAN for being paid a settle-up (`paymentIban`, October 2026), how stickers address the parent (`parentRole`: dad, mom or parent — asked once, used only to word stickers, October 2026) |
+| Data | Name, email (from an Apple sign-in, possibly Apple's private relay address; Apple shares the name only at the first sign-in, and it fills only a blank profile name), the linked sign-in methods (email and password, Google, Apple — Firebase Auth's providers; the last cannot be removed), optional profile photo (Google), optional date of birth and phone, auth identifier, parent slot (and, for a moment after a pairing that moved it, the time it moved, `slotMovedAt`, removed by the parent's phone at its next sync), partner uids, FCM token (one per account: the phone that registered last, Android or iPhone), the phone's time zone (`timeZone`, an IANA name of at most 64 characters, written by the app with the profile, iPhone phase 4 part C: the server plans a request's reminders and keeps their quiet hours in it, P2), country and region, onboarding state, whether the family cares for children, pets or both (`caresFor`), health-data consent record `{version, atMillis}`, AI-assist consent record `{version, grantedAt}` (P15), consent to showing event names to the co-parent `calendarTitlesConsent` `{version, grantedAt}` (P16), optional IBAN for being paid a settle-up (`paymentIban`, October 2026), how stickers address the parent (`parentRole`: dad, mom or parent — asked once, used only to word stickers, October 2026); the version of the terms of service accepted and when (`termsAccepted`, the record of the contract) |
 | Legal basis | Art. 6(1)(b) contract; the consent record is kept under Art. 7(1) to demonstrate consent |
 | Recipients | The linked co-parent (name, slot, photo, the sticker role, and the IBAN, from which their phone draws a QR payment code — nothing is sent to a bank); before linking, a signed-in person entering the inviter's code sees the inviter's **first name** only (`previewPairingInvitation`, rate-limited per account, writes nothing). An invitation's Google Play link carries the code as the install referrer, which the invited parent's app reads once on the phone to prefill it (Play Install Referrer API); nothing from it reaches the controller |
-| Retention | Life of the account; deleted at once on account deletion |
+| Retention | Life of the account; deleted at once on account deletion. **An account unused for 24 months** (no sign-in and no token refresh, read from Firebase Authentication's metadata) is warned by push and email (`inactive_notices/{uid}`, `mail/{id}`) and deleted 60 days later through the account-deletion path, unless used meanwhile (`sweepInactiveAccounts`, `functions/inactive-accounts.js`; LEGAL-REVIEW L-16, owner decision 5 December 2026). Off until `INACTIVE_ACCOUNTS_ENABLED=true` |
 | Where | `users/{uid}`, `families/{id}`, Firebase Auth, Room `users` |
 
 ### P1a. Sign in with Apple (MON-24 phase 4, part A, November 2026)
@@ -106,9 +108,9 @@ only what is specific to it.
 
 | | |
 | --- | --- |
-| Purpose | Giving a linked family its 14-day free period, then the access a subscription pays for; verifying Google Play purchases and following their renewals and cancellations |
+| Purpose | Giving a linked family its 30-day free period, then the access a subscription pays for; verifying Google Play purchases and following their renewals and cancellations |
 | Data subjects | Parents |
-| Data | `family_billing/{familyId}`: the two members' uids and their SHA-256 fingerprints, the trial's start and end, whether the family is comped, the paying subscription (plan, state, end of period, renewal, purchaser's uid) and how many other subscriptions were found. `billing_purchases/{token hash}`: the Play purchase token, order id, product and base plan, state, dates, acknowledgement and the purchaser's uid. Google Play receives a SHA-256 fingerprint of the purchaser's uid as the obfuscated account id |
+| Data | `family_billing/{familyId}`: the two members' uids and their SHA-256 fingerprints, the trial's start and end, whether the family is comped, the paying subscription (plan, state, end of period, renewal, purchaser's uid) and how many other subscriptions were found. `billing_purchases/{token hash}`: the Play purchase token, order id, product and base plan, state, dates (when the purchase started, when the buyer ticked that it should start at once, when they withdrew within 14 days), acknowledgement and the purchaser's uid. Google Play receives a SHA-256 fingerprint of the purchaser's uid as the obfuscated account id |
 | Legal basis | Art. 6(1)(b) — performing the subscription contract |
 | Recipients | The family's two parents read `family_billing`; nobody but the server reads `billing_purchases`. Google Play is an independent controller for the sale and payment |
 | Retention | `family_billing`: while both accounts exist, deleted with either. `billing_purchases`: until the purchaser deletes their account |
@@ -295,7 +297,20 @@ only what is specific to it.
 | Recipients | Google Cloud Vertex AI (processor), running Claude by Anthropic in the configured EU region. Nothing is sent to the co-parent: the draft goes back to the requester only |
 | Retention | Prompt and output: **not stored by the company** — held in the function's memory for one call; never logged (logs: uid, task, outcome, token counts, latency, HTTP status). `ai_usage/{uid}`: overwritten daily, deleted with the account. **Google's side — to verify and configure before enabling:** Vertex AI's prompt caching and abuse-monitoring logging for partner models, and whether the project qualifies for zero data retention; record the answer here and in the policy's `{{AI_PROVIDER_RETENTION}}` |
 | Where | `functions/ai-assist.js` (`aiAssist` callable, `europe-west3`); Vertex AI `rawPredict` in `AI_VERTEX_REGION` (EU only — the code refuses any other region); `ai_usage` (closed to every client) |
-| Note | Off until `AI_ENABLED=true` with a model and an EU region is configured, and behind a client feature flag until billing (MON-11). A per-account daily limit (`AI_DAILY_LIMIT`, default 30) bounds cost and misuse. Receipt OCR stays on-device and never reaches this processing |
+| Note | Off until `AI_ENABLED=true` with a model and an EU region is configured, and behind a client feature flag until billing (MON-11). A per-account daily limit (`AI_DAILY_LIMIT`, default 10) bounds cost and misuse. Receipt OCR stays on-device and never reaches this processing |
+
+### P15a. The CoPlanly assistant (optional, December 2026)
+
+| | |
+| --- | --- |
+| Purpose | Answer a parent's question about their family's calendar and prepare a day swap or an event for the parent to check and send themselves (`functions/ai-agent.js`) |
+| Data subjects | The requesting parent; the co-parent (their shared events, requests, and busy times only under their own P16 consent); the children (first names, custody days) |
+| Data | The parent's question and the conversation so far (≤ 16 turns of ≤ 2,000 characters, held on the phone only); looked up by the server for the family on screen alone: the custody schedule with agreed swaps and seasonal layers, the family's shared events (title, time, type, note ≤ 200 characters, author by first name, agreement status, repeat rule), open day swaps, change requests and a schedule proposal, the children's first names, the parents' first names; the co-parent's busy intervals only while their `calendar_shares` grant names this parent, with titles only in titles mode. **Never** the chat, child health data, documents, expenses, private events (never in Firestore) or another family's records |
+| Legal basis | **Art. 6(1)(a)** consent of the requesting parent (the AI consent, version 2, which names the assistant). The co-parent's shared events and requests: **Art. 6(1)(f)** — records the co-parent already shares with this parent for the purpose of co-parenting, read only in answer to that parent's question, not stored, with a right to object; their busy time and titles under their own consent (P16). **Art. 9:** an event title or note may reveal special-category data; minimised as for P15 (bounded text, no health records read) — for counsel to confirm with P15 |
+| Recipients | Google Cloud Vertex AI (processor), running Claude by Anthropic in the configured EU region. Nothing reaches the co-parent: a prepared swap or event opens in the app for the requester to send |
+| Retention | Question, tool results and answer: **not stored by the company**, held in the function's memory for one call and on the phone while the screen is open; never logged (logs: uid, outcome, rounds, action count, token counts, latency). `ai_usage/{uid}` as P15 (one count per question) |
+| Where | `functions/ai-agent.js` (`aiAgent` callable, `europe-west3`); Vertex AI as P15; the app's `presentation/assistant/` |
+| Note | Off with P15 (`AI_ENABLED`, the client's `AI_ASSIST_ENABLED`). Read-only by design: every tool reads, and a new tool is a new assessment (DPIA R17) |
 
 ### P16. A parent's calendar shown to the co-parent (optional, December 2026)
 
@@ -322,7 +337,7 @@ only what is specific to it.
 ## Transfers to third countries (Art. 30(1)(e))
 
 Functions run in the EU (`europe-west3`). AI writing help (P15) runs on Vertex AI in an EU region
-the code enforces (`europe-…`). Firestore and Storage: {{FIRESTORE_REGION}} — must be an
+the code enforces (`europe-…`). Firestore and Storage: the European Union — must be an
 EU location (LEGAL-REVIEW L-3). FCM, Firebase Authentication, Analytics and Crashlytics are global
 Google services: Google LLC is certified under the EU–US Data Privacy Framework, and the SCCs in
 Google's data processing terms apply as a fallback. A push to an iPhone is delivered by Apple's APNs,

@@ -154,8 +154,10 @@ final class ShellUITests: XCTestCase {
         _ = app.staticTexts["Welcome back!"].waitForExistence(timeout: 120)
         // The tour shoots this screen as `tour-auth`; its artifact holds `tour-` shots alone.
         if !touring { shot("00-sign-in") }
-        try type(email, into: field(labelled: "Email address"))
-        try type(password, into: field(labelled: "Password"))
+        // The form may keep the address of the session that just signed out, so it is replaced, not
+        // typed after (a second sign-in once read "a@b.coma@b.com" and was refused as invalid).
+        try type(email, into: field(labelled: "Email address"), replacing: true)
+        try type(password, into: field(labelled: "Password"), replacing: true)
         dismissKeyboard()
         let signInButton = try element(labelled: "Sign In", in: app.buttons)
         scrollWhollyIntoView(signInButton)
@@ -206,7 +208,12 @@ final class ShellUITests: XCTestCase {
         try require(block.waitForExistence(timeout: timeout), "The overflow menu did not open")
         shot("16-chat-overflow")
         // A tap outside a menu dismisses it, and does nothing else.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        // A tap can be spent on the keyboard's own dismissal when the composer held the focus, so it
+        // is tried again (at most three taps) before the menu counts as stuck open.
+        for _ in 0..<3 where block.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            if block.waitForNonExistence(timeout: 10) { break }
+        }
         try require(block.waitForNonExistence(timeout: timeout), "The overflow menu did not close")
     }
 
@@ -928,7 +935,9 @@ final class ShellUITests: XCTestCase {
         let enter = app.buttons["Enter a code"]
         guard enter.waitForExistence(timeout: timeout) else { return false }
         press(enter)
-        let holding = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", code, "No invitation matches that code")
+        // The field reports what it holds as its value or, on newer simulators, as its label.
+        let holding = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@ OR label CONTAINS %@",
+                                  code, code, "No invitation matches that code")
         let field = app.textViews.matching(holding).firstMatch
         let plain = app.textFields.matching(holding).firstMatch
         let refusal = element(labelledContaining: "No invitation matches that code")
@@ -945,10 +954,7 @@ final class ShellUITests: XCTestCase {
     private func documentPicker() throws {
         try goToFamilyRoot()
         let row = try element(containing: "Court orders, school letters")
-        let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        for _ in 0..<6 where row.frame.maxY > screenBottom {
-            app.swipeUp()
-        }
+        scrollIntoView(row)
         sleep(1)
         press(row)
         if !app.navigationBars["Family"].waitForNonExistence(timeout: 3) { press(row) }
@@ -972,6 +978,7 @@ final class ShellUITests: XCTestCase {
     private func inviteShareSheet() throws {
         try goToFamilyRoot()
         let row = try element(containing: "Linked: ")
+        scrollIntoView(row)
         press(row)
         if !app.navigationBars["Family"].waitForNonExistence(timeout: 3) { press(row) }
         press(try element(containing: "Add another co-parent"))
@@ -1182,10 +1189,7 @@ final class ShellUITests: XCTestCase {
     /// the back button.
     private func openFromSettings(_ title: String) throws {
         let row = try element(containing: title)
-        let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        for _ in 0..<6 where row.frame.maxY > screenBottom {
-            app.swipeUp()
-        }
+        scrollIntoView(row)
         // A tap while the list still glides after a swipe only stops it: let it settle, and tap
         // once more if the first tap was spent that way.
         sleep(1)
@@ -1220,10 +1224,7 @@ final class ShellUITests: XCTestCase {
     private func openCustodySetup() throws {
         try goToFamilyRoot()
         let row = try element(containing: "Custody schedule")
-        let screenBottom = app.windows.firstMatch.frame.maxY - 120
-        for _ in 0..<6 where row.frame.maxY > screenBottom {
-            app.swipeUp()
-        }
+        scrollIntoView(row)
         sleep(1)
         press(row)
         if !app.navigationBars["Family"].waitForNonExistence(timeout: 3) { press(row) }
@@ -1332,12 +1333,16 @@ final class ShellUITests: XCTestCase {
     /// On a simulator booted moments before, the first tap can land before the field takes focus,
     /// and typing then fails with "Neither element nor any descendant has keyboard focus" (CI, 23
     /// November 2026): the tap is repeated until the field holds the focus, three times at most.
-    private func type(_ text: String, into field: XCUIElement) throws {
+    private func type(_ text: String, into field: XCUIElement, replacing: Bool = false) throws {
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
         for _ in 0..<3 {
             press(field)
             _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
             if app.descendants(matching: .any).matching(focused).firstMatch.waitForExistence(timeout: 5) { break }
+        }
+        if replacing, let held = field.value as? String, !held.isEmpty, held != field.placeholderValue {
+            // A secure field reports dots, one per character, so the count is right for it too.
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count + 2))
         }
         app.typeText(text)
     }
@@ -1385,6 +1390,27 @@ final class ShellUITests: XCTestCase {
 
     /// Taps [element] where it is drawn. Compose's elements are not always reported hittable, so a
     /// tap at their centre stands in for XCUITest's own hit test.
+    /// Brings [element] into the window's readable band by short drags, not swipes: a swipe's fling
+    /// carried a row past the top of a list that had grown (Settings, the Family tab), under the bar,
+    /// and a tap there opened nothing.
+    private func scrollIntoView(_ element: XCUIElement) {
+        let screenBottom = app.windows.firstMatch.frame.maxY - 120
+        for _ in 0..<12 where element.frame.maxY > screenBottom {
+            drag(from: 0.7, to: 0.5)
+        }
+        for _ in 0..<4 where element.frame.minY < 140 {
+            drag(from: 0.5, to: 0.65)
+        }
+    }
+
+    /// A slow vertical drag over the window, from and to fractions of its height: it scrolls a
+    /// list by about that distance and leaves no fling behind it.
+    private func drag(from: CGFloat, to: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     private func press(_ element: XCUIElement) {
         if element.isHittable {
             element.tap()
@@ -1498,7 +1524,7 @@ final class ShellUITests: XCTestCase {
         "loading", "privacy_consent", "onboarding", "auth", "home", "calendar",
         "add_event?date={date}&hour={hour}", "edit_event/{eventId}", "contacts",
         "change_requests?eventId={eventId}&section={section}", "request_change/{eventId}", "settings",
-        "parenting_plan", "export?thread={thread}&family={family}", "month_review", "unassigned_records",
+        "parenting_plan", "export?thread={thread}&family={family}", "month_review", "assistant", "unassigned_records",
         "family_documents?family={family}", "support", "earlier_families", "earlier_family/{familyId}",
         "journal", "stickers", "journal_entry/{entryId}", "child_info", "child_detail/{childInfoId}",
         "edit_child_info/{childInfoId}", "pets", "pet_detail/{petId}", "edit_pet/{petId}",

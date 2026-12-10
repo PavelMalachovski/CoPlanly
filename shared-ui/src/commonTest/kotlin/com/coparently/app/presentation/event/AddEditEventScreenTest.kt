@@ -110,30 +110,21 @@ class AddEditEventScreenTest {
     }
 
     /** One state of the form when the hint is decided. */
-    private data class HintCase(
-        val isPaired: Boolean,
-        val isPrivate: Boolean,
-        val isImportant: Boolean,
-        val owner: String?,
-        val mySlot: String?
-    )
+    private data class HintCase(val isPaired: Boolean, val isPrivate: Boolean, val owner: String)
 
-    /** Every combination of the five, so nothing is left to the rule's own reading. */
+    /** Every combination, so nothing is left to the rule's own reading. */
     private val hintCases: List<HintCase> =
         listOf(true, false).flatMap { isPaired ->
             listOf(true, false).flatMap { isPrivate ->
-                listOf(true, false).flatMap { isImportant ->
-                    listOf("mom", "dad", null).flatMap { owner ->
-                        listOf("mom", null).map { mySlot -> HintCase(isPaired, isPrivate, isImportant, owner, mySlot) }
-                    }
-                }
+                listOf("mom", "dad").map { owner -> HintCase(isPaired, isPrivate, owner) }
             }
         }
 
     @Test
     fun `the description hint follows the rule that makes an event wait for an answer`() {
         // Phase 2, spec §5.2: the hint promises the co-parent will read the description when they
-        // answer, so it may appear exactly when the event will wait for their answer.
+        // answer, so it may appear exactly when the event will wait for their answer - since
+        // 9 December 2026 on any day.
         val at = LocalDateTime(2026, 10, 21, 16, 0)
         val event = Event(
             id = "e1",
@@ -146,35 +137,21 @@ class AddEditEventScreenTest {
         )
         for (case in hintCases) {
             val waits = EventAcceptanceTransition.required(
-                event.copy(
-                    isPrivate = case.isPrivate,
-                    isImportant = case.isImportant,
-                    parentOwner = case.owner ?: "mom"
-                ),
-                case.mySlot,
+                event.copy(isPrivate = case.isPrivate, parentOwner = case.owner),
                 if (case.isPaired) "u2" else null
             )
             val newEvent = descriptionReachesCoParent(
                 isNewEvent = true,
                 isPaired = case.isPaired,
-                isPrivate = case.isPrivate,
-                isImportant = case.isImportant,
-                parentOwner = case.owner,
-                mySlot = case.mySlot
+                isPrivate = case.isPrivate
             )
 
             assertEquals(waits, newEvent, "$case")
-            if (case.owner == null) assertFalse(newEvent, "$case")
             // An edit never asks again, so its description reaches nobody new.
-            val edit = descriptionReachesCoParent(
-                isNewEvent = false,
-                isPaired = case.isPaired,
-                isPrivate = case.isPrivate,
-                isImportant = case.isImportant,
-                parentOwner = case.owner,
-                mySlot = case.mySlot
+            assertFalse(
+                descriptionReachesCoParent(isNewEvent = false, isPaired = case.isPaired, isPrivate = case.isPrivate),
+                "$case"
             )
-            assertFalse(edit, "$case")
         }
     }
 

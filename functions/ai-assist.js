@@ -45,7 +45,7 @@
  * The consent wording's version. A stored `aiConsent.version` below this no longer counts: bump
  * it when the consent dialog's wording changes, together with the app's mirror of the number.
  */
-const AI_CONSENT_VERSION = 1;
+const AI_CONSENT_VERSION = 2;
 
 /** The server-only collection holding each account's daily count. */
 const AI_USAGE_COLLECTION = 'ai_usage';
@@ -54,7 +54,7 @@ const AI_USAGE_COLLECTION = 'ai_usage';
 const REPLY_CONTEXT_MESSAGES = 20;
 
 /** The daily quota when `AI_DAILY_LIMIT` is unset. */
-const DEFAULT_DAILY_LIMIT = 30;
+const DEFAULT_DAILY_LIMIT = 10;
 
 /** The Vertex region when `AI_VERTEX_REGION` is unset. It must be an EU region either way. */
 const DEFAULT_VERTEX_REGION = 'europe-west1';
@@ -122,8 +122,8 @@ function aiConfig(env) {
   const project = trimmed(e.AI_VERTEX_PROJECT) || trimmed(e.GCLOUD_PROJECT) ||
       trimmed(e.GCP_PROJECT) || projectFromFirebaseConfig(e.FIREBASE_CONFIG);
   if (!model) problems.push('AI_MODEL is not set');
-  if (!/^europe-[a-z]+[0-9]+$/.test(region)) {
-    problems.push(`AI_VERTEX_REGION "${region}" is not an EU region (europe-…)`);
+  if (!/^europe-[a-z]+[0-9]+$/.test(region) && region !== 'eu') {
+    problems.push(`AI_VERTEX_REGION "${region}" is not an EU region (europe-… or the eu multi-region)`);
   }
   if (!project) problems.push('no Google Cloud project id');
 
@@ -143,6 +143,9 @@ function aiConfig(env) {
     switchedOn,
     problems,
     model,
+    // The assistant's own model (`AI_AGENT_MODEL`, owner decision, December 2026: a cheaper model
+    // for drafts and summaries, a stronger one for the assistant's tool use); the drafts' when unset.
+    agentModel: trimmed(e.AI_AGENT_MODEL) || model,
     region,
     project,
     dailyLimit,
@@ -191,7 +194,11 @@ function projectFromFirebaseConfig(raw) {
  * @return {string} The URL.
  */
 function vertexUrl(config) {
-  return `https://${config.region}-aiplatform.googleapis.com/v1/projects/${encodeURIComponent(config.project)}` +
+  // The `eu` multi-region (the one location newer Claude models are offered in inside the EU) has
+  // its own host; a regional location keeps the `<region>-aiplatform` host.
+  const host = config.region === 'eu' ?
+    'aiplatform.eu.rep.googleapis.com' : `${config.region}-aiplatform.googleapis.com`;
+  return `https://${host}/v1/projects/${encodeURIComponent(config.project)}` +
       `/locations/${config.region}/publishers/anthropic/models/${encodeURIComponent(config.model)}:rawPredict`;
 }
 
@@ -712,47 +719,61 @@ function vertexProvider(config, overrides) {
     return typeof token === 'string' ? token : (token && token.token);
   });
 
+  /**
+   * One Messages API call; every failure is an [AiProviderError] that names no content.
+   *
+   * @param {!Object} body The request body without `anthropic_version`.
+   * @return {!Promise<!Object>} The response JSON.
+   */
+  async function call(body) {
+    let token;
+    try {
+      token = await getAccessToken();
+    } catch (err) {
+      throw new AiProviderError('auth');
+    }
+    if (!token) throw new AiProviderError('auth');
+    const full = Object.assign({anthropic_version: VERTEX_ANTHROPIC_VERSION}, body);
+    if (config.temperature !== null && config.temperature !== undefined) full.temperature = config.temperature;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), config.timeoutMs);
+    let response;
+    try {
+      response = await doFetch(vertexUrl(config), {
+        method: 'POST',
+        headers: {'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json; charset=utf-8'},
+        body: JSON.stringify(full),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      throw new AiProviderError(err && err.name === 'AbortError' ? 'timeout' : 'network');
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!response.ok) throw new AiProviderError('http', response.status);
+    try {
+      return await response.json();
+    } catch (err) {
+      throw new AiProviderError('empty', response.status);
+    }
+  }
+
+  const tokensOf = (json) => {
+    const usage = (json && json.usage) || {};
+    return {
+      inputTokens: Number.isInteger(usage.input_tokens) ? usage.input_tokens : null,
+      outputTokens: Number.isInteger(usage.output_tokens) ? usage.output_tokens : null,
+    };
+  };
+
   return {
     async complete(request) {
-      let token;
-      try {
-        token = await getAccessToken();
-      } catch (err) {
-        throw new AiProviderError('auth');
-      }
-      if (!token) throw new AiProviderError('auth');
-
-      const body = {
-        anthropic_version: VERTEX_ANTHROPIC_VERSION,
+      const json = await call({
         max_tokens: request.maxTokens || config.maxTokens,
         system: request.system,
         messages: request.messages,
-      };
-      if (config.temperature !== null && config.temperature !== undefined) body.temperature = config.temperature;
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), config.timeoutMs);
-      let response;
-      try {
-        response = await doFetch(vertexUrl(config), {
-          method: 'POST',
-          headers: {'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json; charset=utf-8'},
-          body: JSON.stringify(body),
-          signal: controller.signal,
-        });
-      } catch (err) {
-        throw new AiProviderError(err && err.name === 'AbortError' ? 'timeout' : 'network');
-      } finally {
-        clearTimeout(timer);
-      }
-      if (!response.ok) throw new AiProviderError('http', response.status);
-
-      let json;
-      try {
-        json = await response.json();
-      } catch (err) {
-        throw new AiProviderError('empty', response.status);
-      }
+      });
       if (json && json.stop_reason === 'refusal') throw new AiProviderError('refusal');
       const text = (json && Array.isArray(json.content) ? json.content : [])
           .filter((block) => block && block.type === 'text' && typeof block.text === 'string')
@@ -760,13 +781,28 @@ function vertexProvider(config, overrides) {
           .join('')
           .trim();
       if (!text) throw new AiProviderError('empty');
-      const usage = (json && json.usage) || {};
-      return {
-        text,
-        inputTokens: Number.isInteger(usage.input_tokens) ? usage.input_tokens : null,
-        outputTokens: Number.isInteger(usage.output_tokens) ? usage.output_tokens : null,
-        stopReason: typeof json.stop_reason === 'string' ? json.stop_reason : '',
-      };
+      return Object.assign({text, stopReason: typeof json.stop_reason === 'string' ? json.stop_reason : ''},
+          tokensOf(json));
+    },
+
+    /**
+     * A call with tools, for the assistant (`ai-agent.js`): the whole content comes back, tool
+     * uses and thinking blocks included, because the loop sends it back unchanged.
+     *
+     * @param {!Object} request `{system, messages, tools, maxTokens?}`.
+     * @return {!Promise<!Object>} `{content, stopReason, inputTokens, outputTokens}`.
+     */
+    async message(request) {
+      const json = await call({
+        max_tokens: request.maxTokens || config.maxTokens,
+        system: request.system,
+        messages: request.messages,
+        tools: request.tools,
+      });
+      return Object.assign({
+        content: json && Array.isArray(json.content) ? json.content : [],
+        stopReason: json && typeof json.stop_reason === 'string' ? json.stop_reason : '',
+      }, tokensOf(json));
     },
   };
 }
@@ -884,6 +920,9 @@ async function aiAssistImpl(uid, data, deps) {
 module.exports = {
   AI_CONSENT_VERSION,
   AI_USAGE_COLLECTION,
+  MAX_OUTPUT_CHARS,
+  languageName,
+  inertJson,
   REPLY_CONTEXT_MESSAGES,
   DEFAULT_DAILY_LIMIT,
   DEFAULT_VERTEX_REGION,

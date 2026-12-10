@@ -25,9 +25,10 @@ const DAY = 24 * 60 * 60 * 1000;
  */
 function v2(o) {
   const opts = Object.assign({uid: ALICE, state: 'SUBSCRIPTION_STATE_ACTIVE', expires: NOW + 30 * DAY,
-    product: 'family', acknowledged: false}, o || {});
+    product: 'family', acknowledged: false, started: NOW}, o || {});
   const out = {
     subscriptionState: opts.state,
+    startTime: new Date(opts.started).toISOString(),
     acknowledgementState: opts.acknowledged ?
       'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED' : 'ACKNOWLEDGEMENT_STATE_PENDING',
     latestOrderId: 'GPA.1',
@@ -61,6 +62,14 @@ function fakePlay(tokens) {
     },
     async acknowledge(productId, token) {
       api.acknowledged.push(token);
+    },
+    revoked: [],
+    revokeFailing: false,
+    async revokeWithProratedRefund(token) {
+      if (api.revokeFailing) throw Object.assign(new Error('unavailable'), {status: 503});
+      api.revoked.push(token);
+      api.tokens[token] = Object.assign({}, api.tokens[token],
+          {subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED'});
     },
   };
   return api;
@@ -289,5 +298,71 @@ describe('Play purchases', () => {
     assert.strictEqual(out.refreshed, 1);
     assert.strictEqual(docOf(db, 'billing_purchases', billing.sha256hex('t1')).state, 'expired');
     assert.strictEqual(docOf(db, 'family_billing', AB).subscription.state, 'expired');
+  });
+
+  it('records when the purchase started and the consent to start at once', async () => {
+    const db = world(false);
+    const deps = depsWith(fakePlay({t1: v2()}));
+    await ensureFamilies(db, deps);
+    await fn.verifyPlaySubscriptionImpl(db, ALICE, {purchaseToken: 't1', immediateStartConsent: true}, deps);
+    const doc = docOf(db, 'billing_purchases', billing.sha256hex('t1'));
+    assert.strictEqual(billing.millisOf(doc.startedAt), NOW);
+    assert.strictEqual(billing.millisOf(doc.immediateStartConsentAt), NOW);
+    // A later restore, which carries no consent, keeps the recorded one.
+    await fn.verifyPlaySubscriptionImpl(db, ALICE, {purchaseToken: 't1'}, depsWith(deps.play, NOW + DAY));
+    assert.strictEqual(billing.millisOf(docOf(db, 'billing_purchases', billing.sha256hex('t1'))
+        .immediateStartConsentAt), NOW);
+  });
+
+  it('a restore records no consent the buyer never gave', async () => {
+    const db = world(false);
+    const deps = depsWith(fakePlay({t1: v2()}));
+    await fn.verifyPlaySubscriptionImpl(db, ALICE, {purchaseToken: 't1'}, deps);
+    assert.strictEqual(docOf(db, 'billing_purchases', billing.sha256hex('t1')).immediateStartConsentAt, null);
+  });
+
+  it('the buyer withdraws within 14 days and Play refunds the rest', async () => {
+    const db = world(false);
+    const play = fakePlay({t1: v2()});
+    const deps = depsWith(play);
+    await ensureFamilies(db, deps);
+    await fn.verifyPlaySubscriptionImpl(db, ALICE, {purchaseToken: 't1', immediateStartConsent: true}, deps);
+    const out = await fn.withdrawPlaySubscriptionImpl(db, ALICE, depsWith(play, NOW + 13 * DAY));
+    assert.deepStrictEqual(play.revoked, ['t1']);
+    assert.deepStrictEqual(out, {state: 'expired'});
+    const doc = docOf(db, 'billing_purchases', billing.sha256hex('t1'));
+    assert.strictEqual(billing.millisOf(doc.withdrawnAt), NOW + 13 * DAY);
+    assert.strictEqual(docOf(db, 'family_billing', AB).subscription.state, 'expired');
+  });
+
+  it('a withdrawal after 14 days is refused and revokes nothing', async () => {
+    const db = world(false);
+    const play = fakePlay({t1: v2()});
+    const deps = depsWith(play);
+    await fn.verifyPlaySubscriptionImpl(db, ALICE, {purchaseToken: 't1'}, deps);
+    await rejectsWith(fn.withdrawPlaySubscriptionImpl(db, ALICE, depsWith(play, NOW + 15 * DAY)),
+        'withdrawal-period-over');
+    assert.deepStrictEqual(play.revoked, []);
+  });
+
+  it('only the purchaser can withdraw, and only once', async () => {
+    const db = world(false);
+    const play = fakePlay({t1: v2()});
+    const deps = depsWith(play);
+    await fn.verifyPlaySubscriptionImpl(db, ALICE, {purchaseToken: 't1'}, deps);
+    await rejectsWith(fn.withdrawPlaySubscriptionImpl(db, BOB, deps), 'nothing-to-withdraw');
+    await fn.withdrawPlaySubscriptionImpl(db, ALICE, deps);
+    await rejectsWith(fn.withdrawPlaySubscriptionImpl(db, ALICE, deps), 'nothing-to-withdraw');
+    assert.deepStrictEqual(play.revoked, ['t1']);
+  });
+
+  it('a store outage during a withdrawal records nothing', async () => {
+    const db = world(false);
+    const play = fakePlay({t1: v2()});
+    const deps = depsWith(play);
+    await fn.verifyPlaySubscriptionImpl(db, ALICE, {purchaseToken: 't1'}, deps);
+    play.revokeFailing = true;
+    await rejectsWith(fn.withdrawPlaySubscriptionImpl(db, ALICE, deps), 'store-unavailable');
+    assert.strictEqual(docOf(db, 'billing_purchases', billing.sha256hex('t1')).withdrawnAt, null);
   });
 });

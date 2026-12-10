@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.coparently.app.domain.custody.ContactWindow
 import com.coparently.app.domain.events.AllDayEvent
 import com.coparently.app.domain.model.Event
+import com.coparently.app.presentation.calendar.eventColourSlot
 import com.coparently.app.presentation.common.AppIcon
 import com.coparently.app.presentation.common.ParentNames
 import com.coparently.app.presentation.theme.CoPlanlyColors
@@ -343,7 +344,7 @@ fun DayAgendaCard(
                             .width(3.dp)
                             .height(28.dp)
                             .clip(CoPlanlyCorners.Mark)
-                            .background(ParentColors.fill(event.parentOwner))
+                            .background(ParentColors.fill(eventColourSlot(event, parentNames)))
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Row(

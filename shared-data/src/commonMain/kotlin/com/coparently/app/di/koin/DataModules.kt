@@ -1,6 +1,8 @@
 package com.coparently.app.di.koin
 
 import com.coparently.app.data.ai.AiConsentManager
+import com.coparently.app.data.ai.CallableAiAssistRepository
+import com.coparently.app.data.ai.CallableAssistantRepository
 import com.coparently.app.data.availability.AvailabilityFlags
 import com.coparently.app.data.availability.AvailabilityPublisher
 import com.coparently.app.data.availability.AvailabilityRefresh
@@ -32,6 +34,7 @@ import com.coparently.app.data.files.SharedFileCache
 import com.coparently.app.data.files.SharedFileStager
 import com.coparently.app.data.files.SharedFileStorage
 import com.coparently.app.data.files.StoredRecordFamilies
+import com.coparently.app.data.legal.TermsAcceptances
 import com.coparently.app.data.local.dao.CustodyModelDao
 import com.coparently.app.data.money.CurrencyHints
 import com.coparently.app.data.payment.PaymentAccounts
@@ -106,6 +109,8 @@ import com.coparently.app.data.sync.GoogleCalendarAutoImport
 import com.coparently.app.data.sync.SyncService
 import com.coparently.app.data.versions.EventVersionRecorder
 import com.coparently.app.domain.activity.ActivityAnnouncer
+import com.coparently.app.domain.ai.AiAssistRepository
+import com.coparently.app.domain.ai.AssistantRepository
 import com.coparently.app.domain.billing.Entitlement
 import com.coparently.app.domain.chat.AttachmentUploadGate
 import com.coparently.app.domain.error.ErrorHandler
@@ -226,10 +231,9 @@ val repositoryDataModule: Module = module {
         )
     }
     singleOf(::FamilySettingsRepository)
-    // All nine arguments from the graph, the family slots' source and the calendar share's refresh
-    // included, rather than their defaults (`FamilySlotsSource.None`, a refresh that does nothing),
-    // which only a test, an e2e parent and the R8 probe rely on.
-    single { EventRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    // All seven arguments from the graph, the calendar share's refresh included, rather than its
+    // default (a refresh that does nothing), which only a test, an e2e parent and the R8 probe rely on.
+    single { EventRepositoryImpl(get(), get(), get(), get(), get(), get(), get()) }
     single<EventRepository> { get<EventRepositoryImpl>() }
     // The expenses (Task 8f), with the family slots' source from the graph as the events', not its
     // default.
@@ -343,6 +347,11 @@ val requestsDataModule: Module = module {
 val stickersDataModule: Module = module {
     singleOf(::ParentRoles)
     singleOf(::StickerStore)
+}
+
+/** The terms of service the signed-in parent accepted (`users/{uid}.termsAccepted`). */
+val legalDataModule: Module = module {
+    singleOf(::TermsAcceptances)
 }
 
 /**
@@ -467,6 +476,9 @@ val useCaseDataModule: Module = module {
  */
 val aiDataModule: Module = module {
     singleOf(::AiConsentManager)
+    // The two AI callables' clients, on the iPhone as on Android (December 2026, the assistant).
+    single<AiAssistRepository> { CallableAiAssistRepository(get(), get()) }
+    single<AssistantRepository> { CallableAssistantRepository(get()) }
 }
 
 /**
@@ -523,6 +535,7 @@ val dataModules: List<Module> = listOf(
     chatDataModule,
     requestsDataModule,
     stickersDataModule,
+    legalDataModule,
     documentsDataModule,
     filesDataModule,
     moneyDataModule,

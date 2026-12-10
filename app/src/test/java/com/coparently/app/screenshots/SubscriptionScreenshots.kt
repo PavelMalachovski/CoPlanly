@@ -4,6 +4,7 @@ import com.coparently.app.domain.billing.Entitlement
 import com.coparently.app.domain.billing.FamilySubscription
 import com.coparently.app.domain.billing.SubscriptionState
 import com.coparently.app.presentation.billing.PurchaseUiState
+import com.coparently.app.presentation.billing.SubscriptionActions
 import com.coparently.app.presentation.billing.SubscriptionContent
 import com.coparently.app.presentation.billing.SubscriptionModel
 import com.coparently.app.presentation.platform.StorePlan
@@ -30,7 +31,7 @@ class SubscriptionScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(var
     @Test
     fun subscriptionInTrial() {
         snap("billing_subscription_trial") {
-            SubscriptionContent(model(Entitlement.Trial(MAY_20)), {}, {}, {})
+            SubscriptionContent(model(Entitlement.Trial(MAY_20)), NO_ACTIONS)
         }
     }
 
@@ -38,19 +39,21 @@ class SubscriptionScreenshots(variant: ScreenshotVariant) : ScreenshotMatrix(var
     fun subscriptionPaidByMeTwice() {
         snap("billing_subscription_mine_double") {
             val paidTwice = Entitlement.Subscribed(subscription(ME), otherActiveSubscriptions = 1)
-            SubscriptionContent(model(paidTwice), {}, {}, {})
+            SubscriptionContent(model(paidTwice), NO_ACTIONS)
         }
     }
 
     @Test
     fun subscriptionPaidByTheCoParent() {
         snap("billing_subscription_other") {
-            SubscriptionContent(model(Entitlement.Subscribed(subscription("bob"))), {}, {}, {})
+            SubscriptionContent(model(Entitlement.Subscribed(subscription("bob"))), NO_ACTIONS)
         }
     }
 
     companion object {
         private const val ME = "alice"
+
+        private val NO_ACTIONS = SubscriptionActions({}, {}, {}, {})
 
         /** 20 May 2026, 12:00 UTC. */
         private const val MAY_20 = 1_779_278_400_000L

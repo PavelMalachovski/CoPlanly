@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Gavel
@@ -165,6 +166,9 @@ import com.coparently.app.resources.settings_back
 import com.coparently.app.resources.settings_calendar_sign_out
 import com.coparently.app.resources.settings_co_parent_sync
 import com.coparently.app.resources.settings_collapse
+import com.coparently.app.resources.settings_contact_subject
+import com.coparently.app.resources.settings_contact_supporting
+import com.coparently.app.resources.settings_contact_title
 import com.coparently.app.resources.settings_data_sources_description
 import com.coparently.app.resources.settings_data_sources_title
 import com.coparently.app.resources.settings_expand
@@ -941,6 +945,20 @@ fun SettingsScreen(
                         }
                     )
                     Divider()
+                    // Owner, 9 December 2026: "Máte dotaz? Pište nám". The build's support address
+                    // (`AppBuildValues.supportEmail`), drawn only while one is set and the phone can
+                    // open a mail draft.
+                    buildValues.supportEmail?.trim()?.takeIf { it.isNotEmpty() && openUrl.available }
+                        ?.let { address ->
+                            val subject = stringResource(Res.string.settings_contact_subject)
+                            SectionRow(
+                                icon = Icons.Default.Email,
+                                title = stringResource(Res.string.settings_contact_title),
+                                supporting = stringResource(Res.string.settings_contact_supporting, address),
+                                onClick = { openUrl.composeEmail(address, subject, "") }
+                            )
+                            Divider()
+                        }
                     // REL-4: Play wants the policy reachable from inside an app that holds health
                     // data. Absent until the policy is hosted (`AppBuildValues.privacyPolicyUrl`), and
                     // where the phone cannot open a link.

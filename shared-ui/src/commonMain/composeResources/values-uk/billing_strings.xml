@@ -62,4 +62,14 @@
     <string name="billing_delete_keeps_subscription">Видалення акаунта не скасовує підписку в Google Play. Якщо ви оформили підписку, спершу скасуйте її в Налаштування → Акаунт → Підписка → Керувати або скасувати в Google Play, інакше вона й далі поновлюватиметься.</string>
     <string name="billing_unpair_keeps_subscription">Розірвання звʼязку не скасовує куплену вами підписку в Google Play: вона й далі діє для інших ваших сімей. Скасуйте її в Google Play, якщо вона більше не потрібна.</string>
     <string name="billing_payment_pending">Google Play ще обробляє платіж. Сімʼя відкриється, щойно він пройде.</string>
+    <string name="billing_immediate_start_consent">Прошу почати підписку одразу. Я розумію, що в разі відмови протягом 14 днів оплачу вже надану частину періоду.</string>
+    <string name="billing_withdraw">Відмовитися від підписки</string>
+    <string name="billing_withdraw_hint">Протягом 14 днів після купівлі можна відмовитися без пояснення причин. Google Play поверне гроші за невикористану частину періоду.</string>
+    <string name="billing_withdraw_confirm_title">Відмовитися від підписки?</string>
+    <string name="billing_withdraw_confirm_message">Підписка закінчиться одразу, а Google Play поверне гроші за невикористану частину періоду. Усе, що записала ваша родина, залишиться.</string>
+    <string name="billing_withdraw_confirm">Відмовитися</string>
+    <string name="billing_withdrawn">Ви відмовилися від підписки. Вона закінчилася, Google Play поверне гроші за невикористану частину.</string>
+    <string name="billing_withdraw_period_over">14 днів на відмову минули. Наступне подовження й далі можна скасувати в Google Play.</string>
+    <string name="billing_withdraw_nothing">У вас немає підписки, від якої можна відмовитися.</string>
+    <string name="billing_withdraw_failed">Не вдалося зв\u0027язатися з Google Play. Спробуйте пізніше або напишіть на coplanly@gmail.com.</string>
 </resources>

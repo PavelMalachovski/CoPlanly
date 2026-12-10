@@ -21,12 +21,10 @@ import com.coparently.app.resources.Res
 import com.coparently.app.resources.common_error_generic
 import com.coparently.app.resources.event_error_title_invalid
 import com.google.gson.Gson
-import io.mockk.Runs
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
@@ -445,7 +443,6 @@ class EventViewModelTest {
         val form = formInFamilyWith("carol")
         advanceUntilIdle()
         val stored = slot<String>()
-        every { encryptedPreferences.putEventDraft("carol__u1", capture(stored)) } just Runs
 
         val weekend = EventDraft(
             title = "Weekend at grandma's",
@@ -459,7 +456,9 @@ class EventViewModelTest {
             allDay = true
         )
         form.saveEventDraft(weekend)
-        verify(timeout = IO_WRITE_TIMEOUT_MS) { encryptedPreferences.putEventDraft("carol__u1", any()) }
+        // Captured by the verification itself: a slot filled by the stub's answer on the IO thread
+        // could still be empty when the verification has already seen the call.
+        verify(timeout = IO_WRITE_TIMEOUT_MS) { encryptedPreferences.putEventDraft("carol__u1", capture(stored)) }
 
         every { encryptedPreferences.getEventDraft("carol__u1") } returns stored.captured
         assertEquals(weekend, form.loadEventDraft())

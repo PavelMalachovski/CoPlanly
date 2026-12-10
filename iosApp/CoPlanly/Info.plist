@@ -96,6 +96,8 @@
 	<string>$(COPLANLY_CALENDAR_SHARING)</string>
 	<key>CoplanlyCalendarSharingGoogle</key>
 	<string>$(COPLANLY_CALENDAR_SHARING_GOOGLE)</string>
+	<key>CoplanlyAiAssist</key>
+	<string>$(COPLANLY_AI_ASSIST)</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>FirebaseMessagingAutoInitEnabled</key>

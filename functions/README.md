@@ -407,8 +407,15 @@ The request contract, which the app mirrors — change both together:
 2. **Enable the Claude model in Model Garden** (Vertex AI → Model Garden → the Claude model →
    Enable, accepting Anthropic's terms there) and **check that it is offered in the EU region you
    choose** — availability differs per model and region, and the code refuses any region that is
-   not `europe-…`. Note the model id Model Garden shows (for example `claude-sonnet-5`, or a
-   dated `claude-…@YYYYMMDD` form); that string goes into `AI_MODEL` exactly.
+   not `europe-…` or the `eu` multi-region. Newer Claude models (Opus 4.6 and later) are offered in
+   the `eu` multi-region rather than a single EU region: set `AI_VERTEX_REGION=eu`, which the code
+   reaches at `aiplatform.eu.rep.googleapis.com` — **check that address against Model Garden's own
+   sample request** before switching it on, since it could not be checked from the session that
+   wrote it. Two models (owner decision, December 2026): a small, cheap one for the drafts and the
+   month summary in `AI_MODEL` (a Claude Haiku), and `claude-sonnet-5-5` for the assistant in
+   `AI_AGENT_MODEL`, whose tool use needs the stronger model (unset, it uses `AI_MODEL`). Note the
+   model ids Model Garden shows (for example `claude-sonnet-5-5`, or a dated `claude-…@YYYYMMDD`
+   form); each string goes into its variable exactly.
 3. **Grant the functions' service account `roles/aiplatform.user`** (1st-gen functions run as
    `<project-id>@appspot.gserviceaccount.com` unless configured otherwise):
    `gcloud projects add-iam-policy-binding <project> --member=serviceAccount:<project-id>@appspot.gserviceaccount.com --role=roles/aiplatform.user`.
@@ -417,15 +424,28 @@ The request contract, which the app mirrors — change both together:
    models — and zero data retention if the project is eligible. Write the answer into
    `docs/legal/PRIVACY-POLICY.md` (`{{AI_PROVIDER_RETENTION}}`) and `RECORDS-OF-PROCESSING.md` P15.
 5. **Set the variables** in `functions/.env` (see `.env.example`): `AI_ENABLED=true`, `AI_MODEL`,
-   and optionally `AI_VERTEX_REGION` (default `europe-west1`), `AI_DAILY_LIMIT` (default 30),
-   `AI_MAX_TOKENS` (default 1024), `AI_TIMEOUT_MS` (default 25000), `AI_TEMPERATURE` (unset by
+   and optionally `AI_AGENT_MODEL` (the assistant's; default `AI_MODEL`), `AI_VERTEX_REGION`
+   (default `europe-west1`), `AI_DAILY_LIMIT` (default 10 questions a parent a day, drafts,
+   summaries and the assistant together),
+   `AI_MAX_TOKENS` (default 1024; the assistant uses 4096 a call whatever this says), `AI_TIMEOUT_MS` (default 25000), `AI_TEMPERATURE` (unset by
    default — the newest Claude models refuse the parameter; set it only for a model that takes
    it), `AI_VERTEX_PROJECT` (defaults to the functions' own project).
-6. **Deploy**: `firebase deploy --only functions:aiAssist,functions:deleteAccount` and
+6. **Deploy**: `firebase deploy --only functions:aiAssist,functions:aiAgent,functions:deleteAccount` and
    `firebase deploy --only firestore:rules` (the `aiConsent` shape and the closed `ai_usage`).
 7. **Try it** with one consented test account before the app's flag is switched on for anyone.
    A half-configured deployment (switched on, but no model, a non-EU region or no project) keeps
    answering `ai-disabled` and logs `aiAssist misconfigured: …` with the reason.
+
+### The assistant (`aiAgent`, `ai-agent.js`)
+
+The same switch, consent (version 2), quota and logging, with a tool loop on top: at most six model
+calls per question, the conversation (≤ 16 turns) sent by the app and kept nowhere. Its tools read
+the custody schedule (through `calendar-feed.js`'s custody port), the family's shared events, open
+requests and, only under the co-parent's `calendar_shares` grant, their `availability` layer; two
+more return a prepared day swap or event for the app to open. Nothing it does writes. One quota
+unit per question, however many rounds it takes. `maxInstances: 10`, `timeoutSeconds: 120`.
+`test/ai-agent.test.js` covers the gates, the one-family reads, the co-parent's consent, the
+prepared actions, the round limit and the logging.
 
 ### What to know before touching it
 
@@ -722,10 +742,14 @@ included), the reference on the record rewritten, and the personal copy deleted.
 summary's `photos` counts `moved`, `rewritten` and `missing` (a reference whose object was in
 neither place, left as it is).
 
-### repairChildAndPetAudiences (October 2026, once — not run)
+### repairChildAndPetAudiences (October 2026, once — to run now)
 
-**Not run on the live project: owner decision, 20 October 2026** (`docs/legal/DPIA.md` R20). The
-runbook below stays for the day that decision changes.
+**Not run on the live project by the owner's decision of 20 October 2026; reversed on 5 December
+2026** (`docs/legal/DPIA.md` R20): the leak is handled as a breach, and
+`docs/legal/incidents/2026-10-cross-family-leak.md` §4 is the order to follow. Its dry run takes
+**`{"dryRun": true, "report": true}`** there: `report` adds `affectedFamilies` (`{familyId,
+childRecords, petRecords, outsiders}` per family), returned to the operator and never logged, for
+the notices. Save it in the private breach register, never in the repository.
 
 Operator-only on the same `BACKFILL_ADMIN_UIDS` allow-list, with 540 seconds like the other
 one-off passes. It undoes what the cross-family leak already wrote (CLAUDE.md item 38): a parent in
@@ -849,7 +873,7 @@ failure the accept-path re-stamp exists to prevent, delivered by this migration 
 
 ## Scheduled sweeps
 
-Seven daily jobs, spread so they never contend (all UTC):
+Eight daily jobs, spread so they never contend (all UTC):
 
 | time | function | what it removes |
 | --- | --- | --- |
@@ -860,8 +884,47 @@ Seven daily jobs, spread so they never contend (all UTC):
 | 05:00 | `sweepLapsedCalendarFriends` | `calendar_friends/{uid}` grants whose `expiresAtMillis` has passed |
 | 06:00 | `sweepLapsedProfessionalGrants` | `professional_grants/{familyId}__{proUid}` grants whose `expiresAtMillis` has passed (MON-18) |
 | 07:00 | `sweepRetentionLimits` | a departed parent's retained conversation once its 30 days are up, files included (L-5); export receipts 10 years after registration and reservations never registered after 7 days; invitations never accepted, 30 days after expiry or 90 after creation when undated |
+| 09:00 | `sweepInactiveAccounts` | accounts unused for 24 months: warned (push + email), deleted 60 days later unless used; **off until `INACTIVE_ACCOUNTS_ENABLED=true`** (below) |
 
 Beside them, `sweepRequestClocks` runs every five minutes (above, "Request clocks on the server").
+
+### sweepInactiveAccounts (LEGAL-REVIEW L-16, December 2026)
+
+GDPR's storage limitation (Art. 5(1)(e)): an account nobody uses is not kept for ever.
+`functions/inactive-accounts.js`, tested in `test/inactive-accounts.test.js`.
+
+- **Inactive**: no sign-in and no token refresh for 24 months, read from Firebase Authentication's
+  metadata (`listUsers`). Every launch of the app refreshes the token, so nothing new is written
+  by the app, and an older build counts the same.
+- **Warning**: one push (`account_inactive_warning`, server-only, worded on the phone) and one
+  email to the account address, written to `mail/{id}` in the "Trigger Email from Firestore"
+  extension's shape, in the language of the parent's country (cs, de, ru, uk, else en). Recorded
+  in `inactive_notices/{uid}` (closed to clients), so it is sent once.
+- **Deletion** 60 days after the warning, through `deleteAccountDataImpl` and then the Auth user,
+  as "Delete account" does: the co-parent keeps the shared chat for 30 days with a notice.
+- **Cancelled** by any use after the warning.
+- **Safety**:
+  - an account whose metadata cannot be read is skipped;
+  - the account is read again just before it is deleted;
+  - at most 50 deletions per run (`MAX_DELETIONS_PER_RUN`), the rest the next day.
+
+**Switching it on, in this order:**
+
+1. Choose an email provider (prefer one processing in the EU), sign its DPA, fill
+   `{{EMAIL_PROVIDER}}` in the ROPA's processor table, and put the email back into the privacy
+   policy: a recipients row for the provider, "by a notification and an email to its address" in
+   the retention table, and the warning email's own row there (all three left the published policy
+   on 9 December 2026, while the provider was unchosen and the email off).
+2. Install the **Trigger Email from Firestore** extension with the collection **`mail`**, the
+   provider's SMTP URI, the sender address, and a TTL that deletes delivered documents (the
+   extension's "expire" setting, e.g. 30 days): a `mail` document holds an address.
+3. `firebase deploy --only firestore:rules` (`inactive_notices`, `mail` closed), then
+   `firebase deploy --only functions`.
+4. Set `INACTIVE_ACCOUNTS_ENABLED=true` in `functions/.env` and deploy the functions again.
+   The first run warns every account already idle for 24 months; none is deleted for 60 days.
+
+The log carries counts only (`{scanned, warned, cancelled, deleted, deferred, unreadable,
+failed}`), and a failed account's uid.
 
 The grant sweeps enforce nothing: the rules already refuse an expired guest or friend from the
 instant the grant ends, and an idle feed link is refused only once it is deleted.

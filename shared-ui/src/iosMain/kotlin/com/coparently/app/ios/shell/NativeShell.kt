@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavOptionsBuilder
 import com.coparently.app.data.remote.firebase.PushDestination
 import com.coparently.app.data.remote.google.IosGoogleCalendarAccount
+import com.coparently.app.domain.ai.AiAssistAvailability
 import com.coparently.app.domain.repository.PreferencesRepository
 import com.coparently.app.domain.telemetry.TelemetryConsent
 import com.coparently.app.ios.GoogleIdTokenSource
@@ -368,7 +369,9 @@ internal class NativeShell(
         session = newSession
         val chat: ChatViewModel = shellViewModel(newSession.owner.viewModelStore)
         val requests: RequestsBadgeViewModel = shellViewModel(newSession.owner.viewModelStore)
-        val created = TabShell(this, newSession, TabBadgeSources(chat, requests))
+        // The assistant's tab is drawn only where the bundle offers AI (`CoplanlyAiAssist`).
+        val shown = BottomNavDestination.shown(koin.get<AiAssistAvailability>().enabled)
+        val created = TabShell(this, newSession, TabBadgeSources(chat, requests), shown)
         tabs = created
         showChild(created.controller)
         disposeLater(null, oldFlow, oldSession)
@@ -423,9 +426,9 @@ internal class NativeShell(
 }
 
 /**
- * The four tabs (spec §5.2): a tab bar controller with one [StackHost] per tab, each its own
- * navigation controller with its own shared controller, so a push from inside a tab goes onto that
- * tab's stack and each tab keeps its stack while another is shown.
+ * The tabs (spec §5.2; the assistant's, the fifth, only where AI is offered): a tab bar controller
+ * with one [StackHost] per tab, each its own navigation controller with its own shared controller,
+ * so a push from inside a tab goes onto that tab's stack and each tab keeps its stack while another is shown.
  *
  * The tab items carry the shared labels (`nav_home` …, read in the reader's language) and SF
  * Symbols ([SfSymbols]); the Chat item's badge is the unread count and the Home item's the requests
@@ -438,11 +441,12 @@ internal class NativeShell(
 internal class TabShell(
     private val shell: ShellEnvironment,
     session: ShellSession,
-    badges: TabBadgeSources
+    badges: TabBadgeSources,
+    private val tabs: List<BottomNavDestination> = BottomNavDestination.shown(aiOffered = false)
 ) {
 
     private val scope: CoroutineScope = MainScope()
-    private val hosts: List<StackHost> = BottomNavDestination.entries.map { tab ->
+    private val hosts: List<StackHost> = tabs.map { tab ->
         StackHost(
             shell,
             session.owner,
@@ -464,11 +468,11 @@ internal class TabShell(
     )
 
     init {
-        BottomNavDestination.entries.forEach { tab ->
+        tabs.forEachIndexed { index, tab ->
             host(tab).navigation.tabBarItem = UITabBarItem(
                 title = null,
                 image = SfSymbols.image(SfSymbols.forTab(tab)),
-                tag = tab.ordinal.toLong()
+                tag = index.toLong()
             )
         }
         controller.setViewControllers(hosts.map { it.navigation }, animated = false)
@@ -476,7 +480,7 @@ internal class TabShell(
         reselectTaps.attach()
         tabTapLog("tab shell ready")
         scope.launch {
-            BottomNavDestination.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 host(tab).navigation.tabBarItem.title = getString(tab.labelRes)
             }
         }
@@ -495,7 +499,9 @@ internal class TabShell(
 
     /** Shows [tab] as it was left. */
     fun select(tab: BottomNavDestination) {
-        controller.selectedIndex = tab.ordinal.toULong()
+        val index = tabs.indexOf(tab)
+        if (index < 0) return
+        controller.selectedIndex = index.toULong()
         // A selection made in code reaches no delegate.
         shell.visibility.selectedStack = tab.route
     }
@@ -534,14 +540,14 @@ internal class TabShell(
         hosts.forEach { it.dispose() }
     }
 
-    private fun host(tab: BottomNavDestination): StackHost = hosts[tab.ordinal]
+    private fun host(tab: BottomNavDestination): StackHost = hosts[tabs.indexOf(tab)]
 
     /**
      * A tap that left the tab at [index] selected, as [source] reported it: the tab is the one seen,
      * and the Calendar counts it. By index, the tab bar's order being [BottomNavDestination]'s.
      */
     private fun tabTapped(index: Int, source: String) {
-        val tab = BottomNavDestination.entries.getOrNull(index) ?: return
+        val tab = tabs.getOrNull(index) ?: return
         shell.visibility.selectedStack = tab.route
         if (tab == BottomNavDestination.CALENDAR) {
             CalendarTabTaps.tap()
@@ -558,7 +564,7 @@ internal class TabShell(
      */
     private fun tabReselected(index: Int) {
         tabTapped(index, "reselect")
-        if (BottomNavDestination.entries.getOrNull(index) != BottomNavDestination.CALENDAR) return
+        if (tabs.getOrNull(index) != BottomNavDestination.CALENDAR) return
         val undone = host(BottomNavDestination.CALENDAR).undoRootStep()
         tabTapLog("calendar rootStepUndone=$undone")
     }

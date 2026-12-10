@@ -14,7 +14,8 @@ import kotlin.time.Duration
  * Expands recurring events into concrete occurrences within a date range.
  *
  * Occurrences keep the id of their master event so tapping one opens the
- * master for editing. Supported patterns: "daily", "weekly", "biweekly", "monthly".
+ * master for editing. Supported patterns: "daily", "weekly", "biweekly", "monthly", and a custom
+ * [RecurrenceRule] (`RRULE:…`).
  *
  * **Occurrences are indexed, not walked.** The nth occurrence is a pure function of the master
  * event's start and its pattern — [occurrenceAt] — and the expansion jumps straight to the first
@@ -61,6 +62,11 @@ object RecurrenceExpander {
         val duration = event.endDateTime?.let { event.startDateTime.durationUntil(it) }
         val recurrenceEnd = event.recurrenceEndDate?.atTime(LAST_SECOND)
 
+        // A custom rule (RecurrenceRule, the form's "Custom…") walks its own periods.
+        RecurrenceRule.parse(pattern)?.let { rule ->
+            return expandRule(event, rule, rangeStart, rangeEnd, duration, recurrenceEnd)
+        }
+
         val occurrences = mutableListOf<Event>()
         var index = firstIndexEndingAtOrAfter(event.startDateTime, pattern, rangeStart, duration)
 
@@ -77,6 +83,27 @@ object RecurrenceExpander {
         }
 
         return occurrences
+    }
+
+    /** [expand] for a [RecurrenceRule]: its starts from the range's first period, each kept as above. */
+    // The same six inputs [expand] works with; a holder class would only rename them.
+    @Suppress("LongParameterList")
+    private fun expandRule(
+        event: Event,
+        rule: RecurrenceRule,
+        rangeStart: LocalDateTime,
+        rangeEnd: LocalDateTime,
+        duration: Duration?,
+        recurrenceEnd: LocalDateTime?
+    ): List<Event> {
+        val target = duration?.takeUnless { it.isNegative() }?.let { rangeStart - it } ?: rangeStart
+        val last = listOfNotNull(rangeEnd, recurrenceEnd).min()
+        return rule.starts(event.startDateTime, target)
+            .takeWhile { it <= last }
+            .map { start -> event.copy(startDateTime = start, endDateTime = duration?.let { start + it }) }
+            .filter { (it.endDateTime ?: it.startDateTime) >= rangeStart }
+            .take(MAX_OCCURRENCES)
+            .toList()
     }
 
     /**

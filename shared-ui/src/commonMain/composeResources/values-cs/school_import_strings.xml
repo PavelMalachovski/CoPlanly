@@ -25,7 +25,7 @@
     <string name="school_import_reconnect">Znovu přihlásit</string>
     <string name="school_import_disconnect">Odpojit</string>
     <string name="school_import_disconnect_title">Odpojit tuto školu?</string>
-    <string name="school_import_disconnect_message">Telefon zapomene toto přihlášení a přestane importovat. Už importované události v kalendáři zůstanou.</string>
+    <string name="school_import_disconnect_message">Telefon zapomene toto přihlášení a přestane importovat. Školní události od dneška z kalendáře zmizí, na obou telefonech; minulé zůstanou.</string>
     <string name="school_import_disconnected">Škola odpojena</string>
     <string name="school_import_sync_done">Školní kalendář aktualizován</string>
     <string name="school_import_sync_needs_password">Škola znovu žádá heslo.</string>

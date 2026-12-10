@@ -73,7 +73,7 @@ sealed interface Entitlement {
         override val open: Boolean get() = true
     }
 
-    /** Inside the fourteen days that start when the pair forms. */
+    /** Inside the thirty days that start when the pair forms. */
     data class Trial(val endsAtMillis: Long) : Entitlement {
         override val open: Boolean get() = true
     }

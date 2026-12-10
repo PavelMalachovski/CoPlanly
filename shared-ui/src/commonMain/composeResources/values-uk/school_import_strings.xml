@@ -25,7 +25,7 @@
     <string name="school_import_reconnect">Увійти знову</string>
     <string name="school_import_disconnect">Відключити</string>
     <string name="school_import_disconnect_title">Відключити цю школу?</string>
-    <string name="school_import_disconnect_message">Телефон забуде цей вхід і припинить імпорт. Уже імпортовані події залишаться в календарі.</string>
+    <string name="school_import_disconnect_message">Телефон забуде цей вхід і припинить імпорт. Шкільні події від сьогодні зникнуть з календаря на обох телефонах; минулі залишаться.</string>
     <string name="school_import_disconnected">Школу відключено</string>
     <string name="school_import_sync_done">Шкільний календар оновлено</string>
     <string name="school_import_sync_needs_password">Школа знову просить пароль.</string>

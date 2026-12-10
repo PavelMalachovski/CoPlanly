@@ -37,8 +37,6 @@
     <string name="event_type_new">New type</string>
     <string name="event_type_new_title">New event type</string>
     <string name="event_type_new_name">Name</string>
-    <string name="event_type_new_icon">Icon</string>
-    <string name="event_type_icon_none">No icon</string>
     <string name="event_form_cd_selected_icon">Selected</string>
     <string name="event_form_cd_event_type">%1$s event type, %2$s</string>
     <string name="event_form_add_description">Add a description</string>
@@ -68,10 +66,6 @@
     <string name="event_reminder_1_hour">1 hour</string>
     <string name="event_reminder_2_hours">2 hours</string>
     <string name="event_reminder_1_day">1 day</string>
-    <string name="event_form_important_title">Important event</string>
-    <string name="event_form_important_description">Mark this if the co-parent\u0027s presence is required</string>
-    <string name="event_form_important_description_named">Mark this if %1$s must be there</string>
-    <string name="event_form_important_helper">It appears on both calendars at once, without asking, and the co-parent is notified that they are expected.</string>
     <string name="event_important_mark_description">Important: the co-parent is expected</string>
     <string name="event_form_private_title">Private event</string>
     <string name="event_form_private_description">Only you can see this event</string>
@@ -118,5 +112,39 @@
     <plurals name="coparent_conflict_more">
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>
+    </plurals>
+    <string name="event_repeat_custom">Custom…</string>
+    <string name="event_repeat_custom_title">Custom repeat</string>
+    <string name="event_repeat_every">Every</string>
+    <string name="event_repeat_unit_days">Days</string>
+    <string name="event_repeat_unit_weeks">Weeks</string>
+    <string name="event_repeat_unit_months">Months</string>
+    <string name="event_repeat_on_days">On these days</string>
+    <string name="event_repeat_monthly_same_day">On day %1$s of the month</string>
+    <string name="event_repeat_nth_1">On the first %1$s</string>
+    <string name="event_repeat_nth_2">On the second %1$s</string>
+    <string name="event_repeat_nth_3">On the third %1$s</string>
+    <string name="event_repeat_nth_4">On the fourth %1$s</string>
+    <string name="event_repeat_nth_last">On the last %1$s</string>
+    <string name="event_repeat_ends">Ends</string>
+    <string name="event_repeat_ends_never">Never or on a date</string>
+    <string name="event_repeat_ends_after">After a number of times</string>
+    <string name="event_repeat_times_label">Times</string>
+    <string name="event_repeat_done">Done</string>
+    <plurals name="event_repeat_every_days">
+        <item quantity="one">Every %1$d days</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="event_repeat_every_weeks">
+        <item quantity="one">Every %1$d weeks</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="event_repeat_every_months">
+        <item quantity="one">Every %1$d months</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="event_repeat_count">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
     </plurals>
 </resources>

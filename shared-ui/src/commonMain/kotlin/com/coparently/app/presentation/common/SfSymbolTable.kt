@@ -7,9 +7,10 @@ package com.coparently.app.presentation.common
  * `Icons.AutoMirrored.Filled.X` is `"AutoMirrored.Filled.X"`.
  *
  * Data only, copied from the owner-approved table
- * `docs/superpowers/plans/2026-11-16-iphone-phase-3d-sf-symbols.json` (134 rows: 132 approved on
- * 16 November 2026, the calendar header's "?" added with calendar K1, 22 November 2026, and the
- * chat's reply arrow added with replies, 25 November 2026). Don't
+ * `docs/superpowers/plans/2026-11-16-iphone-phase-3d-sf-symbols.json` (135 rows: 132 approved on
+ * 16 November 2026, the calendar header's "?" added with calendar K1, 22 November 2026, the
+ * chat's reply arrow added with replies, 25 November 2026, and the assistant tab's outlined
+ * sparkles, December 2026). Don't
  * change a choice here: change the approved table first. `SfSymbolTableTest` holds the two to each
  * other and fails when a shared screen uses an icon with no row.
  *
@@ -144,6 +145,7 @@ internal val SF_SYMBOLS: Map<String, String> = mapOf(
     "Filled.Visibility" to "eye.fill",
     "Filled.VisibilityOff" to "eye.slash.fill",
     "Filled.Warning" to "exclamationmark.triangle.fill",
+    "Outlined.AutoAwesome" to "sparkles",
     "Outlined.CalendarMonth" to "calendar",
     "Outlined.Flag" to "flag",
     "Outlined.Groups" to "person.3",
