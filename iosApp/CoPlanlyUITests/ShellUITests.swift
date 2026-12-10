@@ -154,8 +154,10 @@ final class ShellUITests: XCTestCase {
         _ = app.staticTexts["Welcome back!"].waitForExistence(timeout: 120)
         // The tour shoots this screen as `tour-auth`; its artifact holds `tour-` shots alone.
         if !touring { shot("00-sign-in") }
-        try type(email, into: field(labelled: "Email address"))
-        try type(password, into: field(labelled: "Password"))
+        // The form may keep the address of the session that just signed out, so it is replaced, not
+        // typed after (a second sign-in once read "a@b.coma@b.com" and was refused as invalid).
+        try type(email, into: field(labelled: "Email address"), replacing: true)
+        try type(password, into: field(labelled: "Password"), replacing: true)
         dismissKeyboard()
         let signInButton = try element(labelled: "Sign In", in: app.buttons)
         scrollWhollyIntoView(signInButton)
@@ -1331,12 +1333,16 @@ final class ShellUITests: XCTestCase {
     /// On a simulator booted moments before, the first tap can land before the field takes focus,
     /// and typing then fails with "Neither element nor any descendant has keyboard focus" (CI, 23
     /// November 2026): the tap is repeated until the field holds the focus, three times at most.
-    private func type(_ text: String, into field: XCUIElement) throws {
+    private func type(_ text: String, into field: XCUIElement, replacing: Bool = false) throws {
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
         for _ in 0..<3 {
             press(field)
             _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
             if app.descendants(matching: .any).matching(focused).firstMatch.waitForExistence(timeout: 5) { break }
+        }
+        if replacing, let held = field.value as? String, !held.isEmpty, held != field.placeholderValue {
+            // A secure field reports dots, one per character, so the count is right for it too.
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count + 2))
         }
         app.typeText(text)
     }
